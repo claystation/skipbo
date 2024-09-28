@@ -1,0 +1,18 @@
+{{ define "create-lobby" }}
+
+<!DOCTYPE html>
+<html lang="en">
+  {{ template "head" . }}
+  <body>
+    <div class="container">
+      Creating 2 player lobby.
+      <input type="text" id="player1" placeholder="Player 1 name" />
+      <input type="text" id="player2" placeholder="Player 2 name" />
+      <button class="btn btn-primary" hx-post="/create-game" hx-target="#lobby">
+        Create
+      </button>
+    </div>
+  </body>
+</html>
+
+{{ end }}
