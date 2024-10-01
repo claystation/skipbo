@@ -1,16 +1,25 @@
 package models
 
-import "github.com/google/uuid"
+import (
+	"errors"
+
+	"github.com/google/uuid"
+)
+
+var (
+	ErrLobbyNotFound = errors.New("lobby not found")
+)
 
 type Lobby struct {
-	ID   uuid.UUID
-	Size int
-	Game *Game
+	ID         uuid.UUID
+	Game       *Game
+	Players    []*Player
+	LobbyState *chan ([]byte)
 }
 
-func NewLobby(size int) *Lobby {
+func NewLobby(players []*Player) *Lobby {
 	return &Lobby{
-		ID:   uuid.New(),
-		Size: size,
+		ID:      uuid.New(),
+		Players: players,
 	}
 }

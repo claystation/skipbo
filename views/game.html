@@ -1,0 +1,17 @@
+{{ define "game" }}
+
+<!DOCTYPE html>
+<html lang="en">
+  {{ template "head" . }}
+  <body>
+    <div class="container">
+      <div>GameID {{ .id }}</div>
+      <div>Player1 {{index .board.Players 0}}</div>
+      <div>Player2 {{index .board.Players 1}}</div>
+      <div>Scorepiles {{.board.ScorePiles}}</div>
+      <div>Your Hand {{ .hand }}</div>
+    </div>
+  </body>
+</html>
+
+{{ end }}

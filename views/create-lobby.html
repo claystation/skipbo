@@ -4,13 +4,31 @@
 <html lang="en">
   {{ template "head" . }}
   <body>
-    <div class="container">
-      Creating 2 player lobby.
-      <input type="text" id="player1" placeholder="Player 1 name" />
-      <input type="text" id="player2" placeholder="Player 2 name" />
-      <button class="btn btn-primary" hx-post="/create-game" hx-target="#lobby">
-        Create
-      </button>
+    <div class="container" id="container">
+      <div>
+        Creating 2 player lobby.
+        <form
+          hx-post="/create"
+          hx-target="#container"
+          hx-swap="outerHTML"
+          hx-push-url="true"
+        >
+          <input
+            type="text"
+            id="player1"
+            placeholder="Player 1 name"
+            name="player1"
+          />
+          <input
+            type="text"
+            id="player2"
+            placeholder="Player 2 name"
+            name="player2"
+          />
+          <input type="hidden" name="size" value="2" />
+          <button type="submit" class="btn btn-primary">Create</button>
+        </form>
+      </div>
     </div>
   </body>
 </html>
