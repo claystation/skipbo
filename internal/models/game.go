@@ -1,14 +1,14 @@
 package models
 
 type PlayerBoard struct {
-	StockPileCard Card     `json:"stockPileCard"`
-	StockPileSize int      `json:"stockPileSize"`
-	DiscardPiles  [][]Card `json:"discardPiles"`
-	Name          string   `json:"name"`
+	StockPileCard Card
+	StockPileSize int
+	DiscardPiles  []CardPile
+	Name          string
 }
 
 type Board struct {
-	ScorePiles [][]Card `json:"scorePiles"`
+	ScorePiles []CardPile
 	Players    map[int]*PlayerBoard
 }
 
@@ -68,16 +68,15 @@ func (g *Game) GetBoard() *Board {
 		return nil
 	}
 	b := &Board{
-		// ScorePiles: g.ScorePile,
-
-		Players: map[int]*PlayerBoard{},
+		ScorePiles: g.ScorePile,
+		Players:    map[int]*PlayerBoard{},
 	}
 	for i, player := range g.Players {
 		b.Players[i] = &PlayerBoard{
 			StockPileCard: player.StockPile.GetLastCard(),
 			StockPileSize: len(player.StockPile.GetCards()),
-			// DiscardPiles:  player.DiscardPiles,
-			Name: player.Name,
+			DiscardPiles:  player.DiscardPiles,
+			Name:          player.Name,
 		}
 	}
 	return b

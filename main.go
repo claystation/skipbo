@@ -137,10 +137,10 @@ func main() {
 			case <-r.Context().Done():
 				return
 			case <-eventChannel:
-				fmt.Fprintf(w, "data: %s\n\n", lobby.Game.GetBoard())
-				if f, ok := w.(http.Flusher); ok {
-					f.Flush()
-				}
+				// fmt.Fprintf(w, "data: %s\n\n", event.ToJSON())
+				// if f, ok := w.(http.Flusher); ok {
+				// 	f.Flush()
+				// }
 			default:
 			}
 		}

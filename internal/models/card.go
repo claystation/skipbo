@@ -3,7 +3,7 @@ package models
 import "math/rand"
 
 type Card struct {
-	Value int `json:"value"`
+	Value int
 }
 
 type CardPile struct {
