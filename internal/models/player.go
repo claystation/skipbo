@@ -1,18 +1,15 @@
 package models
 
 type Player struct {
-	Name         string
-	Hand         CardPile
-	StockPile    CardPile
-	DiscardPiles []CardPile
+	Name      string
+	Hand      []Card
+	StockPile []Card
 }
 
 func NewPlayer(name string) *Player {
-	p := &Player{
-		Name:         name,
-		Hand:         CardPile{},
-		StockPile:    CardPile{},
-		DiscardPiles: make([]CardPile, 4, 4),
+	return &Player{
+		Name:      name,
+		Hand:      make([]Card, 0, 5),
+		StockPile: make([]Card, 0),
 	}
-	return p
 }

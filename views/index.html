@@ -4,13 +4,15 @@
 <html lang="en">
   {{ template "head" . }}
   <body>
-    <div class="container" id="container">
-      <div>
-        Welcome to SKIPABOOP!
-        <button hx-swap="outerHTML" hx-target="#container" class="btn btn-primary" hx-get="/create-lobby?p=2">
-          2 Players
-        </button>
-      </div>
+    <div class="container">
+      Welcome to SKIPABOOP!
+      <button
+        class="btn btn-primary"
+        hx-get="/create-lobby?p=2"
+        hx-push-url="true"
+      >
+        2 Players
+      </button>
     </div>
   </body>
 </html>
@@ -36,6 +38,6 @@
             <button type="submit">Send</button>
           </div>
         </form>
-      </div>
-> --
+      </div> -->
+
 {{ end }}

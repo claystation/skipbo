@@ -15,8 +15,8 @@ func NewHTMLRenderer() *HTMLRenderer {
 	}
 }
 
-func (r *HTMLRenderer) Render(w http.ResponseWriter, name string, data map[string]any) error {
-	err := r.templates.ExecuteTemplate(w, name, data)
+func (r *HTMLRenderer) Render(w http.ResponseWriter, name string) error {
+	err := r.templates.ExecuteTemplate(w, name, nil)
 	if err != nil {
 		return err
 	}
