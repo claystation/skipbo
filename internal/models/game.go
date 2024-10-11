@@ -19,7 +19,9 @@ func NewGame(players []*Player) Game {
 		Turn:       0,
 	}
 	for i := range game.Players {
-		game.Players[i].Hand = Pile{}
+		if game.Players[i].Hand == nil {
+			game.Players[i].Hand = &Pile{}
+		}
 		for j := 0; j < 5; j++ {
 			card, _ := game.Deck.DrawCard()
 			game.Players[i].Hand.AddCard(card)
