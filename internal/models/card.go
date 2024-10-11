@@ -14,8 +14,8 @@ type Pile struct {
 	Cards []int
 }
 
-func NewDeck() Pile {
-	deck := Pile{}
+func NewDeck() *Pile {
+	deck := &Pile{}
 	deck.GenerateCards(0, 18)
 	for i := 1; i <= 12; i++ {
 		deck.GenerateCards(i, 12)
