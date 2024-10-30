@@ -33,9 +33,9 @@ func TestAddCard(t *testing.T) {
 }
 
 func TestAddPile(t *testing.T) {
-	pile := models.Pile{}
+	pile := &models.Pile{}
 	pile.AddCard(1)
-	pile2 := models.Pile{}
+	pile2 := &models.Pile{}
 	pile2.AddCard(2)
 	pile.AddPile(pile2)
 	assert.Len(t, pile.Cards, 2)

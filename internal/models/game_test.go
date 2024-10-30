@@ -7,14 +7,159 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestNewGame(t *testing.T) {
+func TestNew2PlayerGame(t *testing.T) {
 	game := models.NewGame([]*models.Player{
-		&models.Player{},
-		&models.Player{},
+		models.NewPlayer("Player 1"),
+		models.NewPlayer("Player 2"),
 	})
 	assert.Len(t, game.Players[0].Hand.Cards, 5)
 	assert.Len(t, game.Players[1].Hand.Cards, 5)
-	assert.Len(t, game.Deck.Cards, 152)
+	assert.Len(t, game.Players[0].StockPile.Cards, 30)
+	assert.Len(t, game.Players[1].StockPile.Cards, 30)
+	assert.Len(t, game.Deck.Cards, 92)
 	assert.Len(t, game.ScorePiles, 4)
 	assert.Equal(t, 0, game.Turn)
+}
+
+func TestNew5PlayerGame(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("Player 1"),
+		models.NewPlayer("Player 2"),
+		models.NewPlayer("Player 3"),
+		models.NewPlayer("Player 4"),
+		models.NewPlayer("Player 5"),
+	})
+	assert.Len(t, game.Players[0].Hand.Cards, 5)
+	assert.Len(t, game.Players[4].Hand.Cards, 5)
+	assert.Len(t, game.Players[0].StockPile.Cards, 20)
+	assert.Len(t, game.Players[4].StockPile.Cards, 20)
+	assert.Len(t, game.Deck.Cards, 37)
+	assert.Len(t, game.ScorePiles, 4)
+	assert.Equal(t, 0, game.Turn)
+}
+
+func TestValidPlayer(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("1"),
+		models.NewPlayer("2"),
+	})
+
+	assert.Len(t, game.Players, 2)
+
+	err := game.PlayFromHand(-1, 0, 0)
+	assert.Error(t, err)
+
+	err = game.PlayFromHand(2, 0, 0)
+	assert.Error(t, err)
+
+	err = game.PlayFromHand(0, 0, 0)
+	assert.NotErrorIs(t, err, models.ErrInvalidPlayer)
+
+}
+
+func TestPlayingOnTurn(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("1"),
+		models.NewPlayer("2"),
+	})
+
+	assert.Equal(t, 0, game.Turn)
+	err := game.PlayFromHand(0, 3, 0)
+	assert.NotErrorIs(t, err, models.ErrNotPlayersTurn)
+	err = game.PlayFromHand(1, 3, 0)
+	assert.ErrorIs(t, err, models.ErrNotPlayersTurn)
+}
+
+func TestPlayInvalidCardFromHand(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("1"),
+		models.NewPlayer("2"),
+	})
+
+	err := game.PlayFromHand(0, -1, 0)
+	assert.Error(t, err)
+
+	err = game.PlayFromHand(0, 5, 0)
+	assert.Error(t, err)
+
+	err = game.PlayFromHand(0, 0, 0)
+	assert.NotErrorIs(t, err, models.ErrInvalidCard)
+
+	game.Players[0].Hand = &models.Pile{
+		Cards: []int{},
+	}
+
+	err = game.PlayFromHand(0, 1, 0)
+	assert.Error(t, err)
+}
+
+func TestInvalidScorePile(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("1"),
+		models.NewPlayer("2"),
+	})
+
+	err := game.PlayFromHand(0, 0, -1)
+	assert.Error(t, err)
+
+	err = game.PlayFromHand(0, 0, 4)
+	assert.Error(t, err)
+
+	err = game.PlayFromHand(0, 0, 0)
+	assert.NotErrorIs(t, err, models.ErrInvalidScorePile)
+}
+
+func TestPlayValidMove(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("1"),
+		models.NewPlayer("2"),
+	})
+
+	game.Players[0].Hand = &models.Pile{
+		Cards: []int{1, 2, 3, 4, 5},
+	}
+	lastCard := game.ScorePiles[0].GetLastCard()
+	assert.Equal(t, 0, lastCard)
+
+	err := game.PlayFromHand(0, 4, 0)
+	assert.Error(t, err)
+	assert.Len(t, game.Players[0].Hand.Cards, 5)
+	assert.Len(t, game.ScorePiles[0].Cards, 0)
+
+	err = game.PlayFromHand(0, 0, 0)
+	assert.NoError(t, err)
+	assert.Len(t, game.Players[0].Hand.Cards, 4)
+	assert.Len(t, game.ScorePiles[0].Cards, 1)
+}
+
+func TestPlaySkipboMove(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("1"),
+		models.NewPlayer("2"),
+	})
+
+	game.Players[0].Hand = &models.Pile{
+		Cards: []int{0, 2, 3, 4, 5},
+	}
+	game.ScorePiles[1] = models.ScorePile{
+		Pile: models.Pile{
+			Cards: []int{1, 2, 3, 4},
+		},
+	}
+
+	lastCard := game.ScorePiles[1].GetLastCard()
+	assert.Equal(t, 4, lastCard)
+
+	err := game.PlayFromHand(0, 2, 1)
+	assert.Error(t, err)
+	assert.Len(t, game.Players[0].Hand.Cards, 5)
+	assert.Len(t, game.ScorePiles[1].Cards, 4)
+
+	err = game.PlayFromHand(0, 0, 1)
+	assert.NoError(t, err)
+	assert.Len(t, game.Players[0].Hand.Cards, 4)
+	assert.Len(t, game.ScorePiles[1].Cards, 5)
+
+	lastCard = game.ScorePiles[1].GetLastCard()
+	assert.Equal(t, 5, lastCard)
 }

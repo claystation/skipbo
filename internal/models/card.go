@@ -24,11 +24,15 @@ func NewDeck() *Pile {
 	return deck
 }
 
+func (p *Pile) Size() int {
+	return len(p.Cards)
+}
+
 func (p *Pile) AddCard(card int) {
 	p.Cards = append(p.Cards, card)
 }
 
-func (p *Pile) AddPile(pile Pile) {
+func (p *Pile) AddPile(pile *Pile) {
 	p.Cards = append(p.Cards, pile.Cards...)
 }
 
@@ -46,7 +50,7 @@ func (p *Pile) Shuffle() {
 }
 
 func (p *Pile) DrawCard() (int, error) {
-	if len(p.Cards) == 0 {
+	if p.Size() == 0 {
 		return -1, ErrPileEmpty
 	}
 	card := p.Cards[0]
@@ -54,11 +58,40 @@ func (p *Pile) DrawCard() (int, error) {
 	return card, nil
 }
 
-func (p *Pile) PlayCard(index int) (int, error) {
-	if index < 0 || index >= len(p.Cards) {
-		return -1, errors.New("invalid index")
+func (p *Pile) DrawPile(amount int) (*Pile, error) {
+	if p.Size() < amount {
+		return nil, ErrPileEmpty
 	}
-	card := p.Cards[index]
+	pile := &Pile{
+		Cards: p.Cards[:amount],
+	}
+	p.Cards = p.Cards[amount:]
+	return pile, nil
+}
+
+func (p *Pile) GetCard(index int) (int, error) {
+	if index < 0 || index >= len(p.Cards) {
+		return -1, ErrInvalidCard
+	}
+	return p.Cards[index], nil
+}
+
+func (p *Pile) PlayCard(index int) (int, error) {
+	card, err := p.GetCard(index)
+	if err != nil {
+		return -1, err
+	}
 	p.Cards = append(p.Cards[:index], p.Cards[index+1:]...)
 	return card, nil
+}
+
+type ScorePile struct {
+	Pile
+}
+
+func (p *ScorePile) GetLastCard() int {
+	if len(p.Cards) == 0 {
+		return 0
+	}
+	return p.Cards[len(p.Cards)-1]
 }
