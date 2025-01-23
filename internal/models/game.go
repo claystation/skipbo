@@ -2,21 +2,24 @@ package models
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 )
 
 var (
-	ErrNotPlayersTurn   = errors.New("not the player's turn")
-	ErrInvalidPlayer    = errors.New("invalid player")
-	ErrInvalidCard      = errors.New("invalid card")
-	ErrInvalidScorePile = errors.New("invalid score pile")
+	ErrNotPlayersTurn     = errors.New("not the player's turn")
+	ErrInvalidPlayer      = errors.New("invalid player")
+	ErrInvalidCard        = errors.New("invalid card")
+	ErrInvalidMove        = errors.New("invalid move")
+	ErrInvalidScorePile   = errors.New("invalid score pile")
+	ErrInvalidDiscardPile = errors.New("invalid discard pile")
 )
 
 type Game struct {
 	ID         uuid.UUID
 	Players    []*Player
-	Deck       *Pile
+	Deck       *Deck
 	ScorePiles []ScorePile
 	Turn       int
 }
@@ -55,7 +58,7 @@ func NewGame(players []*Player) Game {
 	return game
 }
 
-func (g *Game) PlayFromHand(player, handIndex, scorePile int) error {
+func (g *Game) PlayFromHand(player, handIndex, scorePileIndex int) error {
 	if player > len(g.Players)-1 || player < 0 {
 		return ErrInvalidPlayer
 	}
@@ -64,34 +67,90 @@ func (g *Game) PlayFromHand(player, handIndex, scorePile int) error {
 		return ErrNotPlayersTurn
 	}
 
+	if scorePileIndex > 3 || scorePileIndex < 0 {
+		return ErrInvalidScorePile
+	}
+
 	card, err := g.Players[player].Hand.GetCard(handIndex)
 	if err != nil {
 		return err
 	}
 
-	if scorePile > 3 || scorePile < 0 {
-		return ErrInvalidScorePile
-	}
-
-	lastCard := g.ScorePiles[scorePile].GetLastCard()
+	lastCard := g.ScorePiles[scorePileIndex].GetLastCard()
 
 	if card == 0 {
 		_, err := g.Players[player].Hand.PlayCard(handIndex)
 		if err != nil {
 			return err
 		}
-		g.ScorePiles[scorePile].AddCard(lastCard + 1)
+		g.ScorePiles[scorePileIndex].AddCard(lastCard + 1)
 		return nil
 	}
 
 	if lastCard+1 != card {
-		return ErrInvalidCard
+		return ErrInvalidMove
 	}
 	playCard, err := g.Players[player].Hand.PlayCard(handIndex)
 	if err != nil {
 		return err
 	}
-	g.ScorePiles[scorePile].AddCard(playCard)
+	g.ScorePiles[scorePileIndex].AddCard(playCard)
+
+	return nil
+}
+
+func (g *Game) PlayFromDiscardPile(player, discardPileIndex, scorePileIndex int) error {
+	if player > len(g.Players)-1 || player < 0 {
+		return ErrInvalidPlayer
+	}
+
+	if g.Turn != player {
+		return ErrNotPlayersTurn
+	}
+
+	if discardPileIndex > 3 || discardPileIndex < 0 {
+		return ErrInvalidDiscardPile
+	}
+
+	if scorePileIndex > 3 || scorePileIndex < 0 {
+		return ErrInvalidScorePile
+	}
+
+	discardPile := g.Players[player].DiscardPile[discardPileIndex]
+
+	card, err := discardPile.GetLastCard()
+	if err != nil {
+		return fmt.Errorf("failed to get last card from discard pile: %w", err)
+	}
+
+	scorePile := &g.ScorePiles[scorePileIndex]
+	scorePileCard := scorePile.GetLastCard()
+
+	if card == 0 {
+		_, err := discardPile.PlayCard(discardPile.Size() - 1)
+		if err != nil {
+			return err
+		}
+		err = scorePile.AddCard(scorePileCard + 1)
+		if err != nil {
+			return fmt.Errorf("failed to add card to score pile: %w", err)
+		}
+		return nil
+	}
+
+	if card-scorePileCard != 1 {
+		return ErrInvalidMove
+	}
+
+	playCard, err := discardPile.PlayCard(discardPile.Size() - 1)
+	if err != nil {
+		return fmt.Errorf("failed to draw card from discard pile: %w", err)
+	}
+
+	err = scorePile.AddCard(playCard)
+	if err != nil {
+		return fmt.Errorf("failed to add card to score pile: %w", err)
+	}
 
 	return nil
 }

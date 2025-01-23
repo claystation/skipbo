@@ -41,15 +41,9 @@ func TestAddPile(t *testing.T) {
 	assert.Len(t, pile.Cards, 2)
 }
 
-func TestShufflePile(t *testing.T) {
-	deck := models.Pile{}
-	deck.GenerateCards(5, 5)
-	deck.GenerateCards(6, 6)
-	newDeck := models.Pile{}
-	newDeck.GenerateCards(5, 5)
-	newDeck.GenerateCards(6, 6)
-	assert.Equal(t, deck.Cards, newDeck.Cards)
-	deck.Shuffle()
+func TestDecksAreShuffled(t *testing.T) {
+	deck := models.NewDeck()
+	newDeck := models.NewDeck()
 	assert.NotEqual(t, deck.Cards, newDeck.Cards)
 }
 
@@ -87,4 +81,76 @@ func TestPlayCardInvalidIndex(t *testing.T) {
 	card, err := hand.PlayCard(0)
 	assert.NotNil(t, err)
 	assert.Equal(t, -1, card)
+}
+
+func TestGetLastCard(t *testing.T) {
+	pile := models.Pile{
+		Cards: []int{1, 2, 3, 4},
+	}
+	card, err := pile.GetLastCard()
+	assert.Equal(t, 4, card)
+	assert.NoError(t, err)
+
+	emptyPile := models.Pile{
+		Cards: []int{},
+	}
+
+	invalidCard, err := emptyPile.GetLastCard()
+	assert.Equal(t, -1, invalidCard)
+	assert.Error(t, err)
+}
+
+func TestAddCardToScorePile(t *testing.T) {
+	pile := models.ScorePile{}
+	err := pile.AddCard(1)
+	assert.Len(t, pile.Cards, 1)
+	assert.NoError(t, err)
+
+	pile.Cards = []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}
+	err = pile.AddCard(12)
+	assert.Len(t, pile.Cards, 0)
+	assert.NoError(t, err)
+
+	pile = models.ScorePile{}
+	err = pile.AddCard(0)
+	assert.Len(t, pile.Cards, 1)
+	assert.Equal(t, 1, pile.Cards[0])
+	assert.NoError(t, err)
+
+	err = pile.AddCard(0)
+	assert.Len(t, pile.Cards, 2)
+	assert.Equal(t, 2, pile.Cards[1])
+	assert.NoError(t, err)
+
+	err = pile.AddCard(-1)
+	assert.Len(t, pile.Cards, 2)
+	assert.Error(t, err)
+	err = pile.AddCard(13)
+	assert.Len(t, pile.Cards, 2)
+	assert.Error(t, err)
+
+	err = pile.AddCard(5)
+	assert.Len(t, pile.Cards, 2)
+	assert.Error(t, err)
+}
+
+func TestDrawCardFromDiscardPile(t *testing.T) {
+	discardPile := models.DiscardPile{
+		Pile: models.Pile{
+			Cards: []int{1, 2, 3, 4},
+		},
+	}
+	card, err := discardPile.DrawCard()
+	assert.Equal(t, 4, card)
+	assert.Len(t, discardPile.Cards, 3)
+	assert.NoError(t, err)
+
+	emptyPile := models.DiscardPile{
+		Pile: models.Pile{
+			Cards: []int{},
+		},
+	}
+	card, err = emptyPile.DrawCard()
+	assert.Equal(t, -1, card)
+	assert.Error(t, err)
 }
