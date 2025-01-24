@@ -96,6 +96,13 @@ func (g *Game) PlayFromHand(player, handIndex, scorePileIndex int) error {
 	}
 	g.ScorePiles[scorePileIndex].AddCard(playCard)
 
+	if g.Players[player].Hand.IsEmpty() {
+		newHand, err := g.Deck.DrawPile(5)
+		if err != nil {
+			return fmt.Errorf("failed to draw new hand: %w", err)
+		}
+		g.Players[player].Hand.AddPile(newHand)
+	}
 	return nil
 }
 
@@ -116,7 +123,7 @@ func (g *Game) PlayFromDiscardPile(player, discardPileIndex, scorePileIndex int)
 		return ErrInvalidScorePile
 	}
 
-	discardPile := g.Players[player].DiscardPile[discardPileIndex]
+	discardPile := &g.Players[player].DiscardPile[discardPileIndex]
 
 	card, err := discardPile.GetLastCard()
 	if err != nil {
@@ -153,4 +160,33 @@ func (g *Game) PlayFromDiscardPile(player, discardPileIndex, scorePileIndex int)
 	}
 
 	return nil
+}
+
+func (g *Game) PlayToDiscardPile(player, discardPileIndex, handIndex int) error {
+
+	if player > len(g.Players)-1 || player < 0 {
+		return ErrInvalidPlayer
+	}
+
+	if g.Turn != player {
+		return ErrNotPlayersTurn
+	}
+
+	if discardPileIndex > 3 || discardPileIndex < 0 {
+		return ErrInvalidDiscardPile
+	}
+	card, err := g.Players[player].Hand.PlayCard(handIndex)
+	if err != nil {
+		return fmt.Errorf("error playing card from hand: %w", err)
+	}
+
+	discardPile := &g.Players[player].DiscardPile[discardPileIndex]
+	discardPile.AddCard(card)
+
+	g.nextTurn()
+	return nil
+}
+
+func (g *Game) nextTurn() {
+	g.Turn++
 }

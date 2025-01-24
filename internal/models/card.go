@@ -42,15 +42,6 @@ func (p *Pile) GenerateCards(card int, amount int) {
 	}
 }
 
-func (p *Pile) DrawCard() (int, error) {
-	if p.Size() == 0 {
-		return -1, ErrPileEmpty
-	}
-	card := p.Cards[0]
-	p.Cards = p.Cards[1:]
-	return card, nil
-}
-
 func (p *Pile) GetCard(index int) (int, error) {
 	if index < 0 || index >= len(p.Cards) {
 		return -1, ErrInvalidCard
@@ -138,6 +129,20 @@ func (d *Deck) DrawPile(amount int) (*Pile, error) {
 	}
 	d.Cards = d.Cards[amount:]
 	return pile, nil
+}
+
+func (d *Deck) DrawCard() (int, error) {
+	if d.Size() == 0 {
+		return -1, ErrPileEmpty
+	}
+	card := d.Cards[0]
+	d.Cards = d.Cards[1:]
+	return card, nil
+}
+
+func (d *Deck) AddScorePile(pile *ScorePile) {
+	d.Cards = append(d.Cards, pile.Cards...)
+	d.shuffle()
 }
 
 func (d *Deck) shuffle() {

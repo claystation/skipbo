@@ -189,16 +189,40 @@ func TestPlayInvalidMove(t *testing.T) {
 	assert.Len(t, game.ScorePiles[0].Cards, 1)
 }
 
+func TestDrawNewHandOnEmptyHand(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("1"),
+		models.NewPlayer("2"),
+	})
+
+	game.Players[0].Hand = &models.Pile{
+		Cards: []int{1, 2, 3, 4, 5},
+	}
+
+	err := game.PlayFromHand(0, 0, 0)
+	assert.NoError(t, err)
+	err = game.PlayFromHand(0, 0, 0)
+	assert.NoError(t, err)
+	err = game.PlayFromHand(0, 0, 0)
+	assert.NoError(t, err)
+	err = game.PlayFromHand(0, 0, 0)
+	assert.NoError(t, err)
+	err = game.PlayFromHand(0, 0, 0)
+	assert.NoError(t, err)
+
+	assert.Len(t, game.Players[0].Hand.Cards, 5)
+}
+
 func TestPlayFromDiscardPile(t *testing.T) {
 	game := models.NewGame([]*models.Player{
 		models.NewPlayer("1"),
 		models.NewPlayer("2"),
 	})
 
-	game.Players[0].DiscardPile[0] = &models.Pile{
+	game.Players[0].DiscardPile[0] = models.Pile{
 		Cards: []int{10, 9, 10},
 	}
-	game.Players[0].DiscardPile[1] = &models.Pile{
+	game.Players[0].DiscardPile[1] = models.Pile{
 		Cards: []int{2, 9, 1},
 	}
 
@@ -222,7 +246,7 @@ func TestPlaySkipboFromDiscardPile(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	game.Players[0].DiscardPile[0] = &models.Pile{
+	game.Players[0].DiscardPile[0] = models.Pile{
 		Cards: []int{9, 10, 0},
 	}
 	game.ScorePiles[1] = models.ScorePile{
@@ -247,10 +271,10 @@ func TestInvalidPlayFromDiscardPile(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	game.Players[0].DiscardPile[0] = &models.Pile{
+	game.Players[0].DiscardPile[0] = models.Pile{
 		Cards: []int{10, 9, 10},
 	}
-	game.Players[0].DiscardPile[1] = &models.Pile{
+	game.Players[0].DiscardPile[1] = models.Pile{
 		Cards: []int{2, 9, 1},
 	}
 
@@ -277,4 +301,22 @@ func TestInvalidPlayFromDiscardPile(t *testing.T) {
 	// Invalid move
 	err = game.PlayFromDiscardPile(0, 0, 0)
 	assert.ErrorIs(t, err, models.ErrInvalidMove)
+}
+
+func TestPlayToDiscardPile(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("1"),
+		models.NewPlayer("2"),
+	})
+
+	game.Players[0].Hand = &models.Pile{
+		Cards: []int{1, 2, 3, 4, 5},
+	}
+
+	assert.Equal(t, 0, game.Turn)
+	err := game.PlayToDiscardPile(0, 0, 0)
+	assert.NoError(t, err)
+	assert.Len(t, game.Players[0].Hand.Cards, 4)
+	assert.Len(t, game.Players[0].DiscardPile[0].Cards, 1)
+	assert.Equal(t, 1, game.Turn)
 }

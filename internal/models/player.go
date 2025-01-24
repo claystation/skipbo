@@ -4,7 +4,7 @@ type Player struct {
 	Name        string
 	Hand        *Pile
 	StockPile   *Pile
-	DiscardPile []*Pile
+	DiscardPile []Pile
 }
 
 func NewPlayer(name string) *Player {
@@ -12,6 +12,6 @@ func NewPlayer(name string) *Player {
 		Name:        name,
 		Hand:        &Pile{},
 		StockPile:   &Pile{},
-		DiscardPile: make([]*Pile, 4),
+		DiscardPile: make([]Pile, 4),
 	}
 }

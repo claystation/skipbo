@@ -48,7 +48,7 @@ func TestDecksAreShuffled(t *testing.T) {
 }
 
 func TestDrawCard(t *testing.T) {
-	deck := models.Pile{}
+	deck := models.Deck{}
 	deck.GenerateCards(5, 5)
 	card, err := deck.DrawCard()
 	assert.Nil(t, err)
@@ -57,7 +57,7 @@ func TestDrawCard(t *testing.T) {
 }
 
 func TestDrawCardEmpty(t *testing.T) {
-	deck := models.Pile{}
+	deck := models.Deck{}
 	card, err := deck.DrawCard()
 	assert.Equal(t, -1, card)
 	assert.NotNil(t, err)
@@ -132,6 +132,30 @@ func TestAddCardToScorePile(t *testing.T) {
 	err = pile.AddCard(5)
 	assert.Len(t, pile.Cards, 2)
 	assert.Error(t, err)
+}
+
+func TestAddFullScorePileToDeck(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("1"),
+		models.NewPlayer("2"),
+	})
+
+	game.ScorePiles[0] = models.ScorePile{
+		Pile: models.Pile{
+			Cards: []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11},
+		},
+	}
+
+	assert.Len(t, game.ScorePiles[0].Cards, 11)
+	assert.Len(t, game.Deck.Cards, 92)
+
+	game.Players[0].Hand.Cards = []int{1, 2, 3, 4, 12}
+	err := game.PlayFromHand(0, 4, 0)
+	assert.NoError(t, err)
+
+	assert.Len(t, game.ScorePiles[0].Cards, 0)
+	assert.Len(t, game.Deck.Cards, 104)
+
 }
 
 func TestDrawCardFromDiscardPile(t *testing.T) {
