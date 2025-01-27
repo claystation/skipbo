@@ -85,8 +85,8 @@ func TestPlayInvalidCardFromHand(t *testing.T) {
 	err = game.PlayFromHand(0, 0, 1)
 	assert.NotErrorIs(t, err, models.ErrInvalidCard)
 
-	game.Players[0].Hand = &models.Pile{
-		Cards: []int{},
+	game.Players[0].Hand = models.Pile{
+		Cards: []*models.Card{},
 	}
 
 	err = game.PlayFromHand(0, 1, 0)
@@ -115,10 +115,9 @@ func TestPlayValidMove(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	game.Players[0].Hand = &models.Pile{
-		Cards: []int{1, 2, 3, 4, 5},
-	}
-	lastCard := game.ScorePiles[0].GetLastCard()
+	game.Players[0].Hand = GenerateSequentialPile(5)
+
+	lastCard := game.ScorePiles[0].GetLastCardValue()
 	assert.Equal(t, 0, lastCard)
 
 	err := game.PlayFromHand(0, 4, 0)
@@ -138,16 +137,11 @@ func TestPlaySkipboMove(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	game.Players[0].Hand = &models.Pile{
-		Cards: []int{0, 2, 3, 4, 5},
-	}
-	game.ScorePiles[1] = models.ScorePile{
-		Pile: models.Pile{
-			Cards: []int{1, 2, 3, 4},
-		},
-	}
+	game.Players[0].Hand = GenerateSequentialPile(5)
+	game.Players[0].Hand.Cards[0] = models.NewSkipbo()
+	game.ScorePiles[1] = GenerateScorePile(4)
 
-	lastCard := game.ScorePiles[1].GetLastCard()
+	lastCard := game.ScorePiles[1].GetLastCardValue()
 	assert.Equal(t, 4, lastCard)
 
 	err := game.PlayFromHand(0, 2, 1)
@@ -160,7 +154,7 @@ func TestPlaySkipboMove(t *testing.T) {
 	assert.Len(t, game.Players[0].Hand.Cards, 4)
 	assert.Len(t, game.ScorePiles[1].Cards, 5)
 
-	lastCard = game.ScorePiles[1].GetLastCard()
+	lastCard = game.ScorePiles[1].GetLastCardValue()
 	assert.Equal(t, 5, lastCard)
 	assert.NoError(t, err)
 }
@@ -171,15 +165,12 @@ func TestPlayInvalidMove(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	game.ScorePiles[0].AddCard(1)
-	game.ScorePiles[1].AddPile(&models.Pile{
-		Cards: []int{1, 2, 3, 4, 5},
-	})
+	card, _ := models.NewCard(1, false)
+	game.ScorePiles[0].AddCard(card)
+	game.Players[1].Hand = GenerateSequentialPile(5)
 
-	game.Players[0].Hand = &models.Pile{
-		Cards: []int{1, 2, 3, 4, 5},
-	}
-	lastCard := game.ScorePiles[0].GetLastCard()
+	game.Players[0].Hand = GenerateSequentialPile(5)
+	lastCard := game.ScorePiles[0].GetLastCardValue()
 	assert.Equal(t, 1, lastCard)
 
 	err := game.PlayFromHand(0, 4, 0)
@@ -195,9 +186,7 @@ func TestDrawNewHandOnEmptyHand(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	game.Players[0].Hand = &models.Pile{
-		Cards: []int{1, 2, 3, 4, 5},
-	}
+	game.Players[0].Hand = GenerateSequentialPile(5)
 
 	err := game.PlayFromHand(0, 0, 0)
 	assert.NoError(t, err)
@@ -219,14 +208,15 @@ func TestPlayFromDiscardPile(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	game.Players[0].DiscardPile[0] = models.Pile{
-		Cards: []int{10, 9, 10},
-	}
-	game.Players[0].DiscardPile[1] = models.Pile{
-		Cards: []int{2, 9, 1},
-	}
+	tenCard, _ := models.NewCard(10, false)
+	game.Players[0].DiscardPile[0] = GenerateRandomPile(2)
+	game.Players[0].DiscardPile[0].AddCard(tenCard)
 
-	lastCard := game.ScorePiles[0].GetLastCard()
+	oneCard, _ := models.NewCard(1, false)
+	game.Players[0].DiscardPile[1] = GenerateRandomPile(2)
+	game.Players[0].DiscardPile[1].AddCard(oneCard)
+
+	lastCard := game.ScorePiles[0].GetLastCardValue()
 	assert.Equal(t, 0, lastCard)
 
 	err := game.PlayFromDiscardPile(0, 0, 0)
@@ -246,23 +236,19 @@ func TestPlaySkipboFromDiscardPile(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	game.Players[0].DiscardPile[0] = models.Pile{
-		Cards: []int{9, 10, 0},
-	}
-	game.ScorePiles[1] = models.ScorePile{
-		Pile: models.Pile{
-			Cards: []int{1, 2, 3, 4},
-		},
-	}
+	skipBo, _ := models.NewCard(0, true)
+	game.Players[0].DiscardPile[0] = GenerateRandomPile(2)
+	game.Players[0].DiscardPile[0].AddCard(skipBo)
 
-	lastCard := game.ScorePiles[1].GetLastCard()
+	game.ScorePiles[1] = GenerateScorePile(4)
+	lastCard := game.ScorePiles[1].GetLastCardValue()
 	assert.Equal(t, 4, lastCard)
 
 	err := game.PlayFromDiscardPile(0, 0, 1)
 	assert.NoError(t, err)
 	assert.Len(t, game.Players[0].DiscardPile[0].Cards, 2)
 	assert.Len(t, game.ScorePiles[1].Cards, 5)
-	assert.Equal(t, 5, game.ScorePiles[1].GetLastCard())
+	assert.Equal(t, 5, game.ScorePiles[1].GetLastCardValue())
 }
 
 func TestInvalidPlayFromDiscardPile(t *testing.T) {
@@ -271,12 +257,13 @@ func TestInvalidPlayFromDiscardPile(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	game.Players[0].DiscardPile[0] = models.Pile{
-		Cards: []int{10, 9, 10},
-	}
-	game.Players[0].DiscardPile[1] = models.Pile{
-		Cards: []int{2, 9, 1},
-	}
+	tenCard, _ := models.NewCard(10, false)
+	game.Players[0].DiscardPile[0] = GenerateRandomPile(2)
+	game.Players[0].DiscardPile[0].AddCard(tenCard)
+
+	oneCard, _ := models.NewCard(1, false)
+	game.Players[0].DiscardPile[1] = GenerateRandomPile(2)
+	game.Players[0].DiscardPile[1].AddCard(oneCard)
 
 	// Invalid player
 	err := game.PlayFromDiscardPile(3, 0, 0)
@@ -309,9 +296,7 @@ func TestPlayToDiscardPile(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	game.Players[0].Hand = &models.Pile{
-		Cards: []int{1, 2, 3, 4, 5},
-	}
+	game.Players[0].Hand = GenerateSequentialPile(5)
 
 	assert.Equal(t, 0, game.Turn)
 	err := game.PlayToDiscardPile(0, 0, 0)
