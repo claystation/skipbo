@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"math/rand"
 	"testing"
 
 	"github.com/claystation/skipbo/internal/models"
@@ -12,7 +13,7 @@ func TestNewDeck(t *testing.T) {
 	assert.Len(t, deck.Cards, 162)
 	deckCounter := make(map[int]int)
 	for _, card := range deck.Cards {
-		deckCounter[card]++
+		deckCounter[card.GetValue()]++
 	}
 	assert.Equal(t, 18, deckCounter[0])
 	for i := 1; i <= 12; i++ {
@@ -22,21 +23,25 @@ func TestNewDeck(t *testing.T) {
 
 func TestGenerateCards(t *testing.T) {
 	pile := models.Pile{}
-	pile.GenerateCards(1, 10)
+	pile.GenerateCards(5, 10)
 	assert.Len(t, pile.Cards, 10)
 }
 
 func TestAddCard(t *testing.T) {
 	pile := models.Pile{}
-	pile.AddCard(1)
+	card, _ := models.NewCard(1, false)
+	pile.AddCard(card)
 	assert.Len(t, pile.Cards, 1)
 }
 
 func TestAddPile(t *testing.T) {
 	pile := &models.Pile{}
-	pile.AddCard(1)
+
+	card, _ := models.NewCard(1, false)
+	pile.AddCard(card)
 	pile2 := &models.Pile{}
-	pile2.AddCard(2)
+	card, _ = models.NewCard(2, false)
+	pile2.AddCard(card)
 	pile.AddPile(pile2)
 	assert.Len(t, pile.Cards, 2)
 }
@@ -52,84 +57,84 @@ func TestDrawCard(t *testing.T) {
 	deck.GenerateCards(5, 5)
 	card, err := deck.DrawCard()
 	assert.Nil(t, err)
-	assert.Equal(t, 5, card)
+	assert.Equal(t, 5, card.GetValue())
 	assert.Len(t, deck.Cards, 4)
 }
 
 func TestDrawCardEmpty(t *testing.T) {
 	deck := models.Deck{}
 	card, err := deck.DrawCard()
-	assert.Equal(t, -1, card)
-	assert.NotNil(t, err)
+	assert.Nil(t, card)
+	assert.ErrorIs(t, err, models.ErrPileEmpty)
 }
 
 func TestPlayCard(t *testing.T) {
-	cards := []int{3, 0, 7, 10, 10}
-	hand := models.Pile{
-		Cards: cards,
-	}
-	assert.Equal(t, cards, hand.Cards)
+	hand := GenerateRandomPile(5)
 	card, err := hand.PlayCard(2)
 	assert.Nil(t, err)
-	assert.Equal(t, 7, card)
 	assert.Len(t, hand.Cards, 4)
-	assert.Equal(t, []int{3, 0, 10, 10}, hand.Cards)
+	assert.NotEqual(t, *card, *hand.Cards[2])
 }
 
 func TestPlayCardInvalidIndex(t *testing.T) {
 	hand := models.Pile{}
 	card, err := hand.PlayCard(0)
-	assert.NotNil(t, err)
-	assert.Equal(t, -1, card)
+	assert.ErrorIs(t, err, models.ErrPileEmpty)
+	assert.Nil(t, card)
 }
 
 func TestGetLastCard(t *testing.T) {
-	pile := models.Pile{
-		Cards: []int{1, 2, 3, 4},
-	}
+	pile := GenerateSequentialPile(3)
 	card, err := pile.GetLastCard()
-	assert.Equal(t, 4, card)
+	assert.Equal(t, 3, card.GetValue())
 	assert.NoError(t, err)
 
 	emptyPile := models.Pile{
-		Cards: []int{},
+		Cards: []*models.Card{},
 	}
 
 	invalidCard, err := emptyPile.GetLastCard()
-	assert.Equal(t, -1, invalidCard)
-	assert.Error(t, err)
+	assert.Nil(t, invalidCard)
+	assert.ErrorIs(t, err, models.ErrPileEmpty)
 }
 
 func TestAddCardToScorePile(t *testing.T) {
 	pile := models.ScorePile{}
-	err := pile.AddCard(1)
+	card, _ := models.NewCard(1, false)
+	err := pile.AddCard(card)
 	assert.Len(t, pile.Cards, 1)
 	assert.NoError(t, err)
 
-	pile.Cards = []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}
-	err = pile.AddCard(12)
-	assert.Len(t, pile.Cards, 0)
+	pile = GenerateScorePile(11)
+	card, _ = models.NewCard(12, false)
+	err = pile.AddCard(card)
+	assert.Len(t, pile.Cards, 12)
 	assert.NoError(t, err)
 
 	pile = models.ScorePile{}
-	err = pile.AddCard(0)
+	card, _ = models.NewCard(1, false)
+	err = pile.AddCard(card)
 	assert.Len(t, pile.Cards, 1)
-	assert.Equal(t, 1, pile.Cards[0])
+	assert.Equal(t, 1, pile.Cards[0].GetValue())
 	assert.NoError(t, err)
 
-	err = pile.AddCard(0)
+	card, _ = models.NewCard(0, true)
+	err = pile.AddCard(card)
 	assert.Len(t, pile.Cards, 2)
-	assert.Equal(t, 2, pile.Cards[1])
+	assert.Equal(t, 2, pile.GetLastCardValue())
 	assert.NoError(t, err)
 
-	err = pile.AddCard(-1)
+	card, _ = models.NewCard(-1, true)
+	err = pile.AddCard(card)
 	assert.Len(t, pile.Cards, 2)
 	assert.Error(t, err)
-	err = pile.AddCard(13)
+	card, _ = models.NewCard(13, true)
+	err = pile.AddCard(card)
 	assert.Len(t, pile.Cards, 2)
 	assert.Error(t, err)
 
-	err = pile.AddCard(5)
+	card, _ = models.NewCard(5, false)
+	err = pile.AddCard(card)
 	assert.Len(t, pile.Cards, 2)
 	assert.Error(t, err)
 }
@@ -140,41 +145,73 @@ func TestAddFullScorePileToDeck(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	game.ScorePiles[0] = models.ScorePile{
-		Pile: models.Pile{
-			Cards: []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11},
-		},
-	}
-
+	game.ScorePiles[0] = GenerateScorePile(11)
 	assert.Len(t, game.ScorePiles[0].Cards, 11)
 	assert.Len(t, game.Deck.Cards, 92)
 
-	game.Players[0].Hand.Cards = []int{1, 2, 3, 4, 12}
+	twelveCard, _ := models.NewNumberCard(12)
+	game.Players[0].Hand = GenerateSequentialPile(4)
+	game.Players[0].Hand.AddCard(twelveCard)
 	err := game.PlayFromHand(0, 4, 0)
 	assert.NoError(t, err)
 
 	assert.Len(t, game.ScorePiles[0].Cards, 0)
 	assert.Len(t, game.Deck.Cards, 104)
-
 }
 
 func TestDrawCardFromDiscardPile(t *testing.T) {
 	discardPile := models.DiscardPile{
-		Pile: models.Pile{
-			Cards: []int{1, 2, 3, 4},
-		},
+		Pile: GenerateSequentialPile(4),
 	}
 	card, err := discardPile.DrawCard()
-	assert.Equal(t, 4, card)
+	assert.Equal(t, 4, card.GetValue())
 	assert.Len(t, discardPile.Cards, 3)
 	assert.NoError(t, err)
 
 	emptyPile := models.DiscardPile{
 		Pile: models.Pile{
-			Cards: []int{},
+			Cards: []*models.Card{},
 		},
 	}
 	card, err = emptyPile.DrawCard()
-	assert.Equal(t, -1, card)
+	assert.Nil(t, card)
 	assert.Error(t, err)
+}
+
+func GenerateRandomPile(amount int) models.Pile {
+	pile := models.Pile{}
+	for i := 0; i < amount; i++ {
+		value := rand.Intn(13)
+		isSkipbo := value == 0
+		card, err := models.NewCard(value, isSkipbo)
+		if err != nil {
+			continue
+		}
+		pile.AddCard(card)
+	}
+	return pile
+}
+
+// No skipbo cards generated by this function
+func GenerateSequentialPile(amount int) models.Pile {
+	pile := models.Pile{}
+	for i := 1; i <= amount; i++ {
+		card, _ := models.NewCard(i, false)
+		pile.AddCard(card)
+	}
+	return pile
+}
+
+func GenerateRandomCard() *models.Card {
+	value := rand.Intn(13)
+	isSkipbo := value == 0
+	card, _ := models.NewCard(value, isSkipbo)
+	return card
+}
+
+func GenerateScorePile(score int) models.ScorePile {
+	pile := models.ScorePile{
+		Pile: GenerateSequentialPile(score),
+	}
+	return pile
 }

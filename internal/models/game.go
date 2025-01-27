@@ -10,7 +10,6 @@ import (
 var (
 	ErrNotPlayersTurn     = errors.New("not the player's turn")
 	ErrInvalidPlayer      = errors.New("invalid player")
-	ErrInvalidCard        = errors.New("invalid card")
 	ErrInvalidMove        = errors.New("invalid move")
 	ErrInvalidScorePile   = errors.New("invalid score pile")
 	ErrInvalidDiscardPile = errors.New("invalid discard pile")
@@ -40,9 +39,6 @@ func NewGame(players []*Player) Game {
 		stockPileSize = 20
 	}
 	for i := range game.Players {
-		if game.Players[i].Hand == nil {
-			game.Players[i].Hand = &Pile{}
-		}
 		hand, err := game.Deck.DrawPile(5)
 		if err != nil {
 			panic("Deck is empty")
@@ -76,18 +72,19 @@ func (g *Game) PlayFromHand(player, handIndex, scorePileIndex int) error {
 		return err
 	}
 
-	lastCard := g.ScorePiles[scorePileIndex].GetLastCard()
+	lastCard := g.ScorePiles[scorePileIndex].GetLastCardValue()
 
-	if card == 0 {
+	if card.IsSkipbo() {
 		_, err := g.Players[player].Hand.PlayCard(handIndex)
 		if err != nil {
 			return err
 		}
-		g.ScorePiles[scorePileIndex].AddCard(lastCard + 1)
+		card.SetValue(lastCard + 1)
+		g.ScorePiles[scorePileIndex].AddCard(card)
 		return nil
 	}
 
-	if lastCard+1 != card {
+	if lastCard+1 != card.GetValue() {
 		return ErrInvalidMove
 	}
 	playCard, err := g.Players[player].Hand.PlayCard(handIndex)
@@ -102,6 +99,10 @@ func (g *Game) PlayFromHand(player, handIndex, scorePileIndex int) error {
 			return fmt.Errorf("failed to draw new hand: %w", err)
 		}
 		g.Players[player].Hand.AddPile(newHand)
+	}
+	if g.ScorePiles[scorePileIndex].IsFull() {
+		g.Deck.AddPile(&g.ScorePiles[scorePileIndex].Pile)
+		g.ScorePiles[scorePileIndex] = ScorePile{}
 	}
 	return nil
 }
@@ -131,21 +132,22 @@ func (g *Game) PlayFromDiscardPile(player, discardPileIndex, scorePileIndex int)
 	}
 
 	scorePile := &g.ScorePiles[scorePileIndex]
-	scorePileCard := scorePile.GetLastCard()
+	scorePileCard := scorePile.GetLastCardValue()
 
-	if card == 0 {
+	if card.IsSkipbo() {
 		_, err := discardPile.PlayCard(discardPile.Size() - 1)
 		if err != nil {
 			return err
 		}
-		err = scorePile.AddCard(scorePileCard + 1)
+		card.SetValue(scorePileCard + 1)
+		err = scorePile.AddCard(card)
 		if err != nil {
 			return fmt.Errorf("failed to add card to score pile: %w", err)
 		}
 		return nil
 	}
 
-	if card-scorePileCard != 1 {
+	if card.GetValue()-scorePileCard != 1 {
 		return ErrInvalidMove
 	}
 
