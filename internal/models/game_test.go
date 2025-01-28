@@ -209,11 +209,11 @@ func TestPlayFromDiscardPile(t *testing.T) {
 	})
 
 	tenCard, _ := models.NewCard(10, false)
-	game.Players[0].DiscardPile[0] = GenerateRandomPile(2)
+	game.Players[0].DiscardPile[0].Pile = GenerateRandomPile(2)
 	game.Players[0].DiscardPile[0].AddCard(tenCard)
 
 	oneCard, _ := models.NewCard(1, false)
-	game.Players[0].DiscardPile[1] = GenerateRandomPile(2)
+	game.Players[0].DiscardPile[1].Pile = GenerateRandomPile(2)
 	game.Players[0].DiscardPile[1].AddCard(oneCard)
 
 	lastCard := game.ScorePiles[0].GetLastCardValue()
@@ -237,7 +237,7 @@ func TestPlaySkipboFromDiscardPile(t *testing.T) {
 	})
 
 	skipBo, _ := models.NewCard(0, true)
-	game.Players[0].DiscardPile[0] = GenerateRandomPile(2)
+	game.Players[0].DiscardPile[0].Pile = GenerateRandomPile(2)
 	game.Players[0].DiscardPile[0].AddCard(skipBo)
 
 	game.ScorePiles[1] = GenerateScorePile(4)
@@ -258,11 +258,11 @@ func TestInvalidPlayFromDiscardPile(t *testing.T) {
 	})
 
 	tenCard, _ := models.NewCard(10, false)
-	game.Players[0].DiscardPile[0] = GenerateRandomPile(2)
+	game.Players[0].DiscardPile[0].Pile = GenerateRandomPile(2)
 	game.Players[0].DiscardPile[0].AddCard(tenCard)
 
 	oneCard, _ := models.NewCard(1, false)
-	game.Players[0].DiscardPile[1] = GenerateRandomPile(2)
+	game.Players[0].DiscardPile[1].Pile = GenerateRandomPile(2)
 	game.Players[0].DiscardPile[1].AddCard(oneCard)
 
 	// Invalid player
@@ -304,4 +304,99 @@ func TestPlayToDiscardPile(t *testing.T) {
 	assert.Len(t, game.Players[0].Hand.Cards, 4)
 	assert.Len(t, game.Players[0].DiscardPile[0].Cards, 1)
 	assert.Equal(t, 1, game.Turn)
+}
+
+func TestPlayFromStockPile(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("1"),
+		models.NewPlayer("2"),
+	})
+
+	oneCard, _ := models.NewNumberCard(1)
+	stockpile := &game.Players[0].StockPile
+	stockpile.Cards[stockpile.Size()-1] = oneCard
+
+	fiveCard, _ := models.NewNumberCard(5)
+	stockpileTwo := &game.Players[1].StockPile
+	stockpileTwo.Cards[stockpileTwo.Size()-1] = fiveCard
+
+	lastCard := game.ScorePiles[0].GetLastCardValue()
+	assert.Equal(t, 0, lastCard)
+
+	err := game.PlayFromStockpile(1, 1)
+	assert.Error(t, err)
+	assert.Len(t, game.Players[0].StockPile.Cards, 30)
+	assert.Len(t, game.ScorePiles[0].Cards, 0)
+
+	err = game.PlayFromStockpile(0, 0)
+	assert.NoError(t, err)
+	assert.Len(t, game.Players[0].StockPile.Cards, 29)
+	assert.Len(t, game.ScorePiles[0].Cards, 1)
+}
+
+func TestPlaySkipboFromStockpile(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("1"),
+		models.NewPlayer("2"),
+	})
+
+	skipBo, _ := models.NewCard(0, true)
+	stockpile := &game.Players[0].StockPile
+	stockpile.Cards[stockpile.Size()-1] = skipBo
+
+	game.ScorePiles[0] = GenerateScorePile(4)
+	lastCard := game.ScorePiles[1].GetLastCardValue()
+	assert.Equal(t, 4, lastCard)
+
+	err := game.PlayFromStockpile(0, 0)
+	assert.NoError(t, err)
+	assert.Len(t, game.Players[0].StockPile.Cards, 29)
+	assert.Len(t, game.ScorePiles[0].Cards, 5)
+	assert.Equal(t, 5, game.ScorePiles[1].GetLastCardValue())
+}
+
+func TestInvalidPlayFromStockPile(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("1"),
+		models.NewPlayer("2"),
+	})
+
+	tenCard, _ := models.NewCard(10, false)
+	stockpile := &game.Players[0].StockPile
+	stockpile.Cards[stockpile.Size()-1] = tenCard
+
+	// Invalid player
+	err := game.PlayFromStockpile(3, 0)
+	assert.Error(t, err)
+
+	// Not players turn
+	err = game.PlayFromStockpile(1, 0)
+	assert.Error(t, err)
+
+	// Invalid score pile
+	err = game.PlayFromStockpile(1, 5)
+	assert.Error(t, err)
+
+	// Invalid move
+	err = game.PlayFromStockpile(0, 0)
+	assert.ErrorIs(t, err, models.ErrInvalidMove)
+}
+
+func TestGameWinner(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("1"),
+		models.NewPlayer("2"),
+	})
+
+	game.Players[0].Hand = GenerateSequentialPile(5)
+	game.Players[0].StockPile = GenerateSequentialPile(1)
+
+	assert.Nil(t, game.Winner)
+	err := game.PlayFromStockpile(0, 0)
+	assert.NoError(t, err)
+	assert.NotNil(t, game.Winner)
+	assert.Equal(t, "1", game.Winner.Name)
+
+	err = game.PlayFromHand(0, 0, 1)
+	assert.ErrorIs(t, err, models.ErrGameHasEnded)
 }
