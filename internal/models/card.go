@@ -19,16 +19,6 @@ type Card struct {
 	skipbo bool
 }
 
-func NewCard(value int, skipbo bool) (*Card, error) {
-	if value < 0 || value > 12 {
-		return nil, ErrInvalidCard
-	}
-	return &Card{
-		value:  value,
-		skipbo: skipbo,
-	}, nil
-}
-
 func NewNumberCard(value int) (*Card, error) {
 	if value < 1 || value > 12 {
 		return nil, ErrInvalidCard
@@ -40,8 +30,10 @@ func NewNumberCard(value int) (*Card, error) {
 }
 
 func NewSkipbo() *Card {
-	card, _ := NewCard(0, true)
-	return card
+	return &Card{
+		value:  0,
+		skipbo: true,
+	}
 }
 
 func (c *Card) GetValue() int {
@@ -87,7 +79,7 @@ func (p *Pile) AddPile(pile *Pile) {
 
 func (p *Pile) GenerateCards(cardValue int, amount int) error {
 	for i := 0; i < amount; i++ {
-		card, err := NewCard(cardValue, false)
+		card, err := NewNumberCard(cardValue)
 		if err != nil {
 			return err
 		}
@@ -98,11 +90,7 @@ func (p *Pile) GenerateCards(cardValue int, amount int) error {
 
 func (p *Pile) GenerateSkipbo(amount int) error {
 	for i := 0; i < amount; i++ {
-		card, err := NewCard(0, true)
-		if err != nil {
-			return err
-		}
-		p.AddCard(card)
+		p.AddCard(NewSkipbo())
 	}
 	return nil
 }

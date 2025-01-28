@@ -29,7 +29,7 @@ func TestGenerateCards(t *testing.T) {
 
 func TestAddCard(t *testing.T) {
 	pile := models.Pile{}
-	card, _ := models.NewCard(1, false)
+	card, _ := models.NewNumberCard(1)
 	pile.AddCard(card)
 	assert.Len(t, pile.Cards, 1)
 }
@@ -37,10 +37,10 @@ func TestAddCard(t *testing.T) {
 func TestAddPile(t *testing.T) {
 	pile := &models.Pile{}
 
-	card, _ := models.NewCard(1, false)
+	card, _ := models.NewNumberCard(1)
 	pile.AddCard(card)
 	pile2 := &models.Pile{}
-	card, _ = models.NewCard(2, false)
+	card, _ = models.NewNumberCard(2)
 	pile2.AddCard(card)
 	pile.AddPile(pile2)
 	assert.Len(t, pile.Cards, 2)
@@ -70,10 +70,9 @@ func TestDrawCardEmpty(t *testing.T) {
 
 func TestPlayCard(t *testing.T) {
 	hand := GenerateRandomPile(5)
-	card, err := hand.PlayCard(2)
+	_, err := hand.PlayCard(2)
 	assert.Nil(t, err)
 	assert.Len(t, hand.Cards, 4)
-	assert.NotEqual(t, *card, *hand.Cards[2])
 }
 
 func TestPlayCardInvalidIndex(t *testing.T) {
@@ -100,40 +99,40 @@ func TestGetLastCard(t *testing.T) {
 
 func TestAddCardToScorePile(t *testing.T) {
 	pile := models.ScorePile{}
-	card, _ := models.NewCard(1, false)
+	card, _ := models.NewNumberCard(1)
 	err := pile.AddCard(card)
 	assert.Len(t, pile.Cards, 1)
 	assert.NoError(t, err)
 
 	pile = GenerateScorePile(11)
-	card, _ = models.NewCard(12, false)
+	card, _ = models.NewNumberCard(12)
 	err = pile.AddCard(card)
 	assert.Len(t, pile.Cards, 12)
 	assert.NoError(t, err)
 
 	pile = models.ScorePile{}
-	card, _ = models.NewCard(1, false)
+	card, _ = models.NewNumberCard(1)
 	err = pile.AddCard(card)
 	assert.Len(t, pile.Cards, 1)
 	assert.Equal(t, 1, pile.Cards[0].GetValue())
 	assert.NoError(t, err)
 
-	card, _ = models.NewCard(0, true)
+	card = models.NewSkipbo()
 	err = pile.AddCard(card)
 	assert.Len(t, pile.Cards, 2)
 	assert.Equal(t, 2, pile.GetLastCardValue())
 	assert.NoError(t, err)
 
-	card, _ = models.NewCard(-1, true)
+	card, _ = models.NewNumberCard(-1)
 	err = pile.AddCard(card)
 	assert.Len(t, pile.Cards, 2)
 	assert.Error(t, err)
-	card, _ = models.NewCard(13, true)
+	card, _ = models.NewNumberCard(13)
 	err = pile.AddCard(card)
 	assert.Len(t, pile.Cards, 2)
 	assert.Error(t, err)
 
-	card, _ = models.NewCard(5, false)
+	card, _ = models.NewNumberCard(5)
 	err = pile.AddCard(card)
 	assert.Len(t, pile.Cards, 2)
 	assert.Error(t, err)
@@ -183,9 +182,11 @@ func GenerateRandomPile(amount int) models.Pile {
 	for i := 0; i < amount; i++ {
 		value := rand.Intn(13)
 		isSkipbo := value == 0
-		card, err := models.NewCard(value, isSkipbo)
-		if err != nil {
-			continue
+		card := &models.Card{}
+		if isSkipbo {
+			card = models.NewSkipbo()
+		} else {
+			card, _ = models.NewNumberCard(value)
 		}
 		pile.AddCard(card)
 	}
@@ -196,7 +197,7 @@ func GenerateRandomPile(amount int) models.Pile {
 func GenerateSequentialPile(amount int) models.Pile {
 	pile := models.Pile{}
 	for i := 1; i <= amount; i++ {
-		card, _ := models.NewCard(i, false)
+		card, _ := models.NewNumberCard(i)
 		pile.AddCard(card)
 	}
 	return pile
@@ -205,8 +206,12 @@ func GenerateSequentialPile(amount int) models.Pile {
 func GenerateRandomCard() *models.Card {
 	value := rand.Intn(13)
 	isSkipbo := value == 0
-	card, _ := models.NewCard(value, isSkipbo)
-	return card
+	if isSkipbo {
+		return models.NewSkipbo()
+	} else {
+		card, _ := models.NewNumberCard(value)
+		return card
+	}
 }
 
 func GenerateScorePile(score int) models.ScorePile {

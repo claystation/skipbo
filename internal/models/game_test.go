@@ -165,7 +165,7 @@ func TestPlayInvalidMove(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	card, _ := models.NewCard(1, false)
+	card, _ := models.NewNumberCard(1)
 	game.ScorePiles[0].AddCard(card)
 	game.Players[1].Hand = GenerateSequentialPile(5)
 
@@ -208,11 +208,11 @@ func TestPlayFromDiscardPile(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	tenCard, _ := models.NewCard(10, false)
+	tenCard, _ := models.NewNumberCard(10)
 	game.Players[0].DiscardPile[0].Pile = GenerateRandomPile(2)
 	game.Players[0].DiscardPile[0].AddCard(tenCard)
 
-	oneCard, _ := models.NewCard(1, false)
+	oneCard, _ := models.NewNumberCard(1)
 	game.Players[0].DiscardPile[1].Pile = GenerateRandomPile(2)
 	game.Players[0].DiscardPile[1].AddCard(oneCard)
 
@@ -236,7 +236,7 @@ func TestPlaySkipboFromDiscardPile(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	skipBo, _ := models.NewCard(0, true)
+	skipBo := models.NewSkipbo()
 	game.Players[0].DiscardPile[0].Pile = GenerateRandomPile(2)
 	game.Players[0].DiscardPile[0].AddCard(skipBo)
 
@@ -257,11 +257,11 @@ func TestInvalidPlayFromDiscardPile(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	tenCard, _ := models.NewCard(10, false)
+	tenCard, _ := models.NewNumberCard(10)
 	game.Players[0].DiscardPile[0].Pile = GenerateRandomPile(2)
 	game.Players[0].DiscardPile[0].AddCard(tenCard)
 
-	oneCard, _ := models.NewCard(1, false)
+	oneCard, _ := models.NewNumberCard(1)
 	game.Players[0].DiscardPile[1].Pile = GenerateRandomPile(2)
 	game.Players[0].DiscardPile[1].AddCard(oneCard)
 
@@ -340,19 +340,19 @@ func TestPlaySkipboFromStockpile(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	skipBo, _ := models.NewCard(0, true)
+	skipBo := models.NewSkipbo()
 	stockpile := &game.Players[0].StockPile
 	stockpile.Cards[stockpile.Size()-1] = skipBo
 
 	game.ScorePiles[0] = GenerateScorePile(4)
-	lastCard := game.ScorePiles[1].GetLastCardValue()
+	lastCard := game.ScorePiles[0].GetLastCardValue()
 	assert.Equal(t, 4, lastCard)
 
 	err := game.PlayFromStockpile(0, 0)
 	assert.NoError(t, err)
 	assert.Len(t, game.Players[0].StockPile.Cards, 29)
 	assert.Len(t, game.ScorePiles[0].Cards, 5)
-	assert.Equal(t, 5, game.ScorePiles[1].GetLastCardValue())
+	assert.Equal(t, 5, game.ScorePiles[0].GetLastCardValue())
 }
 
 func TestInvalidPlayFromStockPile(t *testing.T) {
@@ -361,7 +361,7 @@ func TestInvalidPlayFromStockPile(t *testing.T) {
 		models.NewPlayer("2"),
 	})
 
-	tenCard, _ := models.NewCard(10, false)
+	tenCard, _ := models.NewNumberCard(10)
 	stockpile := &game.Players[0].StockPile
 	stockpile.Cards[stockpile.Size()-1] = tenCard
 
