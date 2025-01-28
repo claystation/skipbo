@@ -269,6 +269,13 @@ func (g *Game) PlayToDiscardPile(player, handIndex, discardPileIndex int) error 
 	discardPile := &g.Players[player].DiscardPile[discardPileIndex]
 	discardPile.AddCard(card)
 
+	handSize := g.Players[player].Hand.Size()
+	pile, err := g.Deck.DrawPile(5 - handSize)
+	if err != nil {
+		return fmt.Errorf("failed to draw new hand: %w", err)
+	}
+	g.Players[player].Hand.AddPile(pile)
+
 	g.nextTurn()
 	return nil
 }

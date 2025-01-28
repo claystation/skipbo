@@ -295,13 +295,14 @@ func TestPlayToDiscardPile(t *testing.T) {
 		models.NewPlayer("1"),
 		models.NewPlayer("2"),
 	})
-
+	deckSize := game.Deck.Size()
 	game.Players[0].Hand = GenerateSequentialPile(5)
 
 	assert.Equal(t, 0, game.Turn)
 	err := game.PlayToDiscardPile(0, 0, 0)
 	assert.NoError(t, err)
-	assert.Len(t, game.Players[0].Hand.Cards, 4)
+	assert.Len(t, game.Players[0].Hand.Cards, 5)
+	assert.Equal(t, deckSize-1, game.Deck.Size())
 	assert.Len(t, game.Players[0].DiscardPile[0].Cards, 1)
 	assert.Equal(t, 1, game.Turn)
 }
