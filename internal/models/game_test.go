@@ -401,3 +401,37 @@ func TestGameWinner(t *testing.T) {
 	err = game.PlayFromHand(0, 0, 1)
 	assert.ErrorIs(t, err, models.ErrGameHasEnded)
 }
+
+func TestResetScorePile(t *testing.T) {
+	game := models.NewGame([]*models.Player{
+		models.NewPlayer("1"),
+		models.NewPlayer("2"),
+	})
+	deckCount := game.Deck.Size()
+	game.ScorePiles[0] = GenerateScorePile(11)
+	game.ScorePiles[1] = GenerateScorePile(11)
+	game.ScorePiles[2] = GenerateScorePile(11)
+
+	game.Players[0].Hand = GenerateSequentialPile(4)
+	game.Players[0].Hand.AddCard(models.NewSkipbo())
+	game.Players[0].StockPile.AddCard(models.NewSkipbo())
+	game.Players[0].DiscardPile[0].AddCard(models.NewSkipbo())
+
+	assert.Len(t, game.ScorePiles[0].Cards, 11)
+	err := game.PlayFromStockpile(0, 0)
+	assert.NoError(t, err)
+	assert.Empty(t, game.ScorePiles[0].Cards)
+	assert.Equal(t, deckCount+12, game.Deck.Size())
+
+	assert.Len(t, game.ScorePiles[1].Cards, 11)
+	err = game.PlayFromHand(0, 4, 1)
+	assert.NoError(t, err)
+	assert.Empty(t, game.ScorePiles[1].Cards)
+	assert.Equal(t, deckCount+24, game.Deck.Size())
+
+	assert.Len(t, game.ScorePiles[2].Cards, 11)
+	err = game.PlayFromDiscardPile(0, 0, 2)
+	assert.NoError(t, err)
+	assert.Empty(t, game.ScorePiles[2].Cards)
+	assert.Equal(t, deckCount+36, game.Deck.Size())
+}

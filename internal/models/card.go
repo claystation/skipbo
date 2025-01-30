@@ -200,8 +200,9 @@ func (d *Deck) DrawCard() (*Card, error) {
 	return card, nil
 }
 
-func (d *Deck) AddScorePile(pile *ScorePile) {
-	d.Cards = append(d.Cards, pile.Cards...)
+func (d *Deck) AddScorePile(g *Game, scorePileIndex int) {
+	d.Cards = append(d.Cards, g.ScorePiles[scorePileIndex].Cards...)
+	g.ScorePiles[scorePileIndex] = ScorePile{}
 	d.shuffle()
 }
 

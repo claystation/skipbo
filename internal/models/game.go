@@ -87,6 +87,9 @@ func (g *Game) PlayFromHand(player, handIndex, scorePileIndex int) error {
 		}
 		card.SetValue(lastCard + 1)
 		g.ScorePiles[scorePileIndex].AddCard(card)
+		if g.ScorePiles[scorePileIndex].IsFull() {
+			g.Deck.AddScorePile(g, scorePileIndex)
+		}
 		return nil
 	}
 
@@ -107,8 +110,7 @@ func (g *Game) PlayFromHand(player, handIndex, scorePileIndex int) error {
 		g.Players[player].Hand.AddPile(newHand)
 	}
 	if g.ScorePiles[scorePileIndex].IsFull() {
-		g.Deck.AddPile(&g.ScorePiles[scorePileIndex].Pile)
-		g.ScorePiles[scorePileIndex] = ScorePile{}
+		g.Deck.AddScorePile(g, scorePileIndex)
 	}
 	return nil
 }
@@ -154,6 +156,9 @@ func (g *Game) PlayFromDiscardPile(player, discardPileIndex, scorePileIndex int)
 		if err != nil {
 			return fmt.Errorf("failed to add card to score pile: %w", err)
 		}
+		if g.ScorePiles[scorePileIndex].IsFull() {
+			g.Deck.AddScorePile(g, scorePileIndex)
+		}
 		return nil
 	}
 
@@ -169,6 +174,10 @@ func (g *Game) PlayFromDiscardPile(player, discardPileIndex, scorePileIndex int)
 	err = scorePile.AddCard(playCard)
 	if err != nil {
 		return fmt.Errorf("failed to add card to score pile: %w", err)
+	}
+
+	if g.ScorePiles[scorePileIndex].IsFull() {
+		g.Deck.AddScorePile(g, scorePileIndex)
 	}
 
 	return nil
@@ -213,6 +222,13 @@ func (g *Game) PlayFromStockpile(player, scorePileIndex int) error {
 		if stockPile.IsEmpty() {
 			g.endGame()
 		}
+		if g.ScorePiles[scorePileIndex].IsFull() {
+			g.Deck.AddScorePile(g, scorePileIndex)
+		}
+		if stockPile.IsEmpty() {
+			fmt.Println("Stockpile is empty, game is won!")
+			g.endGame()
+		}
 		return nil
 	}
 
@@ -230,9 +246,15 @@ func (g *Game) PlayFromStockpile(player, scorePileIndex int) error {
 		return fmt.Errorf("failed to add card to score pile: %w", err)
 	}
 
+	if g.ScorePiles[scorePileIndex].IsFull() {
+		g.Deck.AddScorePile(g, scorePileIndex)
+	}
+
 	if stockPile.IsEmpty() {
+		fmt.Println("Stockpile is empty, game is won!")
 		g.endGame()
 	}
+
 	return nil
 }
 
@@ -281,5 +303,6 @@ func (g *Game) PlayToDiscardPile(player, handIndex, discardPileIndex int) error 
 }
 
 func (g *Game) nextTurn() {
-	g.Turn++
+	g.Turn = (g.Turn + 1) % len(g.Players)
+	fmt.Printf("Next Turn: %d\n", g.Turn)
 }
