@@ -72,35 +72,23 @@ func (g *Game) PlayFromHand(player, handIndex, scorePileIndex int) error {
 	if g.IsGameEnded() {
 		return ErrGameHasEnded
 	}
-
 	card, err := g.Players[player].Hand.GetCard(handIndex)
 	if err != nil {
 		return err
 	}
-
-	lastCard := g.ScorePiles[scorePileIndex].GetLastCardValue()
-
-	if card.IsSkipbo() {
-		_, err := g.Players[player].Hand.PlayCard(handIndex)
-		if err != nil {
-			return err
-		}
-		card.SetValue(lastCard + 1)
-		g.ScorePiles[scorePileIndex].AddCard(card)
-		if g.ScorePiles[scorePileIndex].IsFull() {
-			g.Deck.AddScorePile(g, scorePileIndex)
-		}
-		return nil
-	}
-
-	if lastCard+1 != card.GetValue() {
+	if !(g.ScorePiles[scorePileIndex].ValidateMove(card)) {
 		return ErrInvalidMove
 	}
+
 	playCard, err := g.Players[player].Hand.PlayCard(handIndex)
 	if err != nil {
 		return err
 	}
-	g.ScorePiles[scorePileIndex].AddCard(playCard)
+
+	err = g.ScorePiles[scorePileIndex].AddCard(playCard)
+	if err != nil {
+		return err
+	}
 
 	if g.Players[player].Hand.IsEmpty() {
 		newHand, err := g.Deck.DrawPile(5)
@@ -137,36 +125,17 @@ func (g *Game) PlayFromDiscardPile(player, discardPileIndex, scorePileIndex int)
 	}
 
 	discardPile := &g.Players[player].DiscardPile[discardPileIndex]
-
-	card, err := discardPile.GetLastCard()
-	if err != nil {
-		return fmt.Errorf("failed to get last card from discard pile: %w", err)
-	}
-
 	scorePile := &g.ScorePiles[scorePileIndex]
-	scorePileCard := scorePile.GetLastCardValue()
 
-	if card.IsSkipbo() {
-		_, err := discardPile.PlayCard(discardPile.Size() - 1)
-		if err != nil {
-			return err
-		}
-		card.SetValue(scorePileCard + 1)
-		err = scorePile.AddCard(card)
-		if err != nil {
-			return fmt.Errorf("failed to add card to score pile: %w", err)
-		}
-		if g.ScorePiles[scorePileIndex].IsFull() {
-			g.Deck.AddScorePile(g, scorePileIndex)
-		}
-		return nil
+	lastCard, err := discardPile.GetLastCard()
+	if err != nil {
+		return err
 	}
-
-	if card.GetValue()-scorePileCard != 1 {
+	if !scorePile.ValidateMove(lastCard) {
 		return ErrInvalidMove
 	}
 
-	playCard, err := discardPile.PlayCard(discardPile.Size() - 1)
+	playCard, err := discardPile.PlayCard()
 	if err != nil {
 		return fmt.Errorf("failed to draw card from discard pile: %w", err)
 	}
@@ -201,42 +170,9 @@ func (g *Game) PlayFromStockpile(player, scorePileIndex int) error {
 	}
 
 	stockPile := &g.Players[player].StockPile
-	card, err := stockPile.GetLastCard()
-	if err != nil {
-		return fmt.Errorf("failed to get last card from stock pile: %w", err)
-	}
-
 	scorePile := &g.ScorePiles[scorePileIndex]
-	scorePileCard := scorePile.GetLastCardValue()
 
-	if card.IsSkipbo() {
-		_, err := stockPile.PlayCard(stockPile.Size() - 1)
-		if err != nil {
-			return err
-		}
-		card.SetValue(scorePileCard + 1)
-		err = scorePile.AddCard(card)
-		if err != nil {
-			return fmt.Errorf("failed to add card to score pile: %w", err)
-		}
-		if stockPile.IsEmpty() {
-			g.endGame()
-		}
-		if g.ScorePiles[scorePileIndex].IsFull() {
-			g.Deck.AddScorePile(g, scorePileIndex)
-		}
-		if stockPile.IsEmpty() {
-			fmt.Println("Stockpile is empty, game is won!")
-			g.endGame()
-		}
-		return nil
-	}
-
-	if card.GetValue()-scorePileCard != 1 {
-		return ErrInvalidMove
-	}
-
-	playCard, err := stockPile.PlayCard(stockPile.Size() - 1)
+	playCard, err := stockPile.PlayCard()
 	if err != nil {
 		return fmt.Errorf("failed to draw card from discard pile: %w", err)
 	}

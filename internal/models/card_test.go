@@ -21,12 +21,6 @@ func TestNewDeck(t *testing.T) {
 	}
 }
 
-func TestGenerateCards(t *testing.T) {
-	pile := models.Pile{}
-	pile.GenerateCards(5, 10)
-	assert.Len(t, pile.Cards, 10)
-}
-
 func TestAddCard(t *testing.T) {
 	pile := models.Pile{}
 	card, _ := models.NewNumberCard(1)
@@ -36,7 +30,6 @@ func TestAddCard(t *testing.T) {
 
 func TestAddPile(t *testing.T) {
 	pile := &models.Pile{}
-
 	card, _ := models.NewNumberCard(1)
 	pile.AddCard(card)
 	pile2 := &models.Pile{}
@@ -53,12 +46,13 @@ func TestDecksAreShuffled(t *testing.T) {
 }
 
 func TestDrawCard(t *testing.T) {
-	deck := models.Deck{}
-	deck.GenerateCards(5, 5)
+	deck := models.NewDeck()
+	fiveCard, _ := models.NewNumberCard(5)
+	deck.AddCard(fiveCard)
 	card, err := deck.DrawCard()
 	assert.Nil(t, err)
 	assert.Equal(t, 5, card.GetValue())
-	assert.Len(t, deck.Cards, 4)
+	assert.Len(t, deck.Cards, 162)
 }
 
 func TestDrawCardEmpty(t *testing.T) {

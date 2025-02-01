@@ -228,6 +228,7 @@ func TestPlayFromDiscardPile(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Len(t, game.Players[0].DiscardPile[1].Cards, 2)
 	assert.Len(t, game.ScorePiles[0].Cards, 1)
+	assert.Equal(t, game.ScorePiles[0].Size(), game.ScorePiles[0].GetLastCardValue())
 }
 
 func TestPlaySkipboFromDiscardPile(t *testing.T) {
@@ -390,7 +391,9 @@ func TestGameWinner(t *testing.T) {
 	})
 
 	game.Players[0].Hand = GenerateSequentialPile(5)
-	game.Players[0].StockPile = GenerateSequentialPile(1)
+	game.Players[0].StockPile = models.StockPile{
+		Pile: GenerateSequentialPile(1),
+	}
 
 	assert.Nil(t, game.Winner)
 	err := game.PlayFromStockpile(0, 0)
