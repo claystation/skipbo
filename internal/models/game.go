@@ -25,7 +25,7 @@ type Game struct {
 	Winner     *Player
 }
 
-func NewGame(players []*Player) Game {
+func NewGame(players []*Player) *Game {
 	if len(players) < 2 || len(players) > 6 {
 		panic("Invalid number of players")
 	}
@@ -53,7 +53,7 @@ func NewGame(players []*Player) Game {
 		}
 		game.Players[i].StockPile.AddPile(stockPile)
 	}
-	return game
+	return &game
 }
 
 func (g *Game) PlayFromHand(player, handIndex, scorePileIndex int) error {

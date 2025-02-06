@@ -15,7 +15,7 @@ func NewMemoryDB() MemoryDb {
 	}
 }
 
-func (mdb *MemoryDb) GetGame(id uuid.UUID) *models.Game {
+func (mdb MemoryDb) GetGame(id uuid.UUID) *models.Game {
 	game, ok := mdb.db[id]
 	if !ok {
 		return nil
@@ -23,10 +23,10 @@ func (mdb *MemoryDb) GetGame(id uuid.UUID) *models.Game {
 	return game
 }
 
-func (mdb *MemoryDb) SaveGame(game *models.Game) {
+func (mdb MemoryDb) SaveGame(game *models.Game) {
 	mdb.db[game.ID] = game
 }
 
-func (mdb *MemoryDb) DeleteGame(id uuid.UUID) {
+func (mdb MemoryDb) DeleteGame(id uuid.UUID) {
 	delete(mdb.db, id)
 }

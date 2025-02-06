@@ -35,7 +35,7 @@ func main() {
 	})
 
 	fmt.Println("// Initial Game State")
-	printGameState(&game)
+	printGameState(game)
 	fmt.Println("Entering Game Loop!")
 
 	for !game.IsGameEnded() {
@@ -46,18 +46,18 @@ func main() {
 		fmt.Printf("Winner: %t\n", game.IsGameEnded())
 
 		if !game.IsGameEnded() {
-			tryStockpileScorePiles(&game)
+			tryStockpileScorePiles(game)
 		}
 
 		if !game.IsGameEnded() {
-			if tryHandScorePiles(&game) {
+			if tryHandScorePiles(game) {
 				continue
 			}
-			if tryDiscardPiles(&game) {
+			if tryDiscardPiles(game) {
 				continue
 			}
-			discardCard(&game)
-			printGameState(&game)
+			discardCard(game)
+			printGameState(game)
 		}
 		// Wait for user input
 		// fmt.Print("\n\nPress Enter to continue\n\n")

@@ -7,6 +7,6 @@ import (
 
 type Database interface {
 	GetGame(id uuid.UUID) *models.Game
-	SaveGame(game *models.Game) *models.Game
+	SaveGame(game *models.Game)
 	DeleteGame(id uuid.UUID)
 }
