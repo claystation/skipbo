@@ -40,7 +40,7 @@ func main() {
 
 	for !game.IsGameEnded() {
 		player := game.Players[game.Turn]
-		fmt.Println("Player ", player.Name, "'s Turn")
+		fmt.Printf("Player %s's Turn", player.Name)
 		fmt.Printf("%v\n", stringifyHand(&player.Hand))
 		fmt.Printf("Stockpile size: %d, card: %d\n\n", player.StockPile.Size(), player.StockPile.Cards[len(player.StockPile.Cards)-1].GetValue())
 		fmt.Printf("Winner: %t\n", game.IsGameEnded())
