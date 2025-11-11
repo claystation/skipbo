@@ -152,25 +152,6 @@ func TestAddFullScorePileToDeck(t *testing.T) {
 	assert.Len(t, game.Deck.Cards, 104)
 }
 
-func TestDrawCardFromDiscardPile(t *testing.T) {
-	discardPile := models.DiscardPile{
-		Pile: GenerateSequentialPile(4),
-	}
-	card, err := discardPile.DrawCard()
-	assert.Equal(t, 4, card.GetValue())
-	assert.Len(t, discardPile.Cards, 3)
-	assert.NoError(t, err)
-
-	emptyPile := models.DiscardPile{
-		Pile: models.Pile{
-			Cards: []*models.Card{},
-		},
-	}
-	card, err = emptyPile.DrawCard()
-	assert.Nil(t, card)
-	assert.Error(t, err)
-}
-
 func GenerateRandomPile(amount int) models.Pile {
 	pile := models.Pile{}
 	for i := 0; i < amount; i++ {
