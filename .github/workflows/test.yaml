@@ -1,0 +1,46 @@
+name: Verify Go application
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+# There is a single job in this workflow. It's configured to run on the latest available version of Ubuntu.
+jobs:
+  test-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.25.4"
+
+      - name: Install dependencies
+        run: go mod download
+
+      - name: Check for known suspicious Go code constructs
+        shell: bash
+        run: go vet ./...
+
+      - name: Ensure dependencies in the module cache have not been tampered with
+        shell: bash
+        run: go mod verify
+
+      - name: Build to ensure the project can be compiled
+        shell: bash
+        run: go build -v -o /dev/null ./...
+
+      - name: Run tests
+        run: go test -v ./...
+
+      - name: Run linter
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: latest
+          skip-cache: true
