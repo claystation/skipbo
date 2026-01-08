@@ -234,14 +234,25 @@ func (g *Game) getBuildPileTops() []interface{} {
 func (g *Game) broadcastLoop() {
 	for update := range g.broadcast {
 		g.mu.RLock()
+		// Collect clients to remove
+		var toRemove []*websocket.Conn
 		for client := range g.clients {
 			err := client.WriteJSON(update)
 			if err != nil {
-				client.Close()
-				delete(g.clients, client)
+				toRemove = append(toRemove, client)
 			}
 		}
 		g.mu.RUnlock()
+		
+		// Remove failed clients
+		if len(toRemove) > 0 {
+			g.mu.Lock()
+			for _, client := range toRemove {
+				client.Close()
+				delete(g.clients, client)
+			}
+			g.mu.Unlock()
+		}
 	}
 }
 

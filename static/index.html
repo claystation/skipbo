@@ -277,6 +277,8 @@
             },
             ws: null,
             wsConnected: false,
+            reconnectAttempts: 0,
+            maxReconnectDelay: 30000, // 30 seconds max
 
             init() {
                 this.loadSession();
@@ -373,6 +375,7 @@
                     this.render();
                 } catch (err) {
                     console.error('Failed to fetch game state:', err);
+                    this.showError('Failed to fetch game state. Please refresh the page.');
                 }
             },
 
@@ -384,6 +387,7 @@
 
                 this.ws.onopen = () => {
                     this.wsConnected = true;
+                    this.reconnectAttempts = 0;
                     this.updateConnectionStatus();
                     console.log('WebSocket connected');
                 };
@@ -392,7 +396,15 @@
                     this.wsConnected = false;
                     this.updateConnectionStatus();
                     console.log('WebSocket disconnected');
-                    setTimeout(() => this.connectWebSocket(), 3000);
+                    
+                    // Exponential backoff: 1s, 2s, 4s, 8s, ... up to max
+                    const delay = Math.min(
+                        1000 * Math.pow(2, this.reconnectAttempts),
+                        this.maxReconnectDelay
+                    );
+                    this.reconnectAttempts++;
+                    
+                    setTimeout(() => this.connectWebSocket(), delay);
                 };
 
                 this.ws.onmessage = (event) => {
