@@ -136,11 +136,35 @@
             font-size: 2rem;
             font-weight: bold;
             color: #667eea;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .pile:hover {
+            background: #e3f2fd;
+            border-color: #667eea;
         }
 
         .pile.has-card {
             background: white;
             border: 3px solid #667eea;
+        }
+
+        .pile.has-card:hover {
+            background: #f0f4ff;
+        }
+
+        .pile.valid-target {
+            border-color: #4caf50;
+            background: #e8f5e9;
+            border-style: solid;
+        }
+
+        .pile.invalid-target {
+            border-color: #f44336;
+            background: #ffebee;
+            border-style: solid;
+            cursor: not-allowed;
         }
 
         .players-grid {
@@ -233,10 +257,30 @@
             font-weight: bold;
             color: #667eea;
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .card.selected {
+            border-color: #4caf50;
+            background: #e8f5e9;
+            color: #2e7d32;
+            transform: translateY(-10px);
+            box-shadow: 0 6px 16px rgba(76, 175, 80, 0.4);
         }
 
         .card.skipbo {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .card.skipbo.selected {
+            background: linear-gradient(135deg, #4caf50 0%, #2e7d32 100%);
             color: white;
         }
 
@@ -396,6 +440,7 @@
             wsConnected: false,
             reconnectAttempts: 0,
             maxReconnectDelay: 30000, // 30 seconds max
+            selectedCardIndex: null, // Track selected hand card
 
             init() {
                 this.loadSession();
@@ -644,10 +689,28 @@
                 const buildPiles = document.getElementById('buildPiles');
                 buildPiles.innerHTML = '';
                 if (view.buildPiles) {
-                    view.buildPiles.forEach(pile => {
+                    view.buildPiles.forEach((pile, index) => {
                         const pileDiv = document.createElement('div');
                         pileDiv.className = 'pile' + (pile !== null ? ' has-card' : '');
                         pileDiv.textContent = pile === null ? 'Empty' : (pile === 0 ? 'S-B' : pile);
+                        
+                        // Add visual feedback if a card is selected
+                        if (this.selectedCardIndex !== null && view.isYourTurn) {
+                            const selectedCard = view.players.find(p => p.id === view.playerID)?.hand[this.selectedCardIndex];
+                            if (selectedCard !== undefined) {
+                                if (this.canPlayCardOnPile(selectedCard, pile)) {
+                                    pileDiv.classList.add('valid-target');
+                                } else {
+                                    pileDiv.classList.add('invalid-target');
+                                }
+                            }
+                        }
+                        
+                        // Add click handler only if it's the player's turn
+                        if (view.isYourTurn) {
+                            pileDiv.addEventListener('click', () => this.playCardOnBuildPile(index));
+                        }
+                        
                         buildPiles.appendChild(pileDiv);
                     });
                 }
@@ -683,10 +746,20 @@
                 const handCards = document.getElementById('handCards');
                 handCards.innerHTML = '';
                 if (player.hand && player.hand.length > 0) {
-                    player.hand.forEach(cardValue => {
+                    player.hand.forEach((cardValue, index) => {
                         const cardDiv = document.createElement('div');
                         cardDiv.className = cardValue === 0 ? 'card skipbo' : 'card';
+                        
+                        // Add selected class if this card is selected
+                        if (this.selectedCardIndex === index) {
+                            cardDiv.classList.add('selected');
+                        }
+                        
                         cardDiv.textContent = cardValue === 0 ? 'S-B' : cardValue;
+                        
+                        // Add click handler
+                        cardDiv.addEventListener('click', () => this.selectHandCard(index));
+                        
                         handCards.appendChild(cardDiv);
                     });
                 } else {
@@ -754,6 +827,80 @@
             getPlayerName(playerID) {
                 const player = this.gameState.players.find(p => p.playerID === playerID);
                 return player ? player.name : `Player ${playerID}`;
+            },
+
+            selectHandCard(index) {
+                // Only allow selection if it's the player's turn
+                const view = this.gameState.playerView;
+                if (!view || !view.isYourTurn) {
+                    this.showError("It's not your turn!");
+                    return;
+                }
+
+                // Toggle selection
+                if (this.selectedCardIndex === index) {
+                    this.selectedCardIndex = null;
+                } else {
+                    this.selectedCardIndex = index;
+                }
+                
+                this.render();
+            },
+
+            async playCardOnBuildPile(buildPileIndex) {
+                // Check if a card is selected
+                if (this.selectedCardIndex === null) {
+                    this.showError('Please select a card from your hand first');
+                    return;
+                }
+
+                const view = this.gameState.playerView;
+                if (!view || !view.isYourTurn) {
+                    this.showError("It's not your turn!");
+                    return;
+                }
+
+                try {
+                    const response = await fetch('/api/game/play/hand', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            sessionID: this.sessionID,
+                            handIndex: this.selectedCardIndex,
+                            buildPileIndex: buildPileIndex
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const error = await response.text();
+                        this.showError(error);
+                        return;
+                    }
+
+                    // Success - clear selection and wait for websocket update
+                    this.selectedCardIndex = null;
+                    this.hideError();
+                    
+                    // Give websocket time to update, then refresh if needed
+                    setTimeout(() => this.fetchGameState(), 100);
+                } catch (err) {
+                    this.showError('Failed to play card: ' + err.message);
+                }
+            },
+
+            canPlayCardOnPile(cardValue, pileTop) {
+                // Empty pile can only accept 1 or Skip-Bo (0)
+                if (pileTop === null) {
+                    return cardValue === 1 || cardValue === 0;
+                }
+
+                // Skip-Bo can be played on any non-complete pile
+                if (cardValue === 0) {
+                    return pileTop < 12;
+                }
+
+                // Card must be exactly one more than the top card
+                return cardValue === pileTop + 1;
             }
         };
 
