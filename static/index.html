@@ -114,6 +114,15 @@
             cursor: not-allowed;
         }
 
+        button.reset-button {
+            background: #f44336;
+            margin-top: 20px;
+        }
+
+        button.reset-button:hover {
+            background: #d32f2f;
+        }
+
         .game-board {
             margin-top: 30px;
         }
@@ -247,6 +256,10 @@
             <div id="waitingMessage" style="display: none;">
                 <p>Waiting for at least 2 players to join...</p>
             </div>
+
+            <div>
+                <button class="reset-button" onclick="app.resetGame()">Reset Game Session</button>
+            </div>
         </div>
 
         <!-- Game Board View (After Game Starts) -->
@@ -307,6 +320,15 @@
                     sessionID: this.sessionID,
                     playerName: this.playerName
                 }));
+            },
+
+            resetGame() {
+                localStorage.removeItem('skipbo_session');
+                this.sessionID = '';
+                this.playerName = '';
+                this.joined = false;
+                document.getElementById('playerNameInput').value = '';
+                this.fetchGameState();
             },
 
             async joinGame() {
