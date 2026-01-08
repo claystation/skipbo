@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skip-Bo - Multiplayer Card Game</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            text-align: center;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .lobby {
+            text-align: center;
+        }
+
+        .player-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 30px 0;
+        }
+
+        .player-card {
+            background: #f7f7f7;
+            padding: 20px;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .player-card.active {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .player-name {
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .player-status {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .input-group {
+            margin: 20px auto;
+            max-width: 400px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .game-board {
+            margin-top: 30px;
+        }
+
+        .build-piles {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .pile {
+            background: #f0f0f0;
+            border: 3px dashed #ccc;
+            border-radius: 8px;
+            aspect-ratio: 2/3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .pile.has-card {
+            background: white;
+            border: 3px solid #667eea;
+        }
+
+        .players-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .player-board {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .player-board.current-turn {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .player-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .stat {
+            font-size: 0.9rem;
+            color: #666;
+            margin: 5px 0;
+        }
+
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .connection-status.connected {
+            background: #4caf50;
+            color: white;
+        }
+
+        .connection-status.disconnected {
+            background: #f44336;
+            color: white;
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            padding: 12px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+
+        .turn-indicator {
+            background: #667eea;
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" x-data="skipboApp()">
+        <h1>🎮 Skip-Bo</h1>
+        <p class="subtitle">Multiplayer Card Game</p>
+
+        <!-- Connection Status -->
+        <div class="connection-status" 
+             :class="wsConnected ? 'connected' : 'disconnected'"
+             x-text="wsConnected ? '🟢 Connected' : '🔴 Disconnected'">
+        </div>
+
+        <!-- Error Display -->
+        <div x-show="error" class="error" x-text="error"></div>
+
+        <!-- Lobby View (Before Game Starts) -->
+        <div x-show="!gameState.started" class="lobby">
+            <h2>Game Lobby</h2>
+            <p>Waiting for players to join...</p>
+
+            <div class="input-group" x-show="!joined">
+                <input type="text" 
+                       x-model="playerName" 
+                       placeholder="Enter your name"
+                       @keyup.enter="joinGame">
+                <button @click="joinGame">Join Game</button>
+            </div>
+
+            <div class="player-list">
+                <template x-for="player in gameState.players" :key="player.sessionID">
+                    <div class="player-card" :class="{ 'active': player.sessionID === sessionID }">
+                        <div class="player-name" x-text="player.name"></div>
+                        <div class="player-status">Player <span x-text="player.playerID"></span></div>
+                        <div class="player-status" x-show="player.sessionID === sessionID">⭐ You</div>
+                    </div>
+                </template>
+            </div>
+
+            <div x-show="joined && gameState.playerCount >= 2">
+                <p><span x-text="gameState.playerCount"></span> players ready</p>
+                <button @click="startGame">Start Game</button>
+            </div>
+
+            <div x-show="joined && gameState.playerCount < 2">
+                <p>Waiting for at least 2 players to join...</p>
+            </div>
+        </div>
+
+        <!-- Game Board View (After Game Starts) -->
+        <div x-show="gameState.started" class="game-board">
+            <div class="turn-indicator">
+                Game In Progress - <span x-text="gameState.playerCount"></span> Players
+            </div>
+
+            <h3>Build Piles (Center)</h3>
+            <div class="build-piles">
+                <template x-for="(pile, index) in gameState.board?.buildPiles || []" :key="index">
+                    <div class="pile" :class="{ 'has-card': pile !== null }">
+                        <span x-text="pile === null ? 'Empty' : (pile === 0 ? 'S-B' : pile)"></span>
+                    </div>
+                </template>
+            </div>
+
+            <h3>Players</h3>
+            <div class="players-grid">
+                <template x-for="(player, index) in gameState.board?.players || []" :key="player.id">
+                    <div class="player-board" :class="{ 'current-turn': index === gameState.currentTurn }">
+                        <div class="player-info">
+                            <strong x-text="getPlayerName(player.id)"></strong>
+                            <span x-show="index === gameState.currentTurn">🎯 Current Turn</span>
+                        </div>
+                        <div class="stat">
+                            📚 Stockpile: <span x-text="player.stockpileCount"></span> cards
+                            <span x-show="player.stockpileTop">(Top: <span x-text="player.stockpileTop === 0 ? 'S-B' : player.stockpileTop"></span>)</span>
+                        </div>
+                        <div class="stat">
+                            🎴 Hand: <span x-text="player.handCount"></span> cards
+                        </div>
+                        <div class="stat">
+                            🗑️ Discard Piles: 
+                            <span x-text="player.discardPileCounts.join(', ')"></span>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function skipboApp() {
+            return {
+                playerName: '',
+                sessionID: '',
+                joined: false,
+                gameState: {
+                    started: false,
+                    players: [],
+                    playerCount: 0,
+                    gameID: '',
+                    board: null
+                },
+                error: '',
+                ws: null,
+                wsConnected: false,
+
+                init() {
+                    this.loadSession();
+                    this.connectWebSocket();
+                    this.fetchGameState();
+                },
+
+                loadSession() {
+                    const saved = localStorage.getItem('skipbo_session');
+                    if (saved) {
+                        const data = JSON.parse(saved);
+                        this.sessionID = data.sessionID;
+                        this.playerName = data.playerName;
+                        this.joined = true;
+                    }
+                },
+
+                saveSession() {
+                    localStorage.setItem('skipbo_session', JSON.stringify({
+                        sessionID: this.sessionID,
+                        playerName: this.playerName
+                    }));
+                },
+
+                async joinGame() {
+                    if (!this.playerName.trim()) {
+                        this.error = 'Please enter your name';
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch('/api/game/join', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                name: this.playerName,
+                                sessionID: this.sessionID
+                            })
+                        });
+
+                        if (!response.ok) {
+                            const error = await response.text();
+                            this.error = error;
+                            return;
+                        }
+
+                        const data = await response.json();
+                        this.sessionID = data.sessionID;
+                        this.gameState = data.state;
+                        this.joined = true;
+                        this.error = '';
+                        this.saveSession();
+                    } catch (err) {
+                        this.error = 'Failed to join game: ' + err.message;
+                    }
+                },
+
+                async startGame() {
+                    try {
+                        const response = await fetch('/api/game/start', {
+                            method: 'POST'
+                        });
+
+                        if (!response.ok) {
+                            const error = await response.text();
+                            this.error = error;
+                            return;
+                        }
+
+                        const data = await response.json();
+                        this.gameState = data.state;
+                        this.error = '';
+                    } catch (err) {
+                        this.error = 'Failed to start game: ' + err.message;
+                    }
+                },
+
+                async fetchGameState() {
+                    try {
+                        const response = await fetch('/api/game/state');
+                        const data = await response.json();
+                        this.gameState = data;
+                    } catch (err) {
+                        console.error('Failed to fetch game state:', err);
+                    }
+                },
+
+                connectWebSocket() {
+                    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                    const wsUrl = `${protocol}//${window.location.host}/ws`;
+                    
+                    this.ws = new WebSocket(wsUrl);
+
+                    this.ws.onopen = () => {
+                        this.wsConnected = true;
+                        console.log('WebSocket connected');
+                    };
+
+                    this.ws.onclose = () => {
+                        this.wsConnected = false;
+                        console.log('WebSocket disconnected');
+                        // Reconnect after 3 seconds
+                        setTimeout(() => this.connectWebSocket(), 3000);
+                    };
+
+                    this.ws.onmessage = (event) => {
+                        const update = JSON.parse(event.data);
+                        console.log('WebSocket update:', update);
+                        
+                        if (update.type === 'initial_state' || 
+                            update.type === 'player_joined' || 
+                            update.type === 'game_started') {
+                            this.gameState = update.data;
+                        }
+                    };
+
+                    this.ws.onerror = (error) => {
+                        console.error('WebSocket error:', error);
+                    };
+                },
+
+                getPlayerName(playerID) {
+                    const player = this.gameState.players.find(p => p.playerID === playerID);
+                    return player ? player.name : `Player ${playerID}`;
+                }
+            }
+        }
+    </script>
+</body>
+</html>
