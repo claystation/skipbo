@@ -258,7 +258,7 @@
             </div>
 
             <div>
-                <button class="reset-button" onclick="app.resetGame()">Reset Game Session</button>
+                <button type="button" class="reset-button" onclick="app.resetGame()">Reset Game Session</button>
             </div>
         </div>
 
@@ -323,12 +323,14 @@
             },
 
             resetGame() {
-                localStorage.removeItem('skipbo_session');
-                this.sessionID = '';
-                this.playerName = '';
-                this.joined = false;
-                document.getElementById('playerNameInput').value = '';
-                this.fetchGameState();
+                if (confirm('Are you sure you want to reset your game session? This will clear your saved player data.')) {
+                    localStorage.removeItem('skipbo_session');
+                    this.sessionID = '';
+                    this.playerName = '';
+                    this.joined = false;
+                    document.getElementById('playerNameInput').value = '';
+                    this.fetchGameState();
+                }
             },
 
             async joinGame() {
