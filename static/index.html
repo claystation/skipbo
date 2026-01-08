@@ -212,6 +212,89 @@
             margin-bottom: 20px;
             font-weight: 600;
         }
+
+        .hand-cards {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .card {
+            background: white;
+            border: 3px solid #667eea;
+            border-radius: 8px;
+            width: 70px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #667eea;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .card.skipbo {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .discard-piles {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .discard-pile-card {
+            background: white;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            aspect-ratio: 2/3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #666;
+        }
+
+        .discard-pile-card.empty {
+            background: #f5f5f5;
+            border-style: dashed;
+        }
+
+        .discard-pile-card.has-card {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .current-player-section {
+            background: #f0f4ff;
+            border: 3px solid #667eea;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+        .opponents-section {
+            margin-bottom: 20px;
+        }
+
+        .stockpile-card {
+            background: white;
+            border: 3px solid #f44336;
+            border-radius: 8px;
+            padding: 15px 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #f44336;
+            margin: 10px 0;
+        }
     </style>
 </head>
 <body>
@@ -252,14 +335,38 @@
         <!-- Game Board View (After Game Starts) -->
         <div id="gameView" class="game-board" style="display: none;">
             <div class="turn-indicator">
-                Game In Progress - <span id="gamePlayerCount">0</span> Players
+                <span id="turnIndicatorText">Game In Progress</span>
             </div>
 
+            <!-- Opponents Section -->
+            <div class="opponents-section">
+                <h3>Opponents</h3>
+                <div id="opponentsGrid" class="players-grid"></div>
+            </div>
+
+            <!-- Build Piles (Center) -->
             <h3>Build Piles (Center)</h3>
             <div id="buildPiles" class="build-piles"></div>
 
-            <h3>Players</h3>
-            <div id="playersGrid" class="players-grid"></div>
+            <!-- Current Player Section -->
+            <div id="currentPlayerSection" class="current-player-section">
+                <h3>Your Play Area</h3>
+                
+                <div style="margin-bottom: 20px;">
+                    <strong>Stockpile</strong>
+                    <div id="stockpileDisplay"></div>
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <strong>Your Hand</strong>
+                    <div id="handCards" class="hand-cards"></div>
+                </div>
+
+                <div>
+                    <strong>Your Discard Piles</strong>
+                    <div id="discardPiles" class="discard-piles"></div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -369,9 +476,18 @@
 
             async fetchGameState() {
                 try {
-                    const response = await fetch('/api/game/state');
-                    const data = await response.json();
-                    this.gameState = data;
+                    // If game is started and we have a session, fetch player-specific state
+                    if (this.gameState.started && this.sessionID) {
+                        const response = await fetch(`/api/game/player-state?sessionID=${this.sessionID}`);
+                        if (response.ok) {
+                            const data = await response.json();
+                            this.gameState.playerView = data;
+                        }
+                    } else {
+                        const response = await fetch('/api/game/state');
+                        const data = await response.json();
+                        this.gameState = data;
+                    }
                     this.render();
                 } catch (err) {
                     console.error('Failed to fetch game state:', err);
@@ -413,9 +529,16 @@
                     
                     if (update.type === 'initial_state' || 
                         update.type === 'player_joined' || 
-                        update.type === 'game_started') {
+                        update.type === 'game_started' ||
+                        update.type === 'card_played' ||
+                        update.type === 'turn_ended') {
                         this.gameState = update.data;
-                        this.render();
+                        // After game starts, fetch player-specific view
+                        if (this.gameState.started && this.sessionID) {
+                            this.fetchGameState();
+                        } else {
+                            this.render();
+                        }
                     }
                 };
 
@@ -494,14 +617,24 @@
                 document.getElementById('lobbyView').style.display = 'none';
                 document.getElementById('gameView').style.display = 'block';
                 
-                // Update player count
-                document.getElementById('gamePlayerCount').textContent = this.gameState.playerCount;
+                // Check if we have player-specific view
+                if (!this.gameState.playerView) {
+                    return;
+                }
+                
+                const view = this.gameState.playerView;
+                
+                // Update turn indicator
+                const turnText = view.isYourTurn ? 
+                    "🎯 Your Turn!" : 
+                    `Waiting for ${this.getPlayerName(view.currentTurn + 1)}'s turn`;
+                document.getElementById('turnIndicatorText').textContent = turnText;
                 
                 // Render build piles
                 const buildPiles = document.getElementById('buildPiles');
                 buildPiles.innerHTML = '';
-                if (this.gameState.board && this.gameState.board.buildPiles) {
-                    this.gameState.board.buildPiles.forEach(pile => {
+                if (view.buildPiles) {
+                    view.buildPiles.forEach(pile => {
                         const pileDiv = document.createElement('div');
                         pileDiv.className = 'pile' + (pile !== null ? ' has-card' : '');
                         pileDiv.textContent = pile === null ? 'Empty' : (pile === 0 ? 'S-B' : pile);
@@ -509,32 +642,103 @@
                     });
                 }
                 
-                // Render players
-                const playersGrid = document.getElementById('playersGrid');
-                playersGrid.innerHTML = '';
-                if (this.gameState.board && this.gameState.board.players) {
-                    this.gameState.board.players.forEach((player, index) => {
-                        const playerDiv = document.createElement('div');
-                        playerDiv.className = 'player-board' + (index === this.gameState.currentTurn ? ' current-turn' : '');
-                        playerDiv.innerHTML = `
-                            <div class="player-info">
-                                <strong>${this.getPlayerName(player.id)}</strong>
-                                ${index === this.gameState.currentTurn ? '<span>🎯 Current Turn</span>' : ''}
-                            </div>
-                            <div class="stat">
-                                📚 Stockpile: ${player.stockpileCount} cards
-                                ${player.stockpileTop ? `(Top: ${player.stockpileTop === 0 ? 'S-B' : player.stockpileTop})` : ''}
-                            </div>
-                            <div class="stat">
-                                🎴 Hand: ${player.handCount} cards
-                            </div>
-                            <div class="stat">
-                                🗑️ Discard Piles: ${player.discardPileCounts.join(', ')}
-                            </div>
-                        `;
-                        playersGrid.appendChild(playerDiv);
+                // Find current player and opponents
+                const currentPlayer = view.players.find(p => p.id === view.playerID);
+                const opponents = view.players.filter(p => p.id !== view.playerID);
+                
+                // Render current player section
+                if (currentPlayer) {
+                    this.renderCurrentPlayer(currentPlayer);
+                }
+                
+                // Render opponents
+                this.renderOpponents(opponents);
+            },
+            
+            renderCurrentPlayer(player) {
+                // Stockpile
+                const stockpileDisplay = document.getElementById('stockpileDisplay');
+                if (player.stockpileCount > 0) {
+                    const topCard = player.stockpileTop;
+                    stockpileDisplay.innerHTML = `
+                        <div class="stockpile-card">
+                            Top: ${topCard === 0 ? 'S-B' : topCard} (${player.stockpileCount} cards)
+                        </div>
+                    `;
+                } else {
+                    stockpileDisplay.innerHTML = '<div class="stat">Stockpile: Empty</div>';
+                }
+                
+                // Hand cards
+                const handCards = document.getElementById('handCards');
+                handCards.innerHTML = '';
+                if (player.hand && player.hand.length > 0) {
+                    player.hand.forEach(cardValue => {
+                        const cardDiv = document.createElement('div');
+                        cardDiv.className = cardValue === 0 ? 'card skipbo' : 'card';
+                        cardDiv.textContent = cardValue === 0 ? 'S-B' : cardValue;
+                        handCards.appendChild(cardDiv);
+                    });
+                } else {
+                    handCards.innerHTML = '<div class="stat">No cards in hand</div>';
+                }
+                
+                // Discard piles
+                const discardPiles = document.getElementById('discardPiles');
+                discardPiles.innerHTML = '';
+                if (player.discardPileTops) {
+                    player.discardPileTops.forEach((top, index) => {
+                        const pileDiv = document.createElement('div');
+                        if (top !== null) {
+                            pileDiv.className = 'discard-pile-card has-card';
+                            pileDiv.textContent = top === 0 ? 'S-B' : top;
+                            pileDiv.title = `Discard Pile ${index + 1}: ${player.discardPileCounts[index]} cards`;
+                        } else {
+                            pileDiv.className = 'discard-pile-card empty';
+                            pileDiv.textContent = 'Empty';
+                        }
+                        discardPiles.appendChild(pileDiv);
                     });
                 }
+            },
+            
+            renderOpponents(opponents) {
+                const opponentsGrid = document.getElementById('opponentsGrid');
+                opponentsGrid.innerHTML = '';
+                
+                opponents.forEach(player => {
+                    const playerDiv = document.createElement('div');
+                    playerDiv.className = 'player-board';
+                    
+                    let discardPilesHTML = '';
+                    if (player.discardPileTops) {
+                        const discardCards = player.discardPileTops.map((top, i) => {
+                            if (top !== null) {
+                                return `<div class="discard-pile-card has-card" style="width: 50px; height: 70px; font-size: 1rem;">${top === 0 ? 'S-B' : top}</div>`;
+                            }
+                            return `<div class="discard-pile-card empty" style="width: 50px; height: 70px; font-size: 0.8rem;">Empty</div>`;
+                        }).join('');
+                        discardPilesHTML = `<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 10px;">${discardCards}</div>`;
+                    }
+                    
+                    playerDiv.innerHTML = `
+                        <div class="player-info">
+                            <strong>${this.getPlayerName(player.id)}</strong>
+                        </div>
+                        <div class="stat">
+                            📚 Stockpile: ${player.stockpileCount} cards
+                            ${player.stockpileTop !== null ? `(Top: ${player.stockpileTop === 0 ? 'S-B' : player.stockpileTop})` : ''}
+                        </div>
+                        <div class="stat">
+                            🎴 Hand: ${player.handCount} cards
+                        </div>
+                        <div class="stat">
+                            🗑️ Discard Piles:
+                        </div>
+                        ${discardPilesHTML}
+                    `;
+                    opponentsGrid.appendChild(playerDiv);
+                });
             },
 
             getPlayerName(playerID) {
