@@ -21,6 +21,11 @@ func main() {
 	http.HandleFunc("/api/game/join", server.HandleJoinGame)
 	http.HandleFunc("/api/game/start", server.HandleStartGame)
 	http.HandleFunc("/api/game/state", server.HandleGetState)
+	http.HandleFunc("/api/game/player-state", server.HandleGetPlayerState)
+	http.HandleFunc("/api/game/play/hand", server.HandlePlayFromHand)
+	http.HandleFunc("/api/game/play/stockpile", server.HandlePlayFromStockpile)
+	http.HandleFunc("/api/game/play/discard", server.HandlePlayFromDiscardPile)
+	http.HandleFunc("/api/game/discard-end-turn", server.HandleDiscardAndEndTurn)
 	http.HandleFunc("/ws", server.HandleWebSocket)
 
 	// Serve static files

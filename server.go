@@ -154,6 +154,160 @@ func (g *Game) StartGame() error {
 	return nil
 }
 
+// GetPlayerState returns the game state visible to a specific player
+func (g *Game) GetPlayerState(sessionID string) (map[string]interface{}, error) {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	
+	if !g.Started || g.Board == nil {
+		return nil, fmt.Errorf("game not started")
+	}
+	
+	gamePlayer, exists := g.Players[sessionID]
+	if !exists {
+		return nil, fmt.Errorf("player not in game")
+	}
+	
+	view, err := g.Board.GetPlayerView(gamePlayer.PlayerID)
+	if err != nil {
+		return nil, err
+	}
+	
+	// Add current turn information
+	view["currentTurn"] = g.CurrentTurn
+	view["isYourTurn"] = g.CurrentTurn == gamePlayer.PlayerID-1
+	
+	return view, nil
+}
+
+// PlayFromHand allows a player to play a card from their hand
+func (g *Game) PlayFromHand(sessionID string, handIndex int, buildPileIndex int) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	
+	if !g.Started || g.Board == nil {
+		return fmt.Errorf("game not started")
+	}
+	
+	gamePlayer, exists := g.Players[sessionID]
+	if !exists {
+		return fmt.Errorf("player not in game")
+	}
+	
+	// Check if it's the player's turn
+	if g.CurrentTurn != gamePlayer.PlayerID-1 {
+		return fmt.Errorf("not your turn")
+	}
+	
+	err := g.Board.PlayFromHand(gamePlayer.PlayerID, handIndex, buildPileIndex)
+	if err != nil {
+		return err
+	}
+	
+	g.broadcast <- GameStateUpdate{
+		Type: "card_played",
+		Data: g.getStateUnsafe(),
+	}
+	
+	return nil
+}
+
+// PlayFromStockpile allows a player to play from their stockpile
+func (g *Game) PlayFromStockpile(sessionID string, buildPileIndex int) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	
+	if !g.Started || g.Board == nil {
+		return fmt.Errorf("game not started")
+	}
+	
+	gamePlayer, exists := g.Players[sessionID]
+	if !exists {
+		return fmt.Errorf("player not in game")
+	}
+	
+	if g.CurrentTurn != gamePlayer.PlayerID-1 {
+		return fmt.Errorf("not your turn")
+	}
+	
+	err := g.Board.PlayFromStockpile(gamePlayer.PlayerID, buildPileIndex)
+	if err != nil {
+		return err
+	}
+	
+	g.broadcast <- GameStateUpdate{
+		Type: "card_played",
+		Data: g.getStateUnsafe(),
+	}
+	
+	return nil
+}
+
+// PlayFromDiscardPile allows a player to play from one of their discard piles
+func (g *Game) PlayFromDiscardPile(sessionID string, discardPileIndex int, buildPileIndex int) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	
+	if !g.Started || g.Board == nil {
+		return fmt.Errorf("game not started")
+	}
+	
+	gamePlayer, exists := g.Players[sessionID]
+	if !exists {
+		return fmt.Errorf("player not in game")
+	}
+	
+	if g.CurrentTurn != gamePlayer.PlayerID-1 {
+		return fmt.Errorf("not your turn")
+	}
+	
+	err := g.Board.PlayFromDiscardPile(gamePlayer.PlayerID, discardPileIndex, buildPileIndex)
+	if err != nil {
+		return err
+	}
+	
+	g.broadcast <- GameStateUpdate{
+		Type: "card_played",
+		Data: g.getStateUnsafe(),
+	}
+	
+	return nil
+}
+
+// DiscardAndEndTurn allows a player to discard a card and end their turn
+func (g *Game) DiscardAndEndTurn(sessionID string, handIndex int, discardPileIndex int) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	
+	if !g.Started || g.Board == nil {
+		return fmt.Errorf("game not started")
+	}
+	
+	gamePlayer, exists := g.Players[sessionID]
+	if !exists {
+		return fmt.Errorf("player not in game")
+	}
+	
+	if g.CurrentTurn != gamePlayer.PlayerID-1 {
+		return fmt.Errorf("not your turn")
+	}
+	
+	err := g.Board.DiscardFromHand(gamePlayer.PlayerID, handIndex, discardPileIndex)
+	if err != nil {
+		return err
+	}
+	
+	// Move to next player's turn
+	g.CurrentTurn = (g.CurrentTurn + 1) % len(g.Players)
+	
+	g.broadcast <- GameStateUpdate{
+		Type: "turn_ended",
+		Data: g.getStateUnsafe(),
+	}
+	
+	return nil
+}
+
 // GetState returns the current game state
 func (g *Game) GetState() map[string]interface{} {
 	g.mu.RLock()
@@ -388,4 +542,146 @@ func (s *Server) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 	}
+}
+
+// HandleGetPlayerState handles getting the player-specific game state
+func (s *Server) HandleGetPlayerState(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	sessionID := r.URL.Query().Get("sessionID")
+	if sessionID == "" {
+		http.Error(w, "sessionID is required", http.StatusBadRequest)
+		return
+	}
+
+	state, err := s.currentGame.GetPlayerState(sessionID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(state)
+}
+
+// HandlePlayFromHand handles playing a card from hand
+func (s *Server) HandlePlayFromHand(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req struct {
+		SessionID      string `json:"sessionID"`
+		HandIndex      int    `json:"handIndex"`
+		BuildPileIndex int    `json:"buildPileIndex"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	err := s.currentGame.PlayFromHand(req.SessionID, req.HandIndex, req.BuildPileIndex)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+	})
+}
+
+// HandlePlayFromStockpile handles playing from stockpile
+func (s *Server) HandlePlayFromStockpile(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req struct {
+		SessionID      string `json:"sessionID"`
+		BuildPileIndex int    `json:"buildPileIndex"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	err := s.currentGame.PlayFromStockpile(req.SessionID, req.BuildPileIndex)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+	})
+}
+
+// HandlePlayFromDiscardPile handles playing from a discard pile
+func (s *Server) HandlePlayFromDiscardPile(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req struct {
+		SessionID       string `json:"sessionID"`
+		DiscardPileIndex int    `json:"discardPileIndex"`
+		BuildPileIndex   int    `json:"buildPileIndex"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	err := s.currentGame.PlayFromDiscardPile(req.SessionID, req.DiscardPileIndex, req.BuildPileIndex)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+	})
+}
+
+// HandleDiscardAndEndTurn handles discarding a card and ending the turn
+func (s *Server) HandleDiscardAndEndTurn(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req struct {
+		SessionID       string `json:"sessionID"`
+		HandIndex       int    `json:"handIndex"`
+		DiscardPileIndex int    `json:"discardPileIndex"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	err := s.currentGame.DiscardAndEndTurn(req.SessionID, req.HandIndex, req.DiscardPileIndex)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+	})
 }
