@@ -146,3 +146,184 @@ func (gb *GameBoard) PlayCardOnBuildPile(card Card, pileIndex int) error {
 	
 	return nil
 }
+
+// PlayFromHand plays a card from a player's hand to a build pile
+func (gb *GameBoard) PlayFromHand(playerID int, handIndex int, buildPileIndex int) error {
+	player, err := gb.GetPlayer(playerID)
+	if err != nil {
+		return err
+	}
+	
+	if handIndex < 0 || handIndex >= len(player.Hand) {
+		return fmt.Errorf("invalid hand index: %d", handIndex)
+	}
+	
+	card := player.Hand[handIndex]
+	
+	if err := gb.PlayCardOnBuildPile(card, buildPileIndex); err != nil {
+		return err
+	}
+	
+	// Remove the card from hand
+	player.Hand = append(player.Hand[:handIndex], player.Hand[handIndex+1:]...)
+	
+	// Auto-refill hand if it becomes empty
+	if len(player.Hand) == 0 {
+		gb.RefillHand(playerID)
+	}
+	
+	return nil
+}
+
+// PlayFromStockpile plays the top card from a player's stockpile to a build pile
+func (gb *GameBoard) PlayFromStockpile(playerID int, buildPileIndex int) error {
+	player, err := gb.GetPlayer(playerID)
+	if err != nil {
+		return err
+	}
+	
+	if len(player.Stockpile) == 0 {
+		return fmt.Errorf("stockpile is empty")
+	}
+	
+	// Top of stockpile is the last card
+	card := player.Stockpile[len(player.Stockpile)-1]
+	
+	if err := gb.PlayCardOnBuildPile(card, buildPileIndex); err != nil {
+		return err
+	}
+	
+	// Remove the top card from stockpile
+	player.Stockpile = player.Stockpile[:len(player.Stockpile)-1]
+	
+	return nil
+}
+
+// PlayFromDiscardPile plays the top card from a player's discard pile to a build pile
+func (gb *GameBoard) PlayFromDiscardPile(playerID int, discardPileIndex int, buildPileIndex int) error {
+	player, err := gb.GetPlayer(playerID)
+	if err != nil {
+		return err
+	}
+	
+	if discardPileIndex < 0 || discardPileIndex >= 4 {
+		return fmt.Errorf("invalid discard pile index: %d", discardPileIndex)
+	}
+	
+	discardPile := player.DiscardPiles[discardPileIndex]
+	if len(discardPile) == 0 {
+		return fmt.Errorf("discard pile %d is empty", discardPileIndex)
+	}
+	
+	// Top of discard pile is the last card
+	card := discardPile[len(discardPile)-1]
+	
+	if err := gb.PlayCardOnBuildPile(card, buildPileIndex); err != nil {
+		return err
+	}
+	
+	// Remove the top card from discard pile
+	player.DiscardPiles[discardPileIndex] = discardPile[:len(discardPile)-1]
+	
+	return nil
+}
+
+// DiscardFromHand discards a card from a player's hand to one of their discard piles
+func (gb *GameBoard) DiscardFromHand(playerID int, handIndex int, discardPileIndex int) error {
+	player, err := gb.GetPlayer(playerID)
+	if err != nil {
+		return err
+	}
+	
+	if handIndex < 0 || handIndex >= len(player.Hand) {
+		return fmt.Errorf("invalid hand index: %d", handIndex)
+	}
+	
+	if discardPileIndex < 0 || discardPileIndex >= 4 {
+		return fmt.Errorf("invalid discard pile index: %d", discardPileIndex)
+	}
+	
+	card := player.Hand[handIndex]
+	
+	// Add card to the discard pile
+	player.DiscardPiles[discardPileIndex] = append(player.DiscardPiles[discardPileIndex], card)
+	
+	// Remove card from hand
+	player.Hand = append(player.Hand[:handIndex], player.Hand[handIndex+1:]...)
+	
+	// Refill hand to 5 cards
+	return gb.RefillHand(playerID)
+}
+
+// GetPlayerView returns a view of the game state visible to a specific player
+// The player can see their own hand but not other players' hands
+func (gb *GameBoard) GetPlayerView(playerID int) (map[string]interface{}, error) {
+	if playerID < 1 || playerID > gb.NumPlayers {
+		return nil, fmt.Errorf("invalid player ID: %d", playerID)
+	}
+	
+	// Build player-specific information
+	players := make([]map[string]interface{}, len(gb.Players))
+	for i, p := range gb.Players {
+		playerInfo := map[string]interface{}{
+			"id":                p.ID,
+			"stockpileCount":    len(p.Stockpile),
+			"handCount":         len(p.Hand),
+			"discardPileCounts": gb.getDiscardPileCounts(p.DiscardPiles),
+		}
+		
+		// Add stockpile top if available
+		if len(p.Stockpile) > 0 {
+			playerInfo["stockpileTop"] = p.Stockpile[len(p.Stockpile)-1].Value
+		} else {
+			playerInfo["stockpileTop"] = nil
+		}
+		
+		// Add discard pile tops
+		discardTops := make([]interface{}, 4)
+		for j, pile := range p.DiscardPiles {
+			if len(pile) > 0 {
+				discardTops[j] = pile[len(pile)-1].Value
+			} else {
+				discardTops[j] = nil
+			}
+		}
+		playerInfo["discardPileTops"] = discardTops
+		
+		// Only show hand cards for the current player
+		if p.ID == playerID {
+			handCards := make([]int, len(p.Hand))
+			for k, card := range p.Hand {
+				handCards[k] = int(card.Value)
+			}
+			playerInfo["hand"] = handCards
+		}
+		
+		players[i] = playerInfo
+	}
+	
+	// Build pile information
+	buildPileTops := make([]interface{}, 4)
+	for i, pile := range gb.BuildPiles {
+		if len(pile) > 0 {
+			buildPileTops[i] = pile[len(pile)-1].Value
+		} else {
+			buildPileTops[i] = nil
+		}
+	}
+	
+	return map[string]interface{}{
+		"playerID":      playerID,
+		"players":       players,
+		"buildPiles":    buildPileTops,
+		"drawPileCount": gb.DrawPile.RemainingCards(),
+	}, nil
+}
+
+func (gb *GameBoard) getDiscardPileCounts(piles [4][]Card) []int {
+	counts := make([]int, 4)
+	for i, pile := range piles {
+		counts[i] = len(pile)
+	}
+	return counts
+}
