@@ -685,6 +685,10 @@
                     `Waiting for ${this.getPlayerName(view.currentTurn + 1)}'s turn`;
                 document.getElementById('turnIndicatorText').textContent = turnText;
                 
+                // Find current player and opponents (cache for reuse)
+                const currentPlayer = view.players.find(p => p.id === view.playerID);
+                const opponents = view.players.filter(p => p.id !== view.playerID);
+                
                 // Render build piles
                 const buildPiles = document.getElementById('buildPiles');
                 buildPiles.innerHTML = '';
@@ -695,8 +699,8 @@
                         pileDiv.textContent = pile === null ? 'Empty' : (pile === 0 ? 'S-B' : pile);
                         
                         // Add visual feedback if a card is selected
-                        if (this.selectedCardIndex !== null && view.isYourTurn) {
-                            const selectedCard = view.players.find(p => p.id === view.playerID)?.hand[this.selectedCardIndex];
+                        if (this.selectedCardIndex !== null && view.isYourTurn && currentPlayer) {
+                            const selectedCard = currentPlayer.hand?.[this.selectedCardIndex];
                             if (selectedCard !== undefined) {
                                 if (this.canPlayCardOnPile(selectedCard, pile)) {
                                     pileDiv.classList.add('valid-target');
@@ -714,10 +718,6 @@
                         buildPiles.appendChild(pileDiv);
                     });
                 }
-                
-                // Find current player and opponents
-                const currentPlayer = view.players.find(p => p.id === view.playerID);
-                const opponents = view.players.filter(p => p.id !== view.playerID);
                 
                 // Render current player section
                 if (currentPlayer) {
@@ -880,9 +880,7 @@
                     // Success - clear selection and wait for websocket update
                     this.selectedCardIndex = null;
                     this.hideError();
-                    
-                    // Give websocket time to update, then refresh if needed
-                    setTimeout(() => this.fetchGameState(), 100);
+                    // WebSocket will broadcast the state update automatically
                 } catch (err) {
                     this.showError('Failed to play card: ' + err.message);
                 }
