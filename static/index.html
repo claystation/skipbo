@@ -699,9 +699,9 @@
                         pileDiv.textContent = pile === null ? 'Empty' : (pile === 0 ? 'S-B' : pile);
                         
                         // Add visual feedback if a card is selected
-                        if (this.selectedCardIndex !== null && view.isYourTurn && currentPlayer) {
-                            const selectedCard = currentPlayer.hand?.[this.selectedCardIndex];
-                            if (selectedCard !== undefined) {
+                        if (this.selectedCardIndex !== null && view.isYourTurn && currentPlayer?.hand) {
+                            if (this.selectedCardIndex < currentPlayer.hand.length) {
+                                const selectedCard = currentPlayer.hand[this.selectedCardIndex];
                                 if (this.canPlayCardOnPile(selectedCard, pile)) {
                                     pileDiv.classList.add('valid-target');
                                 } else {
@@ -877,10 +877,10 @@
                         return;
                     }
 
-                    // Success - clear selection and wait for websocket update
+                    // Success - clear selection
                     this.selectedCardIndex = null;
                     this.hideError();
-                    // WebSocket will broadcast the state update automatically
+                    // Game state will update via WebSocket broadcast from server
                 } catch (err) {
                     this.showError('Failed to play card: ' + err.message);
                 }
