@@ -248,7 +248,7 @@ func (g *Game) broadcastLoop() {
 		if len(toRemove) > 0 {
 			g.mu.Lock()
 			for _, client := range toRemove {
-				client.Close()
+				_ = client.Close()
 				delete(g.clients, client)
 			}
 			g.mu.Unlock()
@@ -268,7 +268,7 @@ func (g *Game) RemoveWebSocketClient(conn *websocket.Conn) {
 	g.mu.Lock()
 	delete(g.clients, conn)
 	g.mu.Unlock()
-	conn.Close()
+	_ = conn.Close()
 }
 
 var upgrader = websocket.Upgrader{
@@ -326,7 +326,7 @@ func (s *Server) HandleJoinGame(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":   true,
 		"gameID":    s.currentGame.ID,
 		"sessionID": req.SessionID,
@@ -348,7 +348,7 @@ func (s *Server) HandleStartGame(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"state":   s.currentGame.GetState(),
 	})
@@ -362,7 +362,7 @@ func (s *Server) HandleGetState(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(s.currentGame.GetState())
+	_ = json.NewEncoder(w).Encode(s.currentGame.GetState())
 }
 
 // HandleWebSocket handles websocket connections
@@ -376,7 +376,7 @@ func (s *Server) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 	defer s.currentGame.RemoveWebSocketClient(conn)
 
 	// Send initial state
-	conn.WriteJSON(GameStateUpdate{
+	_ = conn.WriteJSON(GameStateUpdate{
 		Type: "initial_state",
 		Data: s.currentGame.GetState(),
 	})
