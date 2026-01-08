@@ -169,7 +169,9 @@ func (gb *GameBoard) PlayFromHand(playerID int, handIndex int, buildPileIndex in
 	
 	// Auto-refill hand if it becomes empty
 	if len(player.Hand) == 0 {
-		gb.RefillHand(playerID)
+		if err := gb.RefillHand(playerID); err != nil {
+			return err
+		}
 	}
 	
 	return nil
