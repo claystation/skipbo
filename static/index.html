@@ -282,6 +282,16 @@
             margin-bottom: 20px;
         }
 
+        .discard-pile-card.opponent {
+            width: 50px;
+            height: 70px;
+            font-size: 1rem;
+        }
+
+        .discard-pile-card.opponent.empty {
+            font-size: 0.8rem;
+        }
+
         .stockpile-card {
             background: white;
             border: 3px solid #f44336;
@@ -714,11 +724,11 @@
                     if (player.discardPileTops) {
                         const discardCards = player.discardPileTops.map((top, i) => {
                             if (top !== null) {
-                                return `<div class="discard-pile-card has-card" style="width: 50px; height: 70px; font-size: 1rem;">${top === 0 ? 'S-B' : top}</div>`;
+                                return `<div class="discard-pile-card has-card opponent">${top === 0 ? 'S-B' : top}</div>`;
                             }
-                            return `<div class="discard-pile-card empty" style="width: 50px; height: 70px; font-size: 0.8rem;">Empty</div>`;
+                            return `<div class="discard-pile-card empty opponent">Empty</div>`;
                         }).join('');
-                        discardPilesHTML = `<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 10px;">${discardCards}</div>`;
+                        discardPilesHTML = `<div class="discard-piles">${discardCards}</div>`;
                     }
                     
                     playerDiv.innerHTML = `
