@@ -86,12 +86,13 @@ func (d *Deck) DrawN(n int) []Card {
 		n = len(d.Cards)
 	}
 	
-	cards := make([]Card, n)
+	cards := make([]Card, 0, n)
 	for i := 0; i < n; i++ {
 		card := d.Draw()
-		if card != nil {
-			cards[i] = *card
+		if card == nil {
+			break
 		}
+		cards = append(cards, *card)
 	}
 	
 	return cards

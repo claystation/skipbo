@@ -1,6 +1,7 @@
 package skipbo
 
 import (
+	"fmt"
 	"testing"
 )
 
@@ -17,7 +18,7 @@ func TestNewGameBoardValidPlayers(t *testing.T) {
 	}
 	
 	for _, tt := range tests {
-		t.Run("", func(t *testing.T) {
+		t.Run(fmt.Sprintf("%d_players", tt.numPlayers), func(t *testing.T) {
 			gb, err := NewGameBoard(tt.numPlayers)
 			if err != nil {
 				t.Fatalf("Expected no error, got %v", err)
@@ -70,7 +71,7 @@ func TestNewGameBoardInvalidPlayers(t *testing.T) {
 	tests := []int{0, 1, 7, 10, -1}
 	
 	for _, numPlayers := range tests {
-		t.Run("", func(t *testing.T) {
+		t.Run(fmt.Sprintf("%d_players", numPlayers), func(t *testing.T) {
 			gb, err := NewGameBoard(numPlayers)
 			if err == nil {
 				t.Errorf("Expected error for %d players, got nil", numPlayers)
