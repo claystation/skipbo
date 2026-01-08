@@ -546,21 +546,18 @@ func (s *Server) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 
 // HandleGetPlayerState handles getting the player-specific game state
 func (s *Server) HandleGetPlayerState(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
+	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	var req struct {
-		SessionID string `json:"sessionID"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+	sessionID := r.URL.Query().Get("sessionID")
+	if sessionID == "" {
+		http.Error(w, "sessionID is required", http.StatusBadRequest)
 		return
 	}
 
-	state, err := s.currentGame.GetPlayerState(req.SessionID)
+	state, err := s.currentGame.GetPlayerState(sessionID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
