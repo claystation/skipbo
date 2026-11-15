@@ -38,8 +38,9 @@ func TestViewShowsPublicInfoAndOwnHandOnly(t *testing.T) {
 	if opp.Hand != nil || opp.HandCount != 3 {
 		t.Errorf("opponent hand = %v (count %d), want hidden with count 3", opp.Hand, opp.HandCount)
 	}
-	if own.StockCount != 3 || *own.StockTop != 7 || opp.StockCount != 1 || *opp.StockTop != 2 {
-		t.Errorf("stock: own %d/%v, opp %d/%v", own.StockCount, *own.StockTop, opp.StockCount, *opp.StockTop)
+	if own.StockCount != 3 || own.StockTop == nil || *own.StockTop != 7 ||
+		opp.StockCount != 1 || opp.StockTop == nil || *opp.StockTop != 2 {
+		t.Errorf("stock: own %d/%v, opp %d/%v", own.StockCount, own.StockTop, opp.StockCount, opp.StockTop)
 	}
 	if !slices.Equal(own.Discard[0], []Card{6, 6}) || !slices.Equal(own.Discard[2], []Card{Wild}) {
 		t.Errorf("discards = %v", own.Discard)
@@ -63,7 +64,6 @@ func TestViewDoesNotLeakHiddenCards(t *testing.T) {
 					Discard: p.Discard,
 				}
 				if i != viewer {
-					slices.Reverse(h.Players[i].Hand)
 					for j := range h.Players[i].Hand {
 						h.Players[i].Hand[j] = Card(1 + (j+i)%MaxValue) // different cards entirely
 					}
@@ -73,8 +73,7 @@ func TestViewDoesNotLeakHiddenCards(t *testing.T) {
 					stock[j] = Card(1 + (j*7+i)%MaxValue)
 				}
 			}
-			h.Draw = slices.Clone(g.Draw)
-			slices.Reverse(h.Draw)
+			h.Draw = make([]Card, len(g.Draw))
 			for j := range h.Draw {
 				h.Draw[j] = Card(1 + j%MaxValue)
 			}
@@ -108,8 +107,7 @@ func TestViewSharesNoMemoryWithGame(t *testing.T) {
 	v := g.ViewFor(0)
 	v.Players[0].Hand[0] = 99
 	v.Players[0].Discard[0][0] = 99
-	v.Build[0] = 99
-	if g.Players[0].Hand[0] == 99 || g.Players[0].Discard[0][0] == 99 || len(g.Build[0]) == 99 {
+	if g.Players[0].Hand[0] == 99 || g.Players[0].Discard[0][0] == 99 {
 		t.Error("mutating a view changed the game")
 	}
 }

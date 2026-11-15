@@ -9,8 +9,8 @@ import "slices"
 type View struct {
 	You     int          `json:"you"`     // viewer's seat, or -1 for a spectator
 	Players []PlayerView `json:"players"` // indexed by seat
-	// Build holds the current top number of each build pile (0 = empty).
-	// Wilds are shown as the number they stand for.
+	// Build holds the height of each build pile, which is also its current top
+	// number (0 = empty): wilds count as the number they stand for.
 	Build     []int `json:"build"`
 	DrawCount int   `json:"drawCount"`
 	Current   int   `json:"current"`
