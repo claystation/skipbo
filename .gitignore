@@ -1,0 +1,13 @@
+# Go
+/bin/
+*.test
+*.out
+
+# Frontend
+node_modules/
+web/dist/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
