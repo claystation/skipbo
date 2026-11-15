@@ -59,9 +59,13 @@ type Game struct {
 	Draw    []Card // top is the last element
 	Recycle []Card // completed build piles, reshuffled when Draw runs out
 	Current int    // index of the player whose turn it is
+	Winner  int    // index of the player who emptied their stock pile, or NoWinner
 
 	rng *rand.Rand
 }
+
+// NoWinner is Game.Winner while the game is still running.
+const NoWinner = -1
 
 // New deals a new game. The same seed and config always produce the same game.
 func New(cfg Config, seed int64) (*Game, error) {
@@ -76,6 +80,7 @@ func New(cfg Config, seed int64) (*Game, error) {
 		Config:  cfg,
 		Players: make([]Player, cfg.Players),
 		Build:   make([][]Card, cfg.BuildPiles),
+		Winner:  NoWinner,
 		rng:     rng,
 	}
 	for i := range g.Players {

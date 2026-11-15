@@ -8,6 +8,8 @@ import (
 // Errors returned for illegal moves.
 var (
 	ErrNotYourTurn = errors.New("not your turn")
+	ErrMustDiscard = errors.New("must end the turn by discarding")
+	ErrGameOver    = errors.New("game is over")
 	ErrBadPlayer   = errors.New("no such player")
 	ErrBadSource   = errors.New("no such source")
 	ErrEmptySource = errors.New("source is empty")
@@ -33,6 +35,8 @@ type Source struct {
 // current returns the player to move, or an error if player is not them.
 func (g *Game) current(player int) (*Player, error) {
 	switch {
+	case g.Winner != NoWinner:
+		return nil, ErrGameOver
 	case player < 0 || player >= len(g.Players):
 		return nil, ErrBadPlayer
 	case player != g.Current:
@@ -98,7 +102,10 @@ func (g *Game) Play(player int, from Source, build int) error {
 		g.Recycle = append(g.Recycle, g.Build[build]...)
 		g.Build[build] = nil
 	}
-	if len(p.Hand) == 0 {
+	switch {
+	case from.Kind == FromStock && len(p.Stock) == 0:
+		g.Winner = player // the game ends the instant a stock pile is empty
+	case len(p.Hand) == 0:
 		g.drawTo(p, g.Config.HandSize)
 	}
 	return nil
@@ -119,6 +126,21 @@ func (g *Game) Discard(player, handIndex, pile int) error {
 		return ErrBadTarget
 	}
 	p.Discard[pile] = append(p.Discard[pile], removeAt(hand, pos))
+	g.endTurn()
+	return nil
+}
+
+// Pass ends the turn of a player who has no hand cards to discard. That only
+// happens when the draw and recycle piles are both exhausted, and it keeps
+// such a player from blocking the game.
+func (g *Game) Pass(player int) error {
+	p, err := g.current(player)
+	if err != nil {
+		return err
+	}
+	if len(p.Hand) > 0 {
+		return ErrMustDiscard
+	}
 	g.endTurn()
 	return nil
 }
