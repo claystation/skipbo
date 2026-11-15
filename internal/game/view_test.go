@@ -115,14 +115,15 @@ func TestViewSharesNoMemoryWithGame(t *testing.T) {
 func TestViewJSONShape(t *testing.T) {
 	g := fixture()
 	g.Current = 0
-	g.Draw = []Card{1, 2}
+	g.Draw = []Card{1}
+	g.Recycle = []Card{2}
 	g.Build[1] = []Card{1, 2}
 	g.Players[0] = Player{Stock: []Card{5, Wild}, Hand: []Card{7}, Discard: [][]Card{{3}, nil, nil, nil}}
 	g.Players[1] = Player{Stock: nil, Hand: []Card{1}, Discard: make([][]Card, 4)}
 
 	const want = `{"you":0,"players":[` +
 		`{"stockCount":2,"stockTop":0,"handCount":1,"hand":[7],"discard":[[3],[],[],[]]},` +
-		`{"stockCount":0,"stockTop":null,"handCount":1,"discard":[[],[],[],[]]}],` +
+		`{"stockCount":0,"stockTop":null,"handCount":1,"hand":null,"discard":[[],[],[],[]]}],` +
 		`"build":[0,2,0,0],"drawCount":2,"current":0,"winner":null}`
 	if got := mustJSON(t, g.ViewFor(0)); got != want {
 		t.Errorf("JSON shape changed:\n got %s\nwant %s", got, want)

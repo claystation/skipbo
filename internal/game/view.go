@@ -1,7 +1,5 @@
 package game
 
-import "slices"
-
 // View is one player's redacted snapshot of the game. It is the only state
 // that may be sent to a client: it never contains other players' hands, the
 // order of the draw pile, or the hidden cards of any stock pile.
@@ -22,8 +20,8 @@ type PlayerView struct {
 	StockCount int      `json:"stockCount"`
 	StockTop   *Card    `json:"stockTop"` // null when the stock is empty
 	HandCount  int      `json:"handCount"`
-	Hand       []Card   `json:"hand,omitempty"` // only present in the owner's own view
-	Discard    [][]Card `json:"discard"`        // bottom to top, public
+	Hand       []Card   `json:"hand"`    // own view: the cards (possibly []); everyone else's: null
+	Discard    [][]Card `json:"discard"` // bottom to top, public
 }
 
 // ViewFor returns the redacted view for the player in the given seat. An
@@ -34,7 +32,7 @@ func (g *Game) ViewFor(seat int) View {
 		You:       -1,
 		Players:   make([]PlayerView, len(g.Players)),
 		Build:     make([]int, len(g.Build)),
-		DrawCount: len(g.Draw),
+		DrawCount: len(g.Draw) + len(g.Recycle), // recycled cards are reshuffled into the draw pile when it runs out
 		Current:   g.Current,
 	}
 	if seat >= 0 && seat < len(g.Players) {
@@ -61,7 +59,7 @@ func (g *Game) ViewFor(seat int) View {
 			pv.Discard[j] = append([]Card{}, d...) // non-nil: empty piles marshal as [], not null
 		}
 		if i == v.You {
-			pv.Hand = slices.Clone(p.Hand)
+			pv.Hand = append([]Card{}, p.Hand...)
 		}
 		v.Players[i] = pv
 	}
