@@ -46,3 +46,12 @@ func TestPlaceholderWhenFrontendNotBuilt(t *testing.T) {
 		t.Fatalf("got %d %q, want placeholder page", rec.Code, rec.Body.String())
 	}
 }
+
+func TestRejectsNonGet(t *testing.T) {
+	h := Handler(fstest.MapFS{"index.html": {Data: []byte("x")}})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/", nil))
+	if rec.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("POST / = %d, want 405", rec.Code)
+	}
+}
