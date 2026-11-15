@@ -17,3 +17,11 @@ func TestPlaceholder(t *testing.T) {
 		t.Fatalf("body missing title: %q", rec.Body.String())
 	}
 }
+
+func TestUnknownPathIsNotFound(t *testing.T) {
+	rec := httptest.NewRecorder()
+	Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/nope", nil))
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", rec.Code)
+	}
+}
