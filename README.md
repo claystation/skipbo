@@ -16,7 +16,7 @@ Requires Go 1.24+ and (once the frontend lands) Node 22+.
 ```bash
 make run     # start the server on :8080 (override with PORT)
 make build   # build bin/skipbo
-make test    # go test -race ./...
+make test    # go test -race on our packages
 make lint    # go vet + golangci-lint
 ```
 
