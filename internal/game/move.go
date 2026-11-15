@@ -129,9 +129,18 @@ func (g *Game) endTurn() {
 	g.drawTo(p, g.Config.HandSize)
 }
 
-// drawTo draws cards from the draw pile until the hand holds n cards or the pile runs out.
+// drawTo draws cards from the draw pile until the hand holds n cards or no
+// cards are left. When the draw pile runs out, the completed build piles in
+// Recycle are shuffled to form a new one.
 func (g *Game) drawTo(p *Player, n int) {
-	for len(p.Hand) < n && len(g.Draw) > 0 {
+	for len(p.Hand) < n {
+		if len(g.Draw) == 0 {
+			if len(g.Recycle) == 0 {
+				return
+			}
+			g.Draw, g.Recycle = g.Recycle, nil
+			shuffle(g.rng, g.Draw)
+		}
 		p.Hand = append(p.Hand, g.Draw[len(g.Draw)-1])
 		g.Draw = g.Draw[:len(g.Draw)-1]
 	}

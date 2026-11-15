@@ -205,3 +205,17 @@ func TestMovesConserveCards(t *testing.T) {
 		}
 	}
 }
+
+func TestDrawPileRecyclesWhenEmpty(t *testing.T) {
+	g := fixture()
+	g.Players[0].Hand = []Card{1}
+	g.Draw = []Card{3, 3}
+	g.Recycle = []Card{4, 4, 4, 4, 4}
+	if err := g.Play(0, Source{FromHand, 0}, 0); err != nil {
+		t.Fatal(err)
+	}
+	if len(g.Players[0].Hand) != 5 || len(g.Draw) != 2 || len(g.Recycle) != 0 {
+		t.Errorf("hand=%d draw=%d recycle=%d, want 5, 2 and 0",
+			len(g.Players[0].Hand), len(g.Draw), len(g.Recycle))
+	}
+}
