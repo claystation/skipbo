@@ -26,19 +26,20 @@ func TestNewDeck(t *testing.T) {
 
 func TestSetup(t *testing.T) {
 	for players := MinPlayers; players <= MaxPlayers; players++ {
-		g, err := New(DefaultConfig(players), 1)
+		cfg := DefaultConfig(players)
+		g, err := New(cfg, 1)
 		if err != nil {
 			t.Fatalf("%d players: %v", players, err)
 		}
-		if len(g.Players) != players || len(g.Build) != 4 {
+		if len(g.Players) != players || len(g.Build) != cfg.BuildPiles {
 			t.Fatalf("%d players: got %d players, %d build piles", players, len(g.Players), len(g.Build))
 		}
 		for i, p := range g.Players {
-			if len(p.Stock) != 30 || len(p.Hand) != 5 || len(p.Discard) != 4 {
+			if len(p.Stock) != cfg.StockSize || len(p.Hand) != cfg.HandSize || len(p.Discard) != cfg.DiscardPiles {
 				t.Errorf("player %d: stock=%d hand=%d discard piles=%d", i, len(p.Stock), len(p.Hand), len(p.Discard))
 			}
 		}
-		if want := DeckSize - players*35; len(g.Draw) != want {
+		if want := DeckSize - players*(cfg.StockSize+cfg.HandSize); len(g.Draw) != want {
 			t.Errorf("%d players: draw pile = %d, want %d", players, len(g.Draw), want)
 		}
 		if g.Current < 0 || g.Current >= players {
@@ -63,11 +64,9 @@ func TestSeedIsDeterministic(t *testing.T) {
 }
 
 func TestConfigValidation(t *testing.T) {
-	bad := []Config{
-		DefaultConfig(1), DefaultConfig(5),
-		{Players: 2, StockSize: 0, HandSize: 5, BuildPiles: 4, DiscardPiles: 4},
-		{Players: 4, StockSize: 40, HandSize: 5, BuildPiles: 4, DiscardPiles: 4},
-	}
+	noStock, hugeStock := DefaultConfig(2), DefaultConfig(4)
+	noStock.StockSize, hugeStock.StockSize = 0, 40
+	bad := []Config{DefaultConfig(1), DefaultConfig(5), noStock, hugeStock}
 	for _, cfg := range bad {
 		if _, err := New(cfg, 1); err == nil {
 			t.Errorf("New(%+v) succeeded, want error", cfg)
