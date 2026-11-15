@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/claystation/skipbo/internal/server"
+	"github.com/claystation/skipbo/web"
 )
 
 func main() {
@@ -22,7 +23,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           server.Handler(),
+		Handler:           server.Handler(web.Dist()),
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}

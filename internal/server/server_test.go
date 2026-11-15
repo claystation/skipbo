@@ -5,23 +5,44 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
-func TestPlaceholder(t *testing.T) {
+func get(t *testing.T, h http.Handler, target string) *httptest.ResponseRecorder {
+	t.Helper()
 	rec := httptest.NewRecorder()
-	Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200", rec.Code)
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+	return rec
+}
+
+func TestServesBuiltFrontend(t *testing.T) {
+	h := Handler(fstest.MapFS{
+		"index.html":    {Data: []byte("<title>app</title>")},
+		"assets/app.js": {Data: []byte("console.log(1)")},
+	})
+
+	tests := []struct {
+		path     string
+		wantCode int
+		wantBody string
+	}{
+		{"/", 200, "<title>app</title>"},
+		{"/assets/app.js", 200, "console.log(1)"},
+		{"/dev/gallery", 200, "<title>app</title>"}, // SPA fallback
+		{"/assets/missing.js", 404, ""},             // missing asset is a real 404
+		{"/assets", 200, "<title>app</title>"},      // directories are not listed
 	}
-	if !strings.Contains(rec.Body.String(), "Skip-Bo") {
-		t.Fatalf("body missing title: %q", rec.Body.String())
+	for _, tc := range tests {
+		rec := get(t, h, tc.path)
+		if rec.Code != tc.wantCode || !strings.Contains(rec.Body.String(), tc.wantBody) {
+			t.Errorf("GET %s = %d %q, want %d containing %q", tc.path, rec.Code, rec.Body.String(), tc.wantCode, tc.wantBody)
+		}
 	}
 }
 
-func TestUnknownPathIsNotFound(t *testing.T) {
-	rec := httptest.NewRecorder()
-	Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/nope", nil))
-	if rec.Code != http.StatusNotFound {
-		t.Fatalf("status = %d, want 404", rec.Code)
+func TestPlaceholderWhenFrontendNotBuilt(t *testing.T) {
+	rec := get(t, Handler(fstest.MapFS{".gitkeep": {}}), "/")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Skip-Bo") {
+		t.Fatalf("got %d %q, want placeholder page", rec.Code, rec.Body.String())
 	}
 }
