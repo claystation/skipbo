@@ -17,6 +17,9 @@ func (g *Game) allPiles() [][]Card {
 // Validate checks the card-conservation invariant: the cards in play are
 // exactly one full deck (none created, lost or duplicated).
 func (g *Game) Validate() error {
+	if g.passes < 0 || g.passes >= len(g.Players) {
+		return fmt.Errorf("pass streak %d out of range", g.passes)
+	}
 	var want, got [MaxValue + 1]int
 	for v := range want {
 		want[v] = copiesPerNumber

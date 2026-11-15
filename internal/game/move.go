@@ -73,6 +73,9 @@ func (p *Player) source(s Source) (pile *[]Card, pos int, err error) {
 // 1..len in order (wilds stand in for the number they replace), so length alone tells.
 func nextNeeded(pile []Card) Card { return Card(len(pile) + 1) }
 
+// fits reports whether card c may be played onto the build pile.
+func fits(c Card, pile []Card) bool { return c == Wild || c == nextNeeded(pile) }
+
 func removeAt(pile *[]Card, i int) Card {
 	c := (*pile)[i]
 	*pile = slices.Delete(*pile, i, i+1)
@@ -94,14 +97,13 @@ func (g *Game) Play(player int, from Source, build int) error {
 	if err != nil {
 		return err
 	}
-	if c := (*pile)[pos]; c != Wild && c != nextNeeded(g.Build[build]) {
+	if c := (*pile)[pos]; !fits(c, g.Build[build]) {
 		return ErrIllegalPlay
 	}
 	g.passes = 0
 	g.Build[build] = append(g.Build[build], removeAt(pile, pos))
 	if len(g.Build[build]) == MaxValue {
-		g.Recycle = append(g.Recycle, g.Build[build]...)
-		g.Build[build] = nil
+		g.recycleBuild(build)
 	}
 	switch {
 	case from.Kind == FromStock && len(p.Stock) == 0:
@@ -154,11 +156,16 @@ func (g *Game) Pass(player int) error {
 // card to draw or discard, so the game cannot progress. The unfinished build
 // piles are recycled into a new draw pile, which gives everyone cards again.
 func (g *Game) breakStalemate() {
-	for i, pile := range g.Build {
-		g.Recycle = append(g.Recycle, pile...)
-		g.Build[i] = nil
+	for i := range g.Build {
+		g.recycleBuild(i)
 	}
 	g.passes = 0
+}
+
+// recycleBuild moves a build pile's cards to the recycle pile.
+func (g *Game) recycleBuild(i int) {
+	g.Recycle = append(g.Recycle, g.Build[i]...)
+	g.Build[i] = nil
 }
 
 func (g *Game) endTurn() {

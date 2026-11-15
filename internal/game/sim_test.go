@@ -7,15 +7,15 @@ import (
 
 const maxTurns = 20000 // far above any real game; hitting it means the game stalled
 
-// legalPlays lists every play the current player may make right now,
-// found by brute force through the public API on a copy-free dry run:
-// it simply checks the same rule Play enforces.
-func legalPlays(g *Game) (out []struct {
+type play struct {
 	from  Source
 	build int
-}) {
+}
+
+// legalPlays lists every play the current player may make right now.
+func legalPlays(g *Game) []play {
 	p := &g.Players[g.Current]
-	sources := []Source{}
+	var sources []Source
 	for i := range p.Hand {
 		sources = append(sources, Source{FromHand, i})
 	}
@@ -27,15 +27,12 @@ func legalPlays(g *Game) (out []struct {
 			sources = append(sources, Source{FromDiscard, i})
 		}
 	}
+	var out []play
 	for _, s := range sources {
 		pile, pos, _ := p.source(s)
-		c := (*pile)[pos]
 		for b, bp := range g.Build {
-			if c == Wild || c == nextNeeded(bp) {
-				out = append(out, struct {
-					from  Source
-					build int
-				}{s, b})
+			if fits((*pile)[pos], bp) {
+				out = append(out, play{s, b})
 			}
 		}
 	}
@@ -48,15 +45,15 @@ func playBotTurn(t testing.TB, g *Game, rng *rand.Rand) {
 	t.Helper()
 	for g.Winner == NoWinner {
 		plays := legalPlays(g)
-		var stock []int
-		for i, pl := range plays {
+		var stock []play
+		for _, pl := range plays {
 			if pl.from.Kind == FromStock {
-				stock = append(stock, i)
+				stock = append(stock, pl)
 			}
 		}
 		switch {
 		case len(stock) > 0:
-			pl := plays[stock[rng.Intn(len(stock))]]
+			pl := stock[rng.Intn(len(stock))]
 			mustOK(t, g.Play(g.Current, pl.from, pl.build))
 		case len(plays) > 0 && rng.Intn(4) > 0:
 			pl := plays[rng.Intn(len(plays))]
@@ -91,8 +88,7 @@ func TestRandomGamesTerminateWithAWinner(t *testing.T) {
 				t.Fatal(err)
 			}
 			rng := rand.New(rand.NewSource(seed))
-			turns := 0
-			for ; g.Winner == NoWinner; turns++ {
+			for turns := 0; g.Winner == NoWinner; turns++ {
 				if turns == maxTurns {
 					t.Fatalf("%d players, seed %d: no winner after %d turns", players, seed, turns)
 				}
