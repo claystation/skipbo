@@ -34,6 +34,8 @@ func (c Config) Validate() error {
 		return fmt.Errorf("players must be %d-%d, got %d", MinPlayers, MaxPlayers, c.Players)
 	case c.StockSize < 1 || c.HandSize < 1 || c.BuildPiles < 1 || c.DiscardPiles < 1:
 		return errors.New("stock size, hand size and pile counts must be positive")
+	case c.StockSize > DeckSize || c.HandSize > DeckSize: // also keeps the sum below from overflowing
+		return errors.New("deck too small: stock or hand size exceeds the deck")
 	case c.Players*(c.StockSize+c.HandSize) > DeckSize-c.HandSize:
 		return errors.New("deck too small: the draw pile must hold at least one hand")
 	}

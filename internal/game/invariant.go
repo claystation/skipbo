@@ -15,7 +15,8 @@ func (g *Game) allPiles() [][]Card {
 }
 
 // Validate checks the card-conservation invariant: the cards in play are
-// exactly one full deck (none created, lost or duplicated).
+// exactly one full deck (none created, lost or duplicated), and the pass
+// streak is below a full round (a full round is broken into a recycle).
 func (g *Game) Validate() error {
 	if g.passes < 0 || g.passes >= len(g.Players) {
 		return fmt.Errorf("pass streak %d out of range", g.passes)

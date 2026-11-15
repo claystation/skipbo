@@ -40,7 +40,7 @@ func legalPlays(g *Game) []play {
 }
 
 // playBotTurn plays one full turn with random legal moves, always taking a
-// stock play when one exists. It returns false if the game is over.
+// stock play when one exists. It stops early if the game is won.
 func playBotTurn(t testing.TB, g *Game, rng *rand.Rand) {
 	t.Helper()
 	for g.Winner == NoWinner {
@@ -116,6 +116,14 @@ func FuzzMoves(f *testing.F) {
 		}
 		// Indexes are decoded as signed so negative and out-of-range values are exercised.
 		arg := func(b byte) int { return int(int8(b)) }
+		// Mostly target the player to move so Discard/Pass get past the turn check;
+		// the raw index still exercises ErrBadPlayer and ErrNotYourTurn.
+		seat := func(a int) int {
+			if a%4 == 3 {
+				return a
+			}
+			return g.Current
+		}
 		for len(ops) >= 4 {
 			op, a, b, c := ops[0], arg(ops[1]), arg(ops[2]), arg(ops[3])
 			ops = ops[4:]
@@ -123,9 +131,9 @@ func FuzzMoves(f *testing.F) {
 			case 0:
 				_ = g.Play(g.Current, Source{SourceKind(op / 3 % 4), a}, b)
 			case 1:
-				_ = g.Discard(a%(len(g.Players)+1), b, c)
+				_ = g.Discard(seat(a), b, c)
 			default:
-				_ = g.Pass(a % (len(g.Players) + 1))
+				_ = g.Pass(seat(a))
 			}
 			if err := g.Validate(); err != nil {
 				t.Fatalf("after op %d: %v", op, err)
