@@ -3,8 +3,9 @@ package game
 
 import "math/rand"
 
-// Card is a Skip-Bo card: 1-12, or Wild (0).
-type Card uint8
+// Card is a Skip-Bo card: 1-12, or Wild (0). It is an int, not a byte, so that
+// []Card marshals as a JSON array of numbers rather than base64.
+type Card int
 
 const (
 	// Wild is the Skip-Bo card; it takes whatever number a build pile needs next.
@@ -19,7 +20,7 @@ const (
 )
 
 // Valid reports whether c is a Wild or a number in 1..MaxValue.
-func (c Card) Valid() bool { return c <= MaxValue }
+func (c Card) Valid() bool { return c >= Wild && c <= MaxValue }
 
 // NewDeck returns an unshuffled 162-card deck.
 func NewDeck() []Card {
