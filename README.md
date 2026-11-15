@@ -28,6 +28,8 @@ npm run dev   # Vite dev server with HMR
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
+CI (`.github/workflows/ci.yml`) runs the Go checks, the frontend checks and a Docker build (no push) on every PR.
+
 ## Layout
 
 ```
