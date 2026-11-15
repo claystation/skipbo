@@ -97,6 +97,7 @@ func (g *Game) Play(player int, from Source, build int) error {
 	if c := (*pile)[pos]; c != Wild && c != nextNeeded(g.Build[build]) {
 		return ErrIllegalPlay
 	}
+	g.passes = 0
 	g.Build[build] = append(g.Build[build], removeAt(pile, pos))
 	if len(g.Build[build]) == MaxValue {
 		g.Recycle = append(g.Recycle, g.Build[build]...)
@@ -125,6 +126,7 @@ func (g *Game) Discard(player, handIndex, pile int) error {
 	if pile < 0 || pile >= len(p.Discard) {
 		return ErrBadTarget
 	}
+	g.passes = 0
 	p.Discard[pile] = append(p.Discard[pile], removeAt(hand, pos))
 	g.endTurn()
 	return nil
@@ -141,8 +143,22 @@ func (g *Game) Pass(player int) error {
 	if len(p.Hand) > 0 {
 		return ErrMustDiscard
 	}
+	if g.passes++; g.passes >= len(g.Players) {
+		g.breakStalemate()
+	}
 	g.endTurn()
 	return nil
+}
+
+// breakStalemate runs when every player has passed in a row: nobody has a
+// card to draw or discard, so the game cannot progress. The unfinished build
+// piles are recycled into a new draw pile, which gives everyone cards again.
+func (g *Game) breakStalemate() {
+	for i, pile := range g.Build {
+		g.Recycle = append(g.Recycle, pile...)
+		g.Build[i] = nil
+	}
+	g.passes = 0
 }
 
 func (g *Game) endTurn() {

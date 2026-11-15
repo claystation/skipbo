@@ -145,3 +145,50 @@ func TestScriptedGameRunsToAWinner(t *testing.T) {
 		t.Fatalf("Winner = %d, want 1", g.Winner)
 	}
 }
+
+func TestFullRoundOfPassesRecyclesBuildPiles(t *testing.T) {
+	g := fixture()
+	g.Build[0] = []Card{1, 2, 3}
+	g.Build[2] = []Card{1, Wild}
+	g.Players[0].Stock = []Card{12}
+	g.Players[1].Stock = []Card{12}
+	if err := g.Pass(0); err != nil {
+		t.Fatal(err)
+	}
+	if len(g.Build[0]) != 3 {
+		t.Fatal("build piles must survive until every player has passed")
+	}
+	if err := g.Pass(1); err != nil {
+		t.Fatal(err)
+	}
+	for i, b := range g.Build {
+		if len(b) != 0 {
+			t.Errorf("build pile %d = %v, want recycled", i, b)
+		}
+	}
+	// The recycled cards were shuffled into a draw pile and dealt to the next player.
+	if got := len(g.Players[g.Current].Hand) + len(g.Draw); got != 5 {
+		t.Errorf("next player hand + draw = %d, want the 5 recycled cards", got)
+	}
+}
+
+func TestPlayingResetsThePassStreak(t *testing.T) {
+	g := fixture()
+	g.Build[0] = []Card{1}
+	g.Players[0].Stock = []Card{12}
+	g.Players[1].Stock = []Card{12}
+	g.Players[1].Hand = []Card{2}
+	if err := g.Pass(0); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.Play(1, Source{FromHand, 0}, 0); err != nil {
+		t.Fatal(err)
+	}
+	g.Players[1].Hand = nil
+	if err := g.Pass(1); err != nil {
+		t.Fatal(err)
+	}
+	if len(g.Build[0]) == 0 {
+		t.Error("pass streak was not reset by the play in between")
+	}
+}
