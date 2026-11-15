@@ -1,5 +1,7 @@
 package game
 
+import "slices"
+
 // View is one player's redacted snapshot of the game. It is the only state
 // that may be sent to a client: it never contains other players' hands, the
 // order of the draw pile, or the hidden cards of any stock pile.
@@ -56,10 +58,10 @@ func (g *Game) ViewFor(seat int) View {
 			pv.StockTop = &top
 		}
 		for j, d := range p.Discard {
-			pv.Discard[j] = append([]Card{}, d...)
+			pv.Discard[j] = append([]Card{}, d...) // non-nil: empty piles marshal as [], not null
 		}
 		if i == v.You {
-			pv.Hand = append([]Card{}, p.Hand...)
+			pv.Hand = slices.Clone(p.Hand)
 		}
 		v.Players[i] = pv
 	}
