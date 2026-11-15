@@ -53,7 +53,7 @@ func TestWildAsLastStockCardWins(t *testing.T) {
 	}
 }
 
-func TestBothPilesEmptySkipsTheDraw(t *testing.T) {
+func TestDrawStopsWhenBothPilesRunOut(t *testing.T) {
 	g := fixture()
 	g.Players[0].Hand = []Card{4}
 	g.Players[1].Hand = []Card{5, 6}
@@ -63,6 +63,13 @@ func TestBothPilesEmptySkipsTheDraw(t *testing.T) {
 	}
 	if !slices.Equal(g.Players[1].Hand, []Card{5, 6, 1}) || len(g.Draw) != 0 {
 		t.Errorf("hand=%v draw=%d, want [5 6 1] and 0", g.Players[1].Hand, len(g.Draw))
+	}
+	// Both piles are now empty: the next draw is skipped entirely.
+	if err := g.Discard(1, 0, 0); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(g.Players[0].Hand, nil) || len(g.Draw) != 0 {
+		t.Errorf("hand=%v draw=%d, want an empty hand and 0", g.Players[0].Hand, len(g.Draw))
 	}
 }
 
