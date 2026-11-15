@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand"
+	"slices"
 )
 
 // Config holds the tunable rules so variants stay possible.
@@ -89,7 +90,7 @@ func New(cfg Config, seed int64) (*Game, error) {
 // take removes and returns the last n cards of *deck as a fresh slice.
 func take(deck *[]Card, n int) []Card {
 	d := *deck
-	out := append([]Card(nil), d[len(d)-n:]...)
+	out := slices.Clone(d[len(d)-n:])
 	*deck = d[:len(d)-n]
 	return out
 }
