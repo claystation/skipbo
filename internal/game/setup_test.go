@@ -2,6 +2,7 @@ package game
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -52,10 +53,15 @@ func TestSetup(t *testing.T) {
 }
 
 func TestSeedIsDeterministic(t *testing.T) {
-	a, _ := New(DefaultConfig(3), 42)
-	b, _ := New(DefaultConfig(3), 42)
-	c, _ := New(DefaultConfig(3), 43)
-	if !reflect.DeepEqual(a.Players, b.Players) || a.Current != b.Current {
+	deal := func(seed int64) *Game {
+		g, err := New(DefaultConfig(3), seed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return g
+	}
+	a, b, c := deal(42), deal(42), deal(43)
+	if !reflect.DeepEqual(a.Players, b.Players) || !slices.Equal(a.Draw, b.Draw) || a.Current != b.Current {
 		t.Error("same seed produced different games")
 	}
 	if reflect.DeepEqual(a.Players, c.Players) {
@@ -66,7 +72,10 @@ func TestSeedIsDeterministic(t *testing.T) {
 func TestConfigValidation(t *testing.T) {
 	noStock, hugeStock := DefaultConfig(2), DefaultConfig(4)
 	noStock.StockSize, hugeStock.StockSize = 0, 40
-	bad := []Config{DefaultConfig(1), DefaultConfig(5), noStock, hugeStock}
+	// 2 players x (76+5) == DeckSize leaves no draw pile at all.
+	exactDeck := DefaultConfig(2)
+	exactDeck.StockSize = 76
+	bad := []Config{DefaultConfig(1), DefaultConfig(5), noStock, hugeStock, exactDeck}
 	for _, cfg := range bad {
 		if _, err := New(cfg, 1); err == nil {
 			t.Errorf("New(%+v) succeeded, want error", cfg)

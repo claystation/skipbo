@@ -18,9 +18,10 @@ func (g *Game) allPiles() [][]Card {
 // exactly one full deck (none created, lost or duplicated).
 func (g *Game) Validate() error {
 	var want, got [MaxValue + 1]int
-	for _, c := range NewDeck() {
-		want[c]++
+	for v := range want {
+		want[v] = copiesPerNumber
 	}
+	want[Wild] = wildCount
 	total := 0
 	for _, pile := range g.allPiles() {
 		for _, c := range pile {

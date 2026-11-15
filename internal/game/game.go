@@ -34,8 +34,8 @@ func (c Config) Validate() error {
 		return fmt.Errorf("players must be %d-%d, got %d", MinPlayers, MaxPlayers, c.Players)
 	case c.StockSize < 1 || c.HandSize < 1 || c.BuildPiles < 1 || c.DiscardPiles < 1:
 		return errors.New("stock size, hand size and pile counts must be positive")
-	case c.Players*(c.StockSize+c.HandSize) >= DeckSize:
-		return errors.New("deck too small for this config")
+	case c.Players*(c.StockSize+c.HandSize) > DeckSize-c.HandSize:
+		return errors.New("deck too small: the draw pile must hold at least one hand")
 	}
 	return nil
 }
@@ -53,6 +53,8 @@ type Game struct {
 	Players []Player
 	// Build holds the cards of each build pile. A pile is always the sequence
 	// 1..len, so the next card it needs is len+1; a pile reaching MaxValue is cleared.
+	// A Wild is stored as Wild (0), not the number it stands for, so the
+	// card-conservation check in Validate still sees 18 wilds.
 	Build   [][]Card
 	Draw    []Card // top is the last element
 	Recycle []Card // completed build piles, reshuffled when Draw runs out
