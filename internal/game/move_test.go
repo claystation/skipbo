@@ -2,6 +2,7 @@ package game
 
 import (
 	"errors"
+	"slices"
 	"testing"
 )
 
@@ -52,8 +53,12 @@ func TestPlayBuild(t *testing.T) {
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("err = %v, want %v", err, tc.want)
 			}
-			if (err == nil) != (len(g.Build[0]) == len(tc.build)+1) {
-				t.Errorf("build pile len = %d after %v", len(g.Build[0]), err)
+			want := len(tc.build)
+			if tc.want == nil {
+				want++
+			}
+			if len(g.Build[0]) != want {
+				t.Errorf("build pile len = %d, want %d", len(g.Build[0]), want)
 			}
 		})
 	}
@@ -71,10 +76,10 @@ func TestPlayRemovesTheSourceCard(t *testing.T) {
 	if err := g.Play(0, Source{FromHand, 1}, 0); err != nil {
 		t.Fatal(err)
 	}
-	if len(p.Stock) != 1 || p.Stock[0] != 9 {
+	if !slices.Equal(p.Stock, []Card{9}) {
 		t.Errorf("stock = %v, want [9]", p.Stock)
 	}
-	if len(p.Hand) != 2 || p.Hand[0] != 5 || p.Hand[1] != 7 {
+	if !slices.Equal(p.Hand, []Card{5, 7}) {
 		t.Errorf("hand = %v, want [5 7]", p.Hand)
 	}
 }
@@ -101,15 +106,15 @@ func TestPlayTurnAndTargetErrors(t *testing.T) {
 
 func TestPileClearsAtTwelve(t *testing.T) {
 	g := fixture()
-	for v := Card(1); v <= 11; v++ {
+	for v := Card(1); v < MaxValue; v++ {
 		g.Build[2] = append(g.Build[2], v)
 	}
 	g.Players[0].Hand = []Card{Wild, 4}
 	if err := g.Play(0, Source{FromHand, 0}, 2); err != nil {
 		t.Fatal(err)
 	}
-	if len(g.Build[2]) != 0 || len(g.Recycle) != 12 {
-		t.Errorf("build=%d recycle=%d, want 0 and 12", len(g.Build[2]), len(g.Recycle))
+	if len(g.Build[2]) != 0 || len(g.Recycle) != MaxValue {
+		t.Errorf("build=%d recycle=%d, want 0 and MaxValue", len(g.Build[2]), len(g.Recycle))
 	}
 	// The cleared pile starts over at 1.
 	if err := g.Play(0, Source{FromHand, 0}, 2); !errors.Is(err, ErrIllegalPlay) {
@@ -140,10 +145,10 @@ func TestDiscardEndsTurnAndNextPlayerDraws(t *testing.T) {
 	if err := g.Discard(0, 1, 2); err != nil {
 		t.Fatal(err)
 	}
-	if got := g.Players[0].Discard[2]; len(got) != 1 || got[0] != 5 {
+	if got := g.Players[0].Discard[2]; !slices.Equal(got, []Card{5}) {
 		t.Errorf("discard pile = %v, want [5]", got)
 	}
-	if len(g.Players[0].Hand) != 1 || g.Players[0].Hand[0] != 4 {
+	if !slices.Equal(g.Players[0].Hand, []Card{4}) {
 		t.Errorf("hand = %v, want [4]", g.Players[0].Hand)
 	}
 	if g.Current != 1 || len(g.Players[1].Hand) != 5 {
@@ -188,6 +193,9 @@ func TestMovesConserveCards(t *testing.T) {
 					break
 				}
 			}
+		}
+		if len(g.Players[g.Current].Hand) == 0 {
+			t.Fatalf("turn %d: current player has an empty hand", i)
 		}
 		if err := g.Discard(g.Current, 0, i%4); err != nil {
 			t.Fatal(err)

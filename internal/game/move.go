@@ -1,6 +1,9 @@
 package game
 
-import "errors"
+import (
+	"errors"
+	"slices"
+)
 
 // Errors returned for illegal moves.
 var (
@@ -17,7 +20,7 @@ type SourceKind uint8
 
 const (
 	FromHand    SourceKind = iota // Index is the hand position
-	FromStock                     // top of the player's stock pile
+	FromStock                     // top of the player's stock pile; Index is ignored
 	FromDiscard                   // Index is the discard pile; top card
 )
 
@@ -27,14 +30,15 @@ type Source struct {
 	Index int
 }
 
-func (g *Game) checkTurn(player int) error {
+// current returns the player to move, or an error if player is not them.
+func (g *Game) current(player int) (*Player, error) {
 	switch {
 	case player < 0 || player >= len(g.Players):
-		return ErrBadPlayer
+		return nil, ErrBadPlayer
 	case player != g.Current:
-		return ErrNotYourTurn
+		return nil, ErrNotYourTurn
 	}
-	return nil
+	return &g.Players[player], nil
 }
 
 // source locates the pile holding the source card and the card's position in it.
@@ -61,9 +65,13 @@ func (p *Player) source(s Source) (pile *[]Card, pos int, err error) {
 	return pile, len(*pile) - 1, nil
 }
 
+// nextNeeded is the number a build pile requires next. Piles always hold
+// 1..len in order (wilds stand in for the number they replace), so length alone tells.
+func nextNeeded(pile []Card) Card { return Card(len(pile) + 1) }
+
 func removeAt(pile *[]Card, i int) Card {
 	c := (*pile)[i]
-	*pile = append((*pile)[:i], (*pile)[i+1:]...)
+	*pile = slices.Delete(*pile, i, i+1)
 	return c
 }
 
@@ -71,18 +79,18 @@ func removeAt(pile *[]Card, i int) Card {
 // build pile. A pile reaching MaxValue is cleared into the recycle pile, and
 // an emptied hand is refilled immediately.
 func (g *Game) Play(player int, from Source, build int) error {
-	if err := g.checkTurn(player); err != nil {
+	p, err := g.current(player)
+	if err != nil {
 		return err
 	}
 	if build < 0 || build >= len(g.Build) {
 		return ErrBadTarget
 	}
-	p := &g.Players[player]
 	pile, pos, err := p.source(from)
 	if err != nil {
 		return err
 	}
-	if c := (*pile)[pos]; c != Wild && int(c) != len(g.Build[build])+1 {
+	if c := (*pile)[pos]; c != Wild && c != nextNeeded(g.Build[build]) {
 		return ErrIllegalPlay
 	}
 	g.Build[build] = append(g.Build[build], removeAt(pile, pos))
@@ -99,17 +107,18 @@ func (g *Game) Play(player int, from Source, build int) error {
 // Discard puts a hand card on one of the player's discard piles, ending the
 // turn; the next player then draws back up to a full hand.
 func (g *Game) Discard(player, handIndex, pile int) error {
-	if err := g.checkTurn(player); err != nil {
+	p, err := g.current(player)
+	if err != nil {
 		return err
 	}
-	p := &g.Players[player]
-	if handIndex < 0 || handIndex >= len(p.Hand) {
-		return ErrBadSource
+	hand, pos, err := p.source(Source{FromHand, handIndex})
+	if err != nil {
+		return err
 	}
 	if pile < 0 || pile >= len(p.Discard) {
 		return ErrBadTarget
 	}
-	p.Discard[pile] = append(p.Discard[pile], removeAt(&p.Hand, handIndex))
+	p.Discard[pile] = append(p.Discard[pile], removeAt(hand, pos))
 	g.endTurn()
 	return nil
 }
