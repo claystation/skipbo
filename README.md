@@ -30,3 +30,7 @@ internal/server   HTTP / WebSocket
 web/              frontend (Vite + React + TS)
 docs/             plan and protocol
 ```
+
+## License
+
+[MIT](LICENSE)
