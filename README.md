@@ -20,6 +20,14 @@ make test    # go test -race ./...
 make lint    # go vet + golangci-lint
 ```
 
+Frontend (in `web/`, proxies `/ws` and `/healthz` to the Go server on `:8080`, override with `SKIPBO_BACKEND`):
+
+```bash
+cd web && npm ci
+npm run dev   # Vite dev server with HMR
+npm run lint && npm run typecheck && npm test && npm run build
+```
+
 ## Layout
 
 ```
