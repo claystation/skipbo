@@ -30,6 +30,8 @@ npm run lint && npm run typecheck && npm test && npm run build
 
 CI (`.github/workflows/ci.yml`) runs the Go checks, the frontend checks and a Docker build (no push) on every PR.
 
+Commit and PR-title conventions and the release process are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Layout
 
 ```
