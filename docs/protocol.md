@@ -16,12 +16,12 @@ One WebSocket per player at `/ws`. Every frame is a single JSON text message wit
 | `join_room`   | `name`, `code`                                        | Join a lobby by its 5-character code (case-insensitive). |
 | `rejoin`      | `code`, `token`                                       | Resume a seat after a refresh or dropped connection.     |
 | `start_game`  |                                                       | Host only: start with 2–4 players.                       |
-| `play`        | `from: {kind, index}`, `to`                           | Play a card onto build pile `to` (0–3).                  |
+| `play`        | `from: {kind, index?}`, `to`                         | Play a card onto build pile `to` (0–3).                  |
 | `discard`     | `handIndex`, `pile`                                   | Discard a hand card on own discard pile; ends the turn.  |
 | `pass`        |                                                       | End the turn with an empty hand (only possible when the draw pile is exhausted). |
 | `leave`       |                                                       | Leave the room. In a lobby the seat is freed; in a game the player forfeits the seat to the server (see `player_left`). |
 
-`from.kind` is `hand` (`index` = hand position), `stock` (top card; `index` ignored) or `discard` (`index` = discard pile, top card). Indexes are zero-based. Clients never send card values: the server looks the card up itself.
+`from.kind` is `hand` (`index` = hand position), `stock` (top card, no `index`) or `discard` (`index` = discard pile, top card). Indexes are zero-based. Clients never send card values: the server looks the card up itself.
 
 Messages are validated strictly: unknown fields, unknown types, missing fields and out-of-range indexes are rejected with `bad_request`.
 

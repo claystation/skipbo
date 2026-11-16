@@ -12,7 +12,7 @@ export type Card = number
 
 export type CardSource =
   | { kind: 'hand'; index: number }
-  | { kind: 'stock'; index?: number } // index is ignored
+  | { kind: 'stock' }
   | { kind: 'discard'; index: number }
 
 export type ClientMessage =

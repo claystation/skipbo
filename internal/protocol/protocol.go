@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strings"
 
 	"github.com/claystation/skipbo/internal/game"
 )
@@ -93,10 +92,11 @@ const (
 )
 
 // SourceRef names the card a play comes from. Kind is "hand", "stock" or
-// "discard"; Index is the hand position or discard pile (ignored for stock).
+// "discard"; Index is the hand position or discard pile. Clients omit it for
+// stock; the server tolerates and ignores it there.
 type SourceRef struct {
 	Kind  string `json:"kind"`
-	Index int    `json:"index"`
+	Index *int   `json:"index,omitempty"`
 }
 
 // ClientMessage is any client → server message. Which fields are set depends
@@ -150,8 +150,8 @@ func (m *ClientMessage) validate() error {
 		}
 		switch m.From.Kind {
 		case sourceHand, sourceDiscard:
-			if !inRange(m.From.Index) {
-				return errors.New("from.index out of range")
+			if m.From.Index == nil || !inRange(*m.From.Index) {
+				return errors.New("from.index required and in range")
 			}
 		case sourceStock:
 		default:
@@ -182,9 +182,9 @@ func (s SourceRef) GameSource() game.Source {
 	case sourceStock:
 		return game.Source{Kind: game.FromStock}
 	case sourceDiscard:
-		return game.Source{Kind: game.FromDiscard, Index: s.Index}
+		return game.Source{Kind: game.FromDiscard, Index: *s.Index}
 	default:
-		return game.Source{Kind: game.FromHand, Index: s.Index}
+		return game.Source{Kind: game.FromHand, Index: *s.Index}
 	}
 }
 
@@ -257,9 +257,3 @@ func NewHello() Hello { return Hello{Type: TypeHello, Version: Version} }
 
 // NewError returns an error message.
 func NewError(code, msg string) Error { return Error{Type: TypeError, Code: code, Msg: msg} }
-
-// NewEvent returns an event of the given kind with no payload.
-func NewEvent(kind string) Event { return Event{Type: TypeEvent, Kind: kind} }
-
-// NormalizeCode upper-cases and trims a user-typed room code.
-func NormalizeCode(s string) string { return strings.ToUpper(strings.TrimSpace(s)) }

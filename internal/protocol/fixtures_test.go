@@ -75,15 +75,14 @@ func twoPlayer(stock0 []game.Card, hand0 []game.Card, build0 []game.Card) *game.
 }
 
 func fixtures(t *testing.T) map[string]any {
-	roster := func(n int, connected func(i int) bool) []RoomPlayer {
+	roster := func(n int) []RoomPlayer {
 		names := []string{"Ada", "Bo", "Cy", "Di"}
 		ps := make([]RoomPlayer, n)
 		for i := range ps {
-			ps[i] = RoomPlayer{Seat: i, Name: names[i], Connected: connected(i)}
+			ps[i] = RoomPlayer{Seat: i, Name: names[i], Connected: true}
 		}
 		return ps
 	}
-	allUp := func(int) bool { return true }
 
 	ascending := make([]game.Card, 11)
 	for i := range ascending {
@@ -98,7 +97,7 @@ func fixtures(t *testing.T) map[string]any {
 		t.Fatal(err)
 	}
 
-	away := roster(3, allUp)
+	away := roster(3)
 	away[1].Connected = false
 	away[2].Connected, away[2].Away = false, true
 
@@ -108,7 +107,7 @@ func fixtures(t *testing.T) map[string]any {
 			Token: "c0ffee00c0ffee00c0ffee00c0ffee00"},
 		"lobby": RoomState{Type: TypeRoomState, Room: Room{
 			Code: "K7QWM", Phase: PhaseLobby, You: 1, Host: 0, MinPlayers: 2, MaxPlayers: 4,
-			Players: roster(3, allUp)}},
+			Players: roster(3)}},
 		"disconnected": RoomState{Type: TypeRoomState, Room: Room{
 			Code: "K7QWM", Phase: PhasePlaying, You: 0, Host: 0, MinPlayers: 2, MaxPlayers: 4,
 			Players: away}},
@@ -215,7 +214,7 @@ func TestParseClient(t *testing.T) {
 		`{"type":"rejoin","code":"K7QWM","token":"abc"}`,
 		`{"type":"start_game"}`,
 		`{"type":"play","from":{"kind":"hand","index":2},"to":1}`,
-		`{"type":"play","from":{"kind":"stock","index":0},"to":0}`,
+		`{"type":"play","from":{"kind":"stock"},"to":0}`,
 		`{"type":"play","from":{"kind":"discard","index":3},"to":3}`,
 		`{"type":"discard","handIndex":0,"pile":0}`,
 		`{"type":"pass"}`,
@@ -237,6 +236,8 @@ func TestParseClient(t *testing.T) {
 		`{"type":"play","from":{"kind":"hand","index":0}}`,
 		`{"type":"play","from":{"kind":"moon","index":0},"to":0}`,
 		`{"type":"play","from":{"kind":"hand","index":-1},"to":0}`,
+		`{"type":"play","from":{"kind":"hand"},"to":0}`,
+		`{"type":"play","from":{"kind":"discard"},"to":0}`,
 		`{"type":"play","from":{"kind":"hand","index":0},"to":-1}`,
 		`{"type":"play","from":{"kind":"hand","index":99999999999},"to":0}`,
 		`{"type":"play","from":{"kind":"hand","index":"0"},"to":0}`,
@@ -251,14 +252,18 @@ func TestParseClient(t *testing.T) {
 }
 
 func TestGameSource(t *testing.T) {
-	cases := map[SourceRef]game.Source{
-		{Kind: "hand", Index: 3}:    {Kind: game.FromHand, Index: 3},
-		{Kind: "stock", Index: 9}:   {Kind: game.FromStock},
-		{Kind: "discard", Index: 2}: {Kind: game.FromDiscard, Index: 2},
+	cases := []struct {
+		in   SourceRef
+		want game.Source
+	}{
+		{SourceRef{Kind: "hand", Index: intp(3)}, game.Source{Kind: game.FromHand, Index: 3}},
+		{SourceRef{Kind: "stock"}, game.Source{Kind: game.FromStock}},
+		{SourceRef{Kind: "stock", Index: intp(9)}, game.Source{Kind: game.FromStock}},
+		{SourceRef{Kind: "discard", Index: intp(2)}, game.Source{Kind: game.FromDiscard, Index: 2}},
 	}
-	for in, want := range cases {
-		if got := in.GameSource(); got != want {
-			t.Errorf("%v: got %v, want %v", in, got, want)
+	for _, c := range cases {
+		if got := c.in.GameSource(); got != c.want {
+			t.Errorf("%+v: got %v, want %v", c.in, got, c.want)
 		}
 	}
 }
