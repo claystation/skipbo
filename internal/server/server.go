@@ -45,6 +45,7 @@ type Server struct {
 // New returns a Server. static is the built frontend; if it has no index.html
 // a placeholder page is served instead.
 func New(cfg Config, hub Hub, static fs.FS, log *slog.Logger) *Server {
+	cfg = cfg.withDefaults()
 	s := &Server{cfg: cfg, hub: hub, log: log, mux: http.NewServeMux(), conn: map[*client]struct{}{}}
 	s.mux.HandleFunc("/ws", s.serveWS)
 	s.mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {

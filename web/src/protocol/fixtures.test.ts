@@ -1,5 +1,5 @@
 import { eventFixtures, fixtures } from './fixtures'
-import type { ServerMessage } from './types'
+import { PROTOCOL_VERSION, type ServerMessage } from './types'
 
 const types: ServerMessage['type'][] = [
   'hello',
@@ -15,6 +15,12 @@ describe('protocol fixtures', () => {
     for (const msg of [...Object.values(fixtures), ...eventFixtures]) {
       expect(types).toContain(msg.type)
     }
+  })
+
+  it('hello announces the current protocol version', () => {
+    const msg = fixtures.hello
+    if (msg.type !== 'hello') throw new Error('not hello')
+    expect(msg.version).toBe(PROTOCOL_VERSION)
   })
 
   it('game views are consistent', () => {

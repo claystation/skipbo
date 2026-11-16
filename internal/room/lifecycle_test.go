@@ -149,6 +149,31 @@ func TestAwayPlayersDoNotSpinTheGame(t *testing.T) {
 	})
 }
 
+func TestRejoinResumesAutoplayForAwaySeats(t *testing.T) {
+	rg := startRiggedWith(t, fastConfig(), riggedGame([]game.Card{5, 9, 4}, []game.Card{12, 2}, nil))
+	rg.ps[0].s.Close() // Ada, who is to move, and Bo both drop and go away
+	rg.ps[1].s.Close()
+	eventually(t, "both players away", func() bool {
+		r := rg.m.find(rg.code)
+		if r == nil {
+			return false
+		}
+		away := 0
+		r.exec(func() {
+			for _, m := range r.members {
+				if m.away {
+					away++
+				}
+			}
+		})
+		return away == 2
+	})
+	back := reconnect(t, rg.m, rg.code, rg.ps[1])
+	if v := view(t, back); v.Current != 1 {
+		t.Errorf("game stalled on Ada's away seat: current = %d", v.Current)
+	}
+}
+
 func TestRejoinInLobbyWithinGrace(t *testing.T) {
 	m := newManagerWith(t, Config{GraceTimeout: time.Minute, IdleTimeout: time.Minute})
 	code, ps := newLobby(t, m, "Ada", "Bo")

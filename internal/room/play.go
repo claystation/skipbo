@@ -62,11 +62,32 @@ func (r *Room) pass(m *member) *protocol.Error {
 	if err != nil {
 		return err
 	}
-	if e := g.Pass(seat); e != nil {
-		return moveError(e)
+	if err := r.passTurn(g, seat); err != nil {
+		return moveError(err)
 	}
-	r.publish([]protocol.Event{turnChanged(g.Current)})
 	r.autoplay()
+	return nil
+}
+
+// passTurn ends the turn of a player with an empty hand and publishes the
+// result, including any build piles that a stalemate break cleared.
+func (r *Room) passTurn(g *game.Game, seat int) error {
+	var wasBuilt []int // build piles that a stalemate break may clear
+	for i, pile := range g.Build {
+		if len(pile) > 0 {
+			wasBuilt = append(wasBuilt, i)
+		}
+	}
+	if err := g.Pass(seat); err != nil {
+		return err
+	}
+	var events []protocol.Event
+	for _, i := range wasBuilt {
+		if len(g.Build[i]) == 0 {
+			events = append(events, protocol.Event{Type: protocol.TypeEvent, Kind: protocol.EventPileCleared, Pile: &i})
+		}
+	}
+	r.publish(append(events, turnChanged(g.Current)))
 	return nil
 }
 
@@ -76,7 +97,11 @@ func (r *Room) running(m *member) (*game.Game, int, *protocol.Error) {
 	if r.phase != protocol.PhasePlaying {
 		return nil, 0, reject(protocol.ErrNotInGame, "no game is running")
 	}
-	return r.game, r.seatOf(m), nil
+	seat := r.seatOf(m)
+	if seat < 0 {
+		return nil, 0, reject(protocol.ErrNotInRoom, "not in this room")
+	}
+	return r.game, seat, nil
 }
 
 // publish sends events and then each player's view of the state they led to.

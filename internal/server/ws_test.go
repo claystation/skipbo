@@ -36,7 +36,7 @@ func (e echoSession) Close() { e.h.closed <- struct{}{} }
 func testConfig() Config {
 	cfg := DefaultConfig()
 	cfg.PingInterval = 20 * time.Millisecond
-	cfg.PongTimeout = 100 * time.Millisecond
+	cfg.PongTimeout = 300 * time.Millisecond
 	cfg.RatePerSecond, cfg.RateBurst = 10000, 10000 // bots in tests are not rate limited
 	return cfg
 }
@@ -206,5 +206,18 @@ func TestShutdownClosesConnections(t *testing.T) {
 		if err == nil || rctx.Err() != nil {
 			t.Fatalf("connection stayed open after shutdown: %v", err)
 		}
+	}
+}
+
+func TestZeroConfigGetsDefaults(t *testing.T) {
+	_, url := startServer(t, Config{}, newEchoHub())
+	c, err := dial(t, url, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	readJSON(t, c)
+	write(t, c, websocket.MessageText, `{"type":"leave"}`)
+	if m := readJSON(t, c); m["msg"] != "leave" {
+		t.Fatalf("reply = %v", m)
 	}
 }

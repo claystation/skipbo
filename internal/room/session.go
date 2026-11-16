@@ -102,7 +102,7 @@ func (s *Session) move(fn func(r *Room, m *member) *protocol.Error) {
 
 func (s *Session) leave() {
 	if r, m := s.detach(); r != nil {
-		r.exec(func() { r.leave(m) })
+		r.exec(func() { r.leave(m, s.out) })
 	}
 }
 

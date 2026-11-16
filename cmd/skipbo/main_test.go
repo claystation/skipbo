@@ -48,7 +48,9 @@ func TestParseSettings(t *testing.T) {
 			t.Errorf("%s: got %+v, %v; want %+v", tc.name, got, err, tc.want)
 		}
 	}
-	if _, err := parseSettings([]string{"extra"}, env(nil)); err == nil {
-		t.Error("positional argument: want error")
+	for _, args := range [][]string{{"extra"}, {"-grace", "0s"}, {"-idle", "-1m"}} {
+		if _, err := parseSettings(args, env(nil)); err == nil {
+			t.Errorf("%v: want error", args)
+		}
 	}
 }

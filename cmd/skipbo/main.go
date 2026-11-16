@@ -48,6 +48,9 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	if err := fs.Parse(args); err != nil {
 		return settings{}, err
 	}
+	if rooms.GraceTimeout <= 0 || rooms.IdleTimeout <= 0 {
+		return settings{}, errors.New("-grace and -idle must be positive")
+	}
 	if fs.NArg() > 0 {
 		return settings{}, fmt.Errorf("unexpected argument %q", fs.Arg(0))
 	}
@@ -61,6 +64,9 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 
 func main() {
 	set, err := parseSettings(os.Args[1:], os.Getenv)
+	if errors.Is(err, flag.ErrHelp) {
+		return // usage already printed
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)

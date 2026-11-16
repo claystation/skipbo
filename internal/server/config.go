@@ -35,3 +35,23 @@ func DefaultConfig() Config {
 		MaxConns:        2000,
 	}
 }
+
+// withDefaults replaces non-positive tunables with their defaults: a zero
+// PingInterval would panic the heartbeat ticker and a zero SendBuffer would
+// drop every connection on its first message.
+func (c Config) withDefaults() Config {
+	d := DefaultConfig()
+	if c.PingInterval <= 0 {
+		c.PingInterval = d.PingInterval
+	}
+	if c.PongTimeout <= 0 {
+		c.PongTimeout = d.PongTimeout
+	}
+	if c.WriteTimeout <= 0 {
+		c.WriteTimeout = d.WriteTimeout
+	}
+	if c.SendBuffer <= 0 {
+		c.SendBuffer = d.SendBuffer
+	}
+	return c
+}

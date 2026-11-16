@@ -162,7 +162,10 @@ func cleanName(s string) (string, bool) {
 	}, s)
 	s = strings.Join(strings.Fields(s), " ")
 	n := utf8.RuneCountInString(s)
-	return s, n > 0 && n <= MaxNameRunes
+	if n == 0 || n > MaxNameRunes || strings.ContainsFunc(s, unicode.IsControl) {
+		return s, false
+	}
+	return s, true
 }
 
 // member is one seat. out is nil while the player is disconnected.
