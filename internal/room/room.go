@@ -93,6 +93,10 @@ func (m *Manager) remove(r *Room) {
 	}
 }
 
+// newCode's byte%len(alphabet) mapping is only unbiased if the alphabet length
+// divides 256; this fails to compile (array length 0 vs. non-zero) otherwise.
+var _ [256 % len(codeAlphabet)]struct{} = [0]struct{}{}
+
 func newCode() string {
 	b := make([]byte, CodeLength)
 	if _, err := rand.Read(b); err != nil {
