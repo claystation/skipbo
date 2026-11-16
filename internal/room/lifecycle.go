@@ -61,7 +61,7 @@ func (r *Room) disconnect(m *member, out Sender) {
 		return
 	}
 	m.out = nil
-	m.gen++
+	m.stopGrace()
 	gen := m.gen
 	m.grace = time.AfterFunc(r.mgr.cfg.GraceTimeout, func() {
 		r.post(func() {
@@ -77,6 +77,7 @@ func (r *Room) disconnect(m *member, out Sender) {
 }
 
 func (r *Room) graceExpired(m *member) {
+	m.grace = nil
 	switch r.phase {
 	case protocol.PhaseLobby:
 		r.removeFromLobby(m)

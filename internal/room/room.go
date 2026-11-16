@@ -152,7 +152,7 @@ type member struct {
 	out   Sender
 	away  bool // gone for good or past the grace period: the server plays this seat's turns
 	left  bool // left the game on purpose: the token no longer works
-	gen   int  // bumped on every disconnect and reconnect, to ignore stale grace timers
+	gen   int  // bumped on every disconnect, reconnect and leave, to ignore stale grace timers
 	grace *time.Timer
 }
 
@@ -183,8 +183,18 @@ func (r *Room) run() {
 		case fn := <-r.cmds:
 			fn()
 		case <-r.quit:
+			r.releaseTimers()
 			return
 		}
+	}
+}
+
+// releaseTimers stops the idle and grace timers so a stopped room is not kept
+// alive by them. Runs on the room goroutine as it exits.
+func (r *Room) releaseTimers() {
+	r.cancelIdle()
+	for _, m := range r.members {
+		m.stopGrace()
 	}
 }
 
