@@ -52,6 +52,9 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 
 func main() {
 	set, err := parseSettings(os.Args[1:], os.Getenv)
+	if errors.Is(err, flag.ErrHelp) {
+		return // usage already printed
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
