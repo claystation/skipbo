@@ -7,8 +7,8 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"log/slog"
-	"math/big"
 	mrand "math/rand/v2"
+	"slices"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -95,13 +95,11 @@ func (m *Manager) remove(r *Room) {
 
 func newCode() string {
 	b := make([]byte, CodeLength)
-	n := big.NewInt(int64(len(codeAlphabet)))
+	if _, err := rand.Read(b); err != nil {
+		panic(err) // crypto/rand does not fail on supported platforms
+	}
 	for i := range b {
-		v, err := rand.Int(rand.Reader, n)
-		if err != nil {
-			panic(err) // crypto/rand does not fail on supported platforms
-		}
-		b[i] = codeAlphabet[v.Int64()]
+		b[i] = codeAlphabet[b[i]%byte(len(codeAlphabet))] // 32 symbols divide 256, so no modulo bias
 	}
 	return string(b)
 }
@@ -136,7 +134,7 @@ type Room struct {
 	quit chan struct{}
 	once sync.Once
 
-	members []*member // index is the seat; the host is always members[0]
+	members []*member // index is the seat; see hostSeat
 	phase   string
 	game    *game.Game
 }
@@ -183,14 +181,13 @@ func (r *Room) exec(fn func()) bool {
 
 // ---- everything below runs on the room goroutine ----
 
-func (r *Room) seatOf(m *member) int {
-	for i, x := range r.members {
-		if x == m {
-			return i
-		}
-	}
-	return -1
-}
+func (r *Room) seatOf(m *member) int { return slices.Index(r.members, m) }
+
+// hostSeat is the host's seat: whoever sits first (the creator, or the next
+// player when the host leaves the lobby).
+const hostSeat = 0
+
+func (r *Room) isHost(m *member) bool { return r.seatOf(m) == hostSeat }
 
 func (r *Room) join(name string, out Sender) (*member, string) {
 	switch {
@@ -210,7 +207,7 @@ func (r *Room) join(name string, out Sender) (*member, string) {
 func (r *Room) leave(m *member) {
 	if r.phase == protocol.PhaseLobby {
 		if i := r.seatOf(m); i >= 0 {
-			r.members = append(r.members[:i], r.members[i+1:]...)
+			r.members = slices.Delete(r.members, i, i+1)
 		}
 		if len(r.members) == 0 {
 			r.stop()
@@ -224,7 +221,7 @@ func (r *Room) leave(m *member) {
 
 func (r *Room) start(m *member) string {
 	switch {
-	case r.seatOf(m) != 0:
+	case !r.isHost(m):
 		return protocol.ErrNotHost
 	case r.phase != protocol.PhaseLobby:
 		return protocol.ErrGameStarted
@@ -250,7 +247,7 @@ func (r *Room) broadcastRoom() {
 	for i, m := range r.members {
 		if m.out != nil {
 			m.out.Send(protocol.RoomState{Type: protocol.TypeRoomState, Room: protocol.Room{
-				Code: r.code, Phase: r.phase, You: i, Host: 0,
+				Code: r.code, Phase: r.phase, You: i, Host: hostSeat,
 				MinPlayers: game.MinPlayers, MaxPlayers: game.MaxPlayers, Players: players,
 			}})
 		}

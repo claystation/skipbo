@@ -151,11 +151,11 @@ func TestStartGame(t *testing.T) {
 	m := newManager(t)
 	_, ps := newLobby(t, m, "Ada", "Bo", "Cy")
 
-	ps[1].s.Handle(protocol.ClientMessage{Type: protocol.StartGame})
+	ps[1].do(protocol.StartGame, "", "")
 	if got := lastError(ps[1].conn); got != protocol.ErrNotHost {
 		t.Errorf("non-host start: %q", got)
 	}
-	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.StartGame})
+	ps[0].do(protocol.StartGame, "", "")
 
 	for i, p := range ps {
 		if r := roomOf(t, p); r.Phase != protocol.PhasePlaying {
@@ -177,7 +177,7 @@ func TestStartGame(t *testing.T) {
 	if got := lastError(late.conn); got != protocol.ErrGameStarted {
 		t.Errorf("join after start: %q", got)
 	}
-	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.StartGame})
+	ps[0].do(protocol.StartGame, "", "")
 	if got := lastError(ps[0].conn); got != protocol.ErrGameStarted {
 		t.Errorf("second start: %q", got)
 	}
@@ -186,7 +186,7 @@ func TestStartGame(t *testing.T) {
 func TestStartNeedsTwoPlayers(t *testing.T) {
 	m := newManager(t)
 	_, ps := newLobby(t, m, "Ada")
-	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.StartGame})
+	ps[0].do(protocol.StartGame, "", "")
 	if got := lastError(ps[0].conn); got != protocol.ErrNotEnoughPlayers {
 		t.Errorf("got %q", got)
 	}
@@ -194,7 +194,7 @@ func TestStartNeedsTwoPlayers(t *testing.T) {
 
 func TestMessagesNeedARoom(t *testing.T) {
 	p := connect(newManager(t))
-	p.s.Handle(protocol.ClientMessage{Type: protocol.StartGame})
+	p.do(protocol.StartGame, "", "")
 	if got := lastError(p.conn); got != protocol.ErrNotInRoom {
 		t.Errorf("got %q", got)
 	}
@@ -203,7 +203,7 @@ func TestMessagesNeedARoom(t *testing.T) {
 func TestLeaveInLobbyPromotesNextHost(t *testing.T) {
 	m := newManager(t)
 	_, ps := newLobby(t, m, "Ada", "Bo", "Cy")
-	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.Leave})
+	ps[0].do(protocol.Leave, "", "")
 
 	r := roomOf(t, ps[1])
 	if len(r.Players) != 2 || r.Players[0].Name != "Bo" || r.You != 0 || r.Host != 0 {
@@ -213,7 +213,7 @@ func TestLeaveInLobbyPromotesNextHost(t *testing.T) {
 		t.Errorf("seat did not compact: %+v", r)
 	}
 	// The new host can start.
-	ps[1].s.Handle(protocol.ClientMessage{Type: protocol.StartGame})
+	ps[1].do(protocol.StartGame, "", "")
 	if r := roomOf(t, ps[2]); r.Phase != protocol.PhasePlaying {
 		t.Errorf("phase = %q", r.Phase)
 	}
@@ -237,7 +237,7 @@ func TestEmptyLobbyIsRemoved(t *testing.T) {
 func TestDisconnectInGameKeepsSeat(t *testing.T) {
 	m := newManager(t)
 	_, ps := newLobby(t, m, "Ada", "Bo")
-	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.StartGame})
+	ps[0].do(protocol.StartGame, "", "")
 	ps[1].s.Close()
 
 	r := roomOf(t, ps[0])

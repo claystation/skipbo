@@ -1,6 +1,7 @@
 package room
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/claystation/skipbo/internal/protocol"
@@ -44,13 +45,12 @@ func (s *Session) enter(msg protocol.ClientMessage) {
 	}
 	name, ok := cleanName(msg.Name)
 	if !ok {
-		s.fail(protocol.ErrInvalidName, "nickname must be 1-20 characters")
+		s.fail(protocol.ErrInvalidName, fmt.Sprintf("nickname must be 1-%d characters", MaxNameRunes))
 		return
 	}
 
 	var r *Room
 	if msg.Type == protocol.CreateRoom {
-		var ok bool
 		if r, ok = s.mgr.create(); !ok {
 			s.fail(protocol.ErrServerBusy, "server is shutting down")
 			return
@@ -61,15 +61,9 @@ func (s *Session) enter(msg protocol.ClientMessage) {
 	}
 
 	var m *member
-	var code string
-	if !r.exec(func() { m, code = r.join(name, s.out) }) {
-		code = protocol.ErrRoomNotFound
+	if s.run(r, protocol.ErrRoomNotFound, func() (code string) { m, code = r.join(name, s.out); return }) {
+		s.room, s.me = r, m
 	}
-	if code != "" {
-		s.fail(code, "cannot join this room")
-		return
-	}
-	s.room, s.me = r, m
 }
 
 func (s *Session) startGame() {
@@ -77,13 +71,18 @@ func (s *Session) startGame() {
 		s.fail(protocol.ErrNotInRoom, "not in a room")
 		return
 	}
-	var code string
-	if !s.room.exec(func() { code = s.room.start(s.me) }) {
-		code = protocol.ErrNotInRoom
+	s.run(s.room, protocol.ErrNotInRoom, func() string { return s.room.start(s.me) })
+}
+
+// run executes fn on r's goroutine. fn returns an error code, or "" on success;
+// stopped is the code used if the room has already shut down. It reports success.
+func (s *Session) run(r *Room, stopped string, fn func() string) bool {
+	code := stopped
+	if !r.exec(func() { code = fn() }) || code != "" {
+		s.fail(code, strings.ReplaceAll(code, "_", " "))
+		return false
 	}
-	if code != "" {
-		s.fail(code, "cannot start the game")
-	}
+	return true
 }
 
 func (s *Session) leave() {
