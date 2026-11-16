@@ -162,7 +162,7 @@ func cleanName(s string) (string, bool) {
 	}, s)
 	s = strings.Join(strings.Fields(s), " ")
 	n := utf8.RuneCountInString(s)
-	if n == 0 || n > MaxNameRunes || strings.ContainsFunc(s, unicode.IsControl) {
+	if n == 0 || n > MaxNameRunes {
 		return s, false
 	}
 	return s, true

@@ -38,7 +38,8 @@ func DefaultConfig() Config {
 
 // withDefaults replaces non-positive tunables with their defaults: a zero
 // PingInterval would panic the heartbeat ticker and a zero SendBuffer would
-// drop every connection on its first message.
+// drop every connection on its first message, and a rate limit with no burst
+// would refuse every message.
 func (c Config) withDefaults() Config {
 	d := DefaultConfig()
 	if c.PingInterval <= 0 {
@@ -52,6 +53,9 @@ func (c Config) withDefaults() Config {
 	}
 	if c.SendBuffer <= 0 {
 		c.SendBuffer = d.SendBuffer
+	}
+	if c.RatePerSecond > 0 && c.RateBurst < 1 {
+		c.RateBurst = d.RateBurst // a zero burst would refuse every message
 	}
 	return c
 }

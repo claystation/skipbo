@@ -89,7 +89,7 @@ Events describing a transition are sent immediately **before** the `game_state` 
 | `illegal_move`        | The engine rejected the move (`msg` says why).             |
 | `bad_token`           | `rejoin` with an unknown token, or the room is gone.       |
 | `too_many_rooms`      | The server is at its room limit.                           |
-| `server_busy`         | The server is at its connection limit or shutting down.    |
+| `server_busy`         | The server is shutting down or could not start the game.   |
 
 ## Lifecycle
 
