@@ -1,0 +1,45 @@
+{
+  "type": "game_state",
+  "view": {
+    "you": 0,
+    "players": [
+      {
+        "stockCount": 3,
+        "stockTop": 4,
+        "handCount": 1,
+        "hand": [
+          2
+        ],
+        "discard": [
+          [],
+          [
+            7
+          ],
+          [],
+          []
+        ]
+      },
+      {
+        "stockCount": 3,
+        "stockTop": 2,
+        "handCount": 5,
+        "hand": null,
+        "discard": [
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    ],
+    "build": [
+      0,
+      3,
+      0,
+      0
+    ],
+    "drawCount": 17,
+    "current": 0,
+    "winner": null
+  }
+}

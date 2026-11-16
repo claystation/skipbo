@@ -1,0 +1,118 @@
+// Wire types for the Skip-Bo WebSocket protocol, version 1.
+// Mirrors internal/protocol/protocol.go; docs/protocol.md is the spec.
+// Fixtures in ./fixtures are real server output and are checked against the
+// Go types by `go test ./internal/protocol`.
+
+export const PROTOCOL_VERSION = 1
+
+/** 1-12, or 0 for a Skip-Bo wild. */
+export type Card = number
+
+// ---- client → server ----
+
+export type CardSource =
+  | { kind: 'hand'; index: number }
+  | { kind: 'stock'; index?: number } // index is ignored
+  | { kind: 'discard'; index: number }
+
+export type ClientMessage =
+  | { type: 'create_room'; name: string }
+  | { type: 'join_room'; name: string; code: string }
+  | { type: 'rejoin'; code: string; token: string }
+  | { type: 'start_game' }
+  | { type: 'play'; from: CardSource; to: number }
+  | { type: 'discard'; handIndex: number; pile: number }
+  | { type: 'pass' }
+  | { type: 'leave' }
+
+// ---- server → client ----
+
+export type RoomPhase = 'lobby' | 'playing' | 'finished'
+
+export interface RoomPlayer {
+  seat: number
+  name: string
+  connected: boolean
+  /** Disconnected for longer than the grace period: the server plays this seat's turns. */
+  away: boolean
+}
+
+export interface Room {
+  code: string
+  phase: RoomPhase
+  /** The recipient's own seat. */
+  you: number
+  /** Seat of the host, the only player who can start the game. */
+  host: number
+  minPlayers: number
+  maxPlayers: number
+  players: RoomPlayer[]
+}
+
+export interface PlayerView {
+  stockCount: number
+  /** null when the stock pile is empty. */
+  stockTop: Card | null
+  handCount: number
+  /** The recipient's own hand; null for every other player. */
+  hand: Card[] | null
+  /** One array per discard pile, bottom to top. */
+  discard: Card[][]
+}
+
+export interface GameView {
+  /** The recipient's seat. */
+  you: number
+  players: PlayerView[]
+  /** Height of each build pile, which is also its top number (0 = empty). */
+  build: number[]
+  drawCount: number
+  /** Seat whose turn it is. */
+  current: number
+  /** Winning seat, or null while the game is running. */
+  winner: number | null
+}
+
+export type EventKind =
+  | 'card_played'
+  | 'card_discarded'
+  | 'pile_cleared'
+  | 'turn_changed'
+  | 'game_over'
+  | 'player_disconnected'
+  | 'player_reconnected'
+  | 'player_away'
+  | 'player_left'
+
+export type ErrorCode =
+  | 'bad_request'
+  | 'rate_limited'
+  | 'invalid_name'
+  | 'room_not_found'
+  | 'room_full'
+  | 'game_started'
+  | 'not_in_room'
+  | 'already_in_room'
+  | 'not_host'
+  | 'not_enough_players'
+  | 'not_in_game'
+  | 'not_your_turn'
+  | 'illegal_move'
+  | 'bad_token'
+  | 'too_many_rooms'
+  | 'server_busy'
+
+export type ServerMessage =
+  | { type: 'hello'; version: number }
+  | { type: 'joined'; code: string; token: string; seat: number }
+  | { type: 'room_state'; room: Room }
+  | { type: 'game_state'; view: GameView }
+  | {
+      type: 'event'
+      kind: EventKind
+      seat?: number
+      /** Build pile for card_played/pile_cleared, discard pile for card_discarded. */
+      pile?: number
+      card?: Card
+    }
+  | { type: 'error'; code: ErrorCode; msg: string }

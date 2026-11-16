@@ -1,0 +1,51 @@
+[
+  {
+    "type": "event",
+    "kind": "card_played",
+    "seat": 0,
+    "pile": 0,
+    "card": 12
+  },
+  {
+    "type": "event",
+    "kind": "pile_cleared",
+    "pile": 0
+  },
+  {
+    "type": "event",
+    "kind": "card_discarded",
+    "seat": 0,
+    "pile": 2,
+    "card": 4
+  },
+  {
+    "type": "event",
+    "kind": "turn_changed",
+    "seat": 1
+  },
+  {
+    "type": "event",
+    "kind": "game_over",
+    "seat": 0
+  },
+  {
+    "type": "event",
+    "kind": "player_disconnected",
+    "seat": 2
+  },
+  {
+    "type": "event",
+    "kind": "player_reconnected",
+    "seat": 2
+  },
+  {
+    "type": "event",
+    "kind": "player_away",
+    "seat": 2
+  },
+  {
+    "type": "event",
+    "kind": "player_left",
+    "seat": 2
+  }
+]
