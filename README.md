@@ -14,13 +14,13 @@ A browser-based multiplayer Skip-Bo for 2–4 players with live updates. Go serv
 Requires Go 1.24+ and (once the frontend lands) Node 22+.
 
 ```bash
-make run     # start the server on :8080 (override with PORT or -addr)
+make run     # start the server on :8080 (override with PORT)
 make build   # build bin/skipbo
 make test    # go test -race on our packages
 make lint    # go vet + golangci-lint
 ```
 
-Configuration: `PORT` / `-addr` set the listen address; `SKIPBO_ALLOWED_ORIGINS` / `-origins` is a comma-separated list of extra origin hosts (e.g. `play.example.com,*.example.org`) allowed to open WebSockets. The page's own origin is always allowed. The wire format is in [`docs/protocol.md`](docs/protocol.md).
+Configuration: `PORT` / `-addr` (`bin/skipbo -addr :9000`) set the listen address; `SKIPBO_ALLOWED_ORIGINS` / `-origins` is a comma-separated list of extra origin hosts (e.g. `play.example.com,*.example.org`) allowed to open WebSockets. The page's own origin is always allowed. The wire format is in [`docs/protocol.md`](docs/protocol.md).
 
 Frontend (in `web/`, proxies `/ws` and `/healthz` to the Go server on `:8080`, override with `SKIPBO_BACKEND`):
 
