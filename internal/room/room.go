@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/claystation/skipbo/internal/game"
@@ -116,11 +117,15 @@ func newToken() string {
 	return hex.EncodeToString(b)
 }
 
-// cleanName trims a nickname and reports whether it is acceptable.
+// cleanName trims a nickname and reports whether it is acceptable: 1 to
+// MaxNameRunes characters, none of them control characters.
 func cleanName(s string) (string, bool) {
 	s = strings.TrimSpace(s)
 	n := utf8.RuneCountInString(s)
-	return s, n > 0 && n <= MaxNameRunes
+	if n == 0 || n > MaxNameRunes || strings.ContainsFunc(s, unicode.IsControl) {
+		return s, false
+	}
+	return s, true
 }
 
 // member is one seat. out is nil while the player is disconnected.
