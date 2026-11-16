@@ -4,10 +4,13 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -15,15 +18,52 @@ import (
 	"github.com/claystation/skipbo/web"
 )
 
-func main() {
-	addr := ":8080"
-	if p := os.Getenv("PORT"); p != "" {
-		addr = ":" + p
-	}
+// settings are the command-line options; each defaults from an environment variable.
+type settings struct {
+	addr    string
+	origins []string
+}
 
+// parseSettings reads flags, falling back to PORT and SKIPBO_ALLOWED_ORIGINS
+// (comma-separated origin host patterns) from the environment.
+func parseSettings(args []string, getenv func(string) string) (settings, error) {
+	defAddr := ":8080"
+	if p := getenv("PORT"); p != "" {
+		defAddr = ":" + p
+	}
+	fs := flag.NewFlagSet("skipbo", flag.ContinueOnError)
+	addr := fs.String("addr", defAddr, "listen address (default from PORT)")
+	origins := fs.String("origins", getenv("SKIPBO_ALLOWED_ORIGINS"),
+		"comma-separated extra origin hosts allowed to open WebSockets, e.g. play.example.com,*.example.org")
+	if err := fs.Parse(args); err != nil {
+		return settings{}, err
+	}
+	if fs.NArg() > 0 {
+		return settings{}, fmt.Errorf("unexpected argument %q", fs.Arg(0))
+	}
+	s := settings{addr: *addr}
+	for o := range strings.SplitSeq(*origins, ",") {
+		if o = strings.TrimSpace(o); o != "" {
+			s.origins = append(s.origins, o)
+		}
+	}
+	return s, nil
+}
+
+func main() {
+	set, err := parseSettings(os.Args[1:], os.Getenv)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	log := slog.Default()
+
+	cfg := server.DefaultConfig()
+	cfg.AllowedOrigins = set.origins
+	app := server.New(cfg, server.NoRooms(), web.Dist(), log)
 	srv := &http.Server{
-		Addr:              addr,
-		Handler:           server.Handler(web.Dist()),
+		Addr:              set.addr,
+		Handler:           app,
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
@@ -38,13 +78,17 @@ func main() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := srv.Shutdown(shutdownCtx); err != nil {
-			slog.Error("shutdown failed", "err", err)
+			log.Error("shutdown failed", "err", err)
+		}
+		// Shutdown does not track upgraded connections; close those ourselves.
+		if err := app.Shutdown(shutdownCtx); err != nil {
+			log.Error("closing websockets failed", "err", err)
 		}
 	}()
 
-	slog.Info("listening", "addr", addr)
+	log.Info("listening", "addr", set.addr)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		slog.Error("server failed", "err", err)
+		log.Error("server failed", "err", err)
 		os.Exit(1)
 	}
 	// ListenAndServe returns as soon as Shutdown starts; wait for it to drain.

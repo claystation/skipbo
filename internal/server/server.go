@@ -2,51 +2,97 @@
 package server
 
 import (
-	"embed"
+	"context"
 	"io/fs"
+	"log/slog"
 	"net/http"
-	"path"
-	"strings"
+	"sync"
+
+	"github.com/claystation/skipbo/internal/protocol"
 )
 
-//go:embed placeholder
-var placeholderFS embed.FS
-
-// Handler returns the root HTTP handler. static is the built frontend; if it
-// has no index.html (frontend not built) a placeholder page is served instead.
-func Handler(static fs.FS) http.Handler {
-	if _, err := fs.Stat(static, "index.html"); err != nil {
-		static, _ = fs.Sub(placeholderFS, "placeholder")
-	}
-	mux := http.NewServeMux()
-	mux.Handle("/", spa(static))
-	return mux
+// Sender delivers server messages to one connection. Send never blocks.
+type Sender interface {
+	Send(msg any)
 }
 
-// spa serves files from fsys, falling back to index.html for extensionless
-// paths so client-side routes survive a refresh. Missing assets still 404.
-func spa(fsys fs.FS) http.Handler {
-	files := http.FileServerFS(fsys)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			w.Header().Set("Allow", "GET, HEAD")
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-		if name == "" {
-			name = "."
-		}
-		if info, err := fs.Stat(fsys, name); err == nil && (!info.IsDir() || name == ".") {
-			files.ServeHTTP(w, r)
-			return
-		}
-		if path.Ext(name) != "" {
-			http.NotFound(w, r)
-			return
-		}
-		r2 := r.Clone(r.Context())
-		r2.URL.Path = "/"
-		files.ServeHTTP(w, r2)
+// Session handles one connection's decoded messages. Handle is called from the
+// connection's read loop, one message at a time; Close is called once when the
+// connection ends.
+type Session interface {
+	Handle(msg protocol.ClientMessage)
+	Close()
+}
+
+// Hub creates a Session for each new connection.
+type Hub interface {
+	Connect(Sender) Session
+}
+
+// Server serves the WebSocket endpoint, /healthz and the embedded frontend.
+type Server struct {
+	cfg  Config
+	hub  Hub
+	log  *slog.Logger
+	mux  *http.ServeMux
+	wg   sync.WaitGroup // running connection handlers
+	mu   sync.Mutex
+	conn map[*client]struct{}
+	shut bool
+}
+
+// New returns a Server. static is the built frontend; if it has no index.html
+// a placeholder page is served instead.
+func New(cfg Config, hub Hub, static fs.FS, log *slog.Logger) *Server {
+	s := &Server{cfg: cfg, hub: hub, log: log, mux: http.NewServeMux(), conn: map[*client]struct{}{}}
+	s.mux.HandleFunc("/ws", s.serveWS)
+	s.mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
+	s.mux.Handle("/", spa(staticOrPlaceholder(static)))
+	return s
+}
+
+// ServeHTTP implements http.Handler.
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.mux.ServeHTTP(w, r) }
+
+// Shutdown refuses new WebSockets, closes the open ones with "going away" and
+// waits for their handlers to finish or ctx to expire. Call it after
+// http.Server.Shutdown, which does not track upgraded connections.
+func (s *Server) Shutdown(ctx context.Context) error {
+	s.mu.Lock()
+	s.shut = true
+	for c := range s.conn {
+		c.closeWith(statusGoingAway, "server shutting down")
+	}
+	s.mu.Unlock()
+
+	done := make(chan struct{})
+	go func() { s.wg.Wait(); close(done) }()
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// track registers a connection, or reports false if the server is shutting down.
+func (s *Server) track(c *client) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.shut {
+		return false
+	}
+	s.conn[c] = struct{}{}
+	s.wg.Add(1)
+	return true
+}
+
+func (s *Server) untrack(c *client) {
+	s.mu.Lock()
+	delete(s.conn, c)
+	s.mu.Unlock()
+	s.wg.Done()
 }

@@ -1,12 +1,18 @@
 package server
 
 import (
+	"io/fs"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"testing/fstest"
 )
+
+func newStatic(static fs.FS) http.Handler {
+	return New(DefaultConfig(), NoRooms(), static, slog.New(slog.DiscardHandler))
+}
 
 func get(t *testing.T, h http.Handler, target string) *httptest.ResponseRecorder {
 	t.Helper()
@@ -16,7 +22,7 @@ func get(t *testing.T, h http.Handler, target string) *httptest.ResponseRecorder
 }
 
 func TestServesBuiltFrontend(t *testing.T) {
-	h := Handler(fstest.MapFS{
+	h := newStatic(fstest.MapFS{
 		"index.html":    {Data: []byte("<title>app</title>")},
 		"assets/app.js": {Data: []byte("console.log(1)")},
 	})
@@ -41,17 +47,24 @@ func TestServesBuiltFrontend(t *testing.T) {
 }
 
 func TestPlaceholderWhenFrontendNotBuilt(t *testing.T) {
-	rec := get(t, Handler(fstest.MapFS{".gitkeep": {}}), "/")
+	rec := get(t, newStatic(fstest.MapFS{".gitkeep": {}}), "/")
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Skip-Bo") {
 		t.Fatalf("got %d %q, want placeholder page", rec.Code, rec.Body.String())
 	}
 }
 
 func TestRejectsNonGet(t *testing.T) {
-	h := Handler(fstest.MapFS{"index.html": {Data: []byte("x")}})
+	h := newStatic(fstest.MapFS{"index.html": {Data: []byte("x")}})
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/", nil))
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("POST / = %d, want 405", rec.Code)
+	}
+}
+
+func TestHealthz(t *testing.T) {
+	rec := get(t, newStatic(fstest.MapFS{}), "/healthz")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"ok"`) {
+		t.Fatalf("got %d %q", rec.Code, rec.Body.String())
 	}
 }
