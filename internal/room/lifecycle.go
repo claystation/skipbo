@@ -37,10 +37,10 @@ func seatEvent(kind string, seat int) protocol.Event {
 
 // leave handles an explicit leave. In a lobby the seat is freed; in a game the
 // player forfeits it: the server plays their turns and the token stops working.
-func (r *Room) leave(m *member) {
+func (r *Room) leave(m *member, out Sender) {
 	i := r.seatOf(m)
-	if i < 0 || m.left {
-		return
+	if i < 0 || m.left || m.out != out {
+		return // already gone, or a connection that a rejoin has replaced
 	}
 	m.stopGrace()
 	m.out = nil
@@ -160,6 +160,9 @@ func (r *Room) rejoin(token string, out Sender) (*member, *protocol.Error) {
 	if r.game != nil {
 		out.Send(protocol.GameState{Type: protocol.TypeGameState, View: r.game.ViewFor(seat)})
 	}
+	// Seats that went away while nobody was present could not be played for;
+	// now that someone is back, catch the game up.
+	r.autoplay()
 	return m, nil
 }
 
@@ -175,8 +178,8 @@ func (r *Room) autoplay() {
 		var err error
 		if len(g.Players[seat].Hand) > 0 {
 			err = r.discardCard(g, seat, 0, 0)
-		} else if err = g.Pass(seat); err == nil {
-			r.publish([]protocol.Event{turnChanged(g.Current)})
+		} else {
+			err = r.passTurn(g, seat)
 		}
 		if err != nil {
 			r.mgr.log.Error("autoplay", "seat", seat, "err", err)

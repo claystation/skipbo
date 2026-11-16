@@ -62,14 +62,24 @@ func (r *Room) pass(m *member) *protocol.Error {
 	if err != nil {
 		return err
 	}
+	if err := r.passTurn(g, seat); err != nil {
+		return moveError(err)
+	}
+	r.autoplay()
+	return nil
+}
+
+// passTurn ends the turn of a player with an empty hand and publishes the
+// result, including any build piles that a stalemate break cleared.
+func (r *Room) passTurn(g *game.Game, seat int) error {
 	var wasBuilt []int // build piles that a stalemate break may clear
 	for i, pile := range g.Build {
 		if len(pile) > 0 {
 			wasBuilt = append(wasBuilt, i)
 		}
 	}
-	if e := g.Pass(seat); e != nil {
-		return moveError(e)
+	if err := g.Pass(seat); err != nil {
+		return err
 	}
 	var events []protocol.Event
 	for _, i := range wasBuilt {
@@ -78,7 +88,6 @@ func (r *Room) pass(m *member) *protocol.Error {
 		}
 	}
 	r.publish(append(events, turnChanged(g.Current)))
-	r.autoplay()
 	return nil
 }
 
