@@ -27,11 +27,17 @@ func (s *Session) Handle(msg protocol.ClientMessage) {
 	case protocol.CreateRoom, protocol.JoinRoom:
 		s.enter(msg)
 	case protocol.StartGame:
-		s.startGame()
+		s.move((*Room).start)
+	case protocol.Play:
+		s.move(func(r *Room, m *member) *protocol.Error { return r.play(m, *msg.From, *msg.To) })
+	case protocol.Discard:
+		s.move(func(r *Room, m *member) *protocol.Error { return r.discard(m, *msg.HandIndex, *msg.Pile) })
+	case protocol.Pass:
+		s.move((*Room).pass)
 	case protocol.Leave:
 		s.leave()
 	default:
-		s.fail(protocol.ErrBadRequest, "not supported yet: "+msg.Type)
+		s.fail(protocol.ErrBadRequest, "unexpected message: "+msg.Type)
 	}
 }
 
@@ -61,28 +67,30 @@ func (s *Session) enter(msg protocol.ClientMessage) {
 	}
 
 	var m *member
-	if s.run(r, protocol.ErrRoomNotFound, func() (code string) { m, code = r.join(name, s.out); return }) {
+	if s.run(r, protocol.ErrRoomNotFound, func() (err *protocol.Error) { m, err = r.join(name, s.out); return }) {
 		s.room, s.me = r, m
 	}
 }
 
-func (s *Session) startGame() {
+// run executes fn on r's goroutine. fn returns the error to send, or nil on
+// success; stopped is the code used if the room has already shut down. It
+// reports success.
+func (s *Session) run(r *Room, stopped string, fn func() *protocol.Error) bool {
+	err := reject(stopped, "the room no longer exists")
+	if !r.exec(func() { err = fn() }) || err != nil {
+		s.out.Send(*err)
+		return false
+	}
+	return true
+}
+
+// move runs a gameplay intent on the room goroutine.
+func (s *Session) move(fn func(r *Room, m *member) *protocol.Error) {
 	if s.room == nil {
 		s.fail(protocol.ErrNotInRoom, "not in a room")
 		return
 	}
-	s.run(s.room, protocol.ErrNotInRoom, func() string { return s.room.start(s.me) })
-}
-
-// run executes fn on r's goroutine. fn returns an error code, or "" on success;
-// stopped is the code used if the room has already shut down. It reports success.
-func (s *Session) run(r *Room, stopped string, fn func() string) bool {
-	code := stopped
-	if !r.exec(func() { code = fn() }) || code != "" {
-		s.fail(code, strings.ReplaceAll(code, "_", " "))
-		return false
-	}
-	return true
+	s.run(s.room, protocol.ErrNotInRoom, func() *protocol.Error { return fn(s.room, s.me) })
 }
 
 func (s *Session) leave() {
