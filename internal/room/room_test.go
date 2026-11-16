@@ -285,12 +285,12 @@ func TestCleanName(t *testing.T) {
 	}{
 		{"Ada", "Ada", true},
 		{"  Ada   Lovelace\t", "Ada Lovelace", true},
-		{"A​d‮a", "Ada", true}, // zero-width and bidi override dropped
+		{"A\u200bd\u202ea", "Ada", true}, // zero-width and bidi override dropped
 		{"A\x00d\x07a", "Ada", true},
 		{"Zoë 🎲", "Zoë 🎲", true},
 		{"", "", false},
 		{" \t\n", "", false},
-		{"​​", "", false},
+		{"\u200b\u200b", "", false},
 		{"\xff\xfe", "", false},
 		{strings.Repeat("é", MaxNameRunes), strings.Repeat("é", MaxNameRunes), true},
 		{strings.Repeat("é", MaxNameRunes+1), "", false},
