@@ -104,12 +104,10 @@ func (s *Server) register(c *client) bool {
 	return true
 }
 
-// release frees the slot of a connection that has ended (or was never registered).
-func (s *Server) release(c *client, registered bool) {
+// release frees the slot of a connection that has ended or was never registered.
+func (s *Server) release(c *client) {
 	s.mu.Lock()
-	if registered {
-		delete(s.conn, c)
-	}
+	delete(s.conn, c) // no-op if c was never registered
 	s.mu.Unlock()
 	s.wg.Done()
 }

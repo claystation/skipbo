@@ -21,10 +21,9 @@ import (
 
 // settings are the command-line options; each defaults from an environment variable.
 type settings struct {
-	addr    string
-	origins []string
-	rooms   room.Config
-	conns   int // maximum open WebSockets
+	addr   string
+	rooms  room.Config
+	server server.Config // includes the allowed origins
 }
 
 // parseSettings reads flags, falling back to PORT and SKIPBO_ALLOWED_ORIGINS
@@ -39,9 +38,9 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	origins := fs.String("origins", getenv("SKIPBO_ALLOWED_ORIGINS"),
 		"comma-separated extra origin hosts allowed to open WebSockets, e.g. play.example.com,*.example.org")
 	rooms := room.DefaultConfig()
-	conns := server.DefaultConfig().MaxConns
+	srv := server.DefaultConfig()
 	fs.IntVar(&rooms.MaxRooms, "max-rooms", rooms.MaxRooms, "maximum number of open rooms")
-	fs.IntVar(&conns, "max-conns", conns, "maximum number of open WebSocket connections")
+	fs.IntVar(&srv.MaxConns, "max-conns", srv.MaxConns, "maximum number of open WebSocket connections")
 	fs.DurationVar(&rooms.GraceTimeout, "grace", rooms.GraceTimeout,
 		"how long a disconnected player keeps their seat before the server plays for them")
 	fs.DurationVar(&rooms.IdleTimeout, "idle", rooms.IdleTimeout,
@@ -52,13 +51,12 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	if fs.NArg() > 0 {
 		return settings{}, fmt.Errorf("unexpected argument %q", fs.Arg(0))
 	}
-	s := settings{addr: *addr, rooms: rooms, conns: conns}
 	for o := range strings.SplitSeq(*origins, ",") {
 		if o = strings.TrimSpace(o); o != "" {
-			s.origins = append(s.origins, o)
+			srv.AllowedOrigins = append(srv.AllowedOrigins, o)
 		}
 	}
-	return s, nil
+	return settings{addr: *addr, rooms: rooms, server: srv}, nil
 }
 
 func main() {
@@ -69,12 +67,9 @@ func main() {
 	}
 	log := slog.Default()
 
-	cfg := server.DefaultConfig()
-	cfg.AllowedOrigins = set.origins
-	cfg.MaxConns = set.conns
 	rooms := room.NewManager(log, set.rooms)
 	defer rooms.Close()
-	app := server.New(cfg, server.RoomHub(rooms), web.Dist(), log)
+	app := server.New(set.server, server.RoomHub(rooms), web.Dist(), log)
 	srv := &http.Server{
 		Addr:              set.addr,
 		Handler:           app,

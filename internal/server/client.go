@@ -31,20 +31,22 @@ func (s *Server) serveWS(w http.ResponseWriter, r *http.Request) {
 	}
 	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: s.cfg.AllowedOrigins})
 	if err != nil {
-		s.release(nil, false)
+		s.release(nil)
 		return // Accept has already written the HTTP error
 	}
-	ws.SetReadLimit(int64(s.cfg.MaxMessageBytes))
+	if s.cfg.MaxMessageBytes > 0 {
+		ws.SetReadLimit(int64(s.cfg.MaxMessageBytes))
+	}
 	ctx, cancel := context.WithCancel(r.Context())
 	c := &client{srv: s, ws: ws, send: make(chan []byte, s.cfg.SendBuffer), ctx: ctx, cancel: cancel,
 		closed: make(chan struct{})}
 	if !s.register(c) {
 		cancel()
 		_ = ws.Close(websocket.StatusTryAgainLater, "server shutting down")
-		s.release(c, false)
+		s.release(c)
 		return
 	}
-	defer s.release(c, true)
+	defer s.release(c)
 	defer cancel()
 
 	var loops sync.WaitGroup

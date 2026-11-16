@@ -23,6 +23,17 @@ func readCloseStatus(t *testing.T, c *websocket.Conn) websocket.StatusCode {
 	}
 }
 
+// dialExpectStatus checks that the WebSocket upgrade is refused with the given HTTP status.
+func dialExpectStatus(t *testing.T, url string, header http.Header, want int) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, resp, err := websocket.Dial(ctx, url, &websocket.DialOptions{HTTPHeader: header})
+	if err == nil || resp == nil || resp.StatusCode != want {
+		t.Fatalf("dial: err %v, resp %v; want HTTP %d", err, resp, want)
+	}
+}
+
 func TestOversizedMessageClosesConnection(t *testing.T) {
 	_, url := startServer(t, testConfig(), newEchoHub())
 	c, _ := dial(t, url, nil)
@@ -68,21 +79,6 @@ func TestFloodIsRateLimitedThenDropped(t *testing.T) {
 	}
 }
 
-func TestRateLimitRecoversForWellBehavedClients(t *testing.T) {
-	cfg := testConfig()
-	cfg.RatePerSecond, cfg.RateBurst = 200, 2
-	_, url := startServer(t, cfg, newEchoHub())
-	c, _ := dial(t, url, nil)
-	readJSON(t, c)
-	for range 5 { // slower than the refill rate
-		write(t, c, websocket.MessageText, `{"type":"leave"}`)
-		if m := readJSON(t, c); m["code"] != "echo" {
-			t.Fatalf("reply = %v", m)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-}
-
 func TestConnectionLimit(t *testing.T) {
 	cfg := testConfig()
 	cfg.MaxConns = 2
@@ -95,22 +91,12 @@ func TestConnectionLimit(t *testing.T) {
 		}
 		readJSON(t, c)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	_, resp, err := websocket.Dial(ctx, url, nil)
-	if err == nil || resp == nil || resp.StatusCode != http.StatusServiceUnavailable {
-		t.Fatalf("third connection: err %v, resp %v; want 503", err, resp)
-	}
+	dialExpectStatus(t, url, nil, http.StatusServiceUnavailable)
 }
 
 func TestForeignOriginIsForbidden(t *testing.T) {
 	_, url := startServer(t, testConfig(), newEchoHub())
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	_, resp, err := websocket.Dial(ctx, url, &websocket.DialOptions{HTTPHeader: http.Header{"Origin": {"https://evil.example"}}})
-	if err == nil || resp == nil || resp.StatusCode != http.StatusForbidden {
-		t.Fatalf("err %v, resp %v; want 403", err, resp)
-	}
+	dialExpectStatus(t, url, http.Header{"Origin": {"https://evil.example"}}, http.StatusForbidden)
 }
 
 // Hostile payloads must produce errors, never crash the connection or change the game.

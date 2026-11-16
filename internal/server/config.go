@@ -15,8 +15,8 @@ type Config struct {
 	WriteTimeout time.Duration // per-message write deadline
 	SendBuffer   int           // outgoing messages queued per connection before it is dropped as too slow
 
-	MaxMessageBytes int     // largest accepted client message; bigger ones close the connection
-	RatePerSecond   float64 // sustained client messages per second, per connection
+	MaxMessageBytes int     // largest accepted client message (0 = library default); bigger ones close the connection
+	RatePerSecond   float64 // sustained client messages per second, per connection (0 = unlimited)
 	RateBurst       int     // client messages a connection may send at once
 	MaxConns        int     // open WebSockets (0 = unlimited); further upgrades get 503
 }
