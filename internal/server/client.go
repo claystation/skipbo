@@ -154,3 +154,8 @@ func (c *client) finish() {
 
 // shutdown closes the connection because the server is stopping.
 func (c *client) shutdown() { c.closeWith(websocket.StatusGoingAway, "server shutting down") }
+
+// Close ends the connection, e.g. because a newer one took over its seat.
+func (c *client) Close() {
+	c.closeWith(websocket.StatusNormalClosure, "replaced by a newer connection")
+}

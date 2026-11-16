@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -24,7 +25,7 @@ type testClient struct {
 
 func startRoomServer(t *testing.T) string {
 	t.Helper()
-	mgr := room.NewManager(slog.New(slog.DiscardHandler))
+	mgr := room.NewManager(slog.New(slog.DiscardHandler), room.DefaultConfig())
 	t.Cleanup(mgr.Close)
 	app := New(testConfig(), RoomHub(mgr), fstest.MapFS{}, slog.New(slog.DiscardHandler))
 	ts := httptest.NewServer(app)
@@ -126,5 +127,44 @@ func TestFourPlayersJoinAndHostStarts(t *testing.T) {
 				t.Errorf("player %d sees hand of seat %d: %v", i, seat, hand)
 			}
 		}
+	}
+}
+
+// A browser refresh mid-game: the socket drops, a new one rejoins with the
+// stored code and token and gets the same seat and hand back.
+func TestRefreshOverWebSocketRestoresSeat(t *testing.T) {
+	url := startRoomServer(t)
+	a, b := newClient(t, url), newClient(t, url)
+	a.send(map[string]any{"type": "create_room", "name": "Ada"})
+	joined := a.until("joined")
+	b.send(map[string]any{"type": "join_room", "name": "Bo", "code": joined["code"]})
+	b.until("joined")
+	a.send(map[string]any{"type": "start_game"})
+	before := a.until("game_state")["view"].(map[string]any)
+
+	_ = a.conn.CloseNow() // refresh
+	if ev := b.until("event"); ev["kind"] != protocol.EventPlayerDisconnected || ev["seat"] != float64(0) {
+		t.Fatalf("event = %v", ev)
+	}
+
+	a2 := newClient(t, url)
+	a2.send(map[string]any{"type": "rejoin", "code": joined["code"], "token": joined["token"]})
+	if j := a2.until("joined"); j["seat"] != float64(0) {
+		t.Fatalf("joined = %v", j)
+	}
+	after := a2.until("game_state")["view"].(map[string]any)
+	hand := func(v map[string]any) any { return v["players"].([]any)[0].(map[string]any)["hand"] }
+	if !reflect.DeepEqual(hand(before), hand(after)) || before["current"] != after["current"] {
+		t.Errorf("state changed across rejoin:\n before %v\n after  %v", before, after)
+	}
+	if ev := b.until("event"); ev["kind"] != protocol.EventPlayerReconnected {
+		t.Errorf("event = %v", ev)
+	}
+
+	// A bad token is refused.
+	c := newClient(t, url)
+	c.send(map[string]any{"type": "rejoin", "code": joined["code"], "token": "nope"})
+	if e := c.until("error"); e["code"] != protocol.ErrBadToken {
+		t.Errorf("error = %v", e)
 	}
 }

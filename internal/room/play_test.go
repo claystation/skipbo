@@ -8,15 +8,27 @@ import (
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
-// startRigged starts a two-player game and swaps in a prepared game state.
-func startRigged(t *testing.T, g *game.Game) [2]player {
+// rig is a started two-player game with a prepared state.
+type rig struct {
+	m    *Manager
+	code string
+	ps   [2]player
+}
+
+func startRiggedWith(t *testing.T, cfg Config, g *game.Game) rig {
 	t.Helper()
-	m := newManager(t)
+	m := newManagerWith(t, cfg)
 	code, ps := newLobby(t, m, "Ada", "Bo")
 	ps[0].do(protocol.StartGame, "", "")
 	r := m.find(code)
-	r.exec(func() { r.game = g })
-	return [2]player{ps[0], ps[1]}
+	r.exec(func() { r.game = g; r.broadcastGame() })
+	return rig{m, code, [2]player{ps[0], ps[1]}}
+}
+
+// startRigged starts a two-player game and swaps in a prepared game state.
+func startRigged(t *testing.T, g *game.Game) [2]player {
+	t.Helper()
+	return startRiggedWith(t, DefaultConfig(), g).ps
 }
 
 func riggedGame(stock, hand0, build0 []game.Card) *game.Game {

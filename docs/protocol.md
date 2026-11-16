@@ -99,6 +99,13 @@ Events describing a transition are sent immediately **before** the `game_state` 
 4. Players send `play` / `discard` / `pass`; each accepted move produces events followed by a `game_state` for everyone.
 5. On refresh or reconnect, open a new socket and send `rejoin` with the stored `code` and `token`. The server answers `joined`, `room_state` and, in a game, `game_state`.
 
+## Disconnects and cleanup
+
+- A dropped connection keeps its seat for a grace period (server flag `-grace`, default 1 minute). Others see `connected: false` in `room_state` and, in a game, a `player_disconnected` event.
+- `rejoin` with the stored token restores the seat at any time while the room exists; a connection still attached to that seat is closed. In a lobby the seat is freed once the grace period ends, so the token stops working.
+- In a game, when the grace period ends the seat is `away` (`player_away`): the server plays its turns (it discards the first hand card on the first discard pile, or passes with an empty hand) until the player rejoins. `leave` during a game forfeits the seat the same way, at once (`player_left`), and the token stops working.
+- A room with nobody connected is deleted after the idle timeout (`-idle`, default 10 minutes), and a finished room as soon as the last player disconnects. Rejoining a deleted room answers `bad_token`, the same as an unknown token.
+
 ## Fixtures
 
 | File                  | Content                                                             |

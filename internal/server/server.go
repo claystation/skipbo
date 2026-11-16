@@ -11,9 +11,11 @@ import (
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
-// Sender delivers server messages to one connection. Send never blocks.
+// Sender delivers server messages to one connection. Send never blocks; Close
+// ends the connection without waiting for the peer.
 type Sender interface {
 	Send(msg any)
+	Close()
 }
 
 // Session handles one connection's decoded messages. Handle is called from the

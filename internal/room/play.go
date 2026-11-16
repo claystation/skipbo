@@ -45,6 +45,7 @@ func (r *Room) discard(m *member, handIndex, pile int) *protocol.Error {
 		event(protocol.EventCardDiscarded, seat, pile, card),
 		turnChanged(g.Current),
 	})
+	r.autoplay()
 	return nil
 }
 
@@ -57,6 +58,7 @@ func (r *Room) pass(m *member) *protocol.Error {
 		return moveError(e)
 	}
 	r.publish([]protocol.Event{turnChanged(g.Current)})
+	r.autoplay()
 	return nil
 }
 
@@ -71,16 +73,9 @@ func (r *Room) running(m *member) (*game.Game, int, *protocol.Error) {
 
 // publish sends events and then each player's view of the state they led to.
 func (r *Room) publish(events []protocol.Event) {
-	for _, m := range r.members {
-		if m.out == nil {
-			continue
-		}
-		for _, e := range events {
-			m.out.Send(e)
-		}
-	}
+	r.emit(events...)
 	if r.phase == protocol.PhaseFinished {
-		r.broadcastRoom() // phase changed
+		r.afterPresenceChange() // refreshes the roster with the new phase; a finished room nobody watches is deleted
 	}
 	r.broadcastGame()
 }

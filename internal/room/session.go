@@ -2,7 +2,6 @@ package room
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/claystation/skipbo/internal/protocol"
 )
@@ -34,6 +33,8 @@ func (s *Session) Handle(msg protocol.ClientMessage) {
 		s.move(func(r *Room, m *member) *protocol.Error { return r.discard(m, *msg.HandIndex, *msg.Pile) })
 	case protocol.Pass:
 		s.move((*Room).pass)
+	case protocol.Rejoin:
+		s.rejoin(msg)
 	case protocol.Leave:
 		s.leave()
 	default:
@@ -41,8 +42,13 @@ func (s *Session) Handle(msg protocol.ClientMessage) {
 	}
 }
 
-// Close is called once when the connection ends.
-func (s *Session) Close() { s.leave() }
+// Close is called once when the connection ends. The seat is kept for the
+// grace period so the player can rejoin.
+func (s *Session) Close() {
+	if r, m := s.detach(); r != nil {
+		r.exec(func() { r.disconnect(m, s.out) })
+	}
+}
 
 func (s *Session) enter(msg protocol.ClientMessage) {
 	if s.room != nil {
@@ -61,7 +67,7 @@ func (s *Session) enter(msg protocol.ClientMessage) {
 			s.fail(protocol.ErrServerBusy, "server is shutting down")
 			return
 		}
-	} else if r = s.mgr.find(strings.ToUpper(strings.TrimSpace(msg.Code))); r == nil {
+	} else if r = s.mgr.find(msg.Code); r == nil {
 		s.fail(protocol.ErrRoomNotFound, "no room with that code")
 		return
 	}
@@ -94,10 +100,31 @@ func (s *Session) move(fn func(r *Room, m *member) *protocol.Error) {
 }
 
 func (s *Session) leave() {
-	if s.room == nil {
-		return
+	if r, m := s.detach(); r != nil {
+		r.exec(func() { r.leave(m) })
 	}
+}
+
+// detach forgets the session's seat and returns it.
+func (s *Session) detach() (*Room, *member) {
 	r, m := s.room, s.me
 	s.room, s.me = nil, nil
-	r.exec(func() { r.leave(m) })
+	return r, m
+}
+
+func (s *Session) rejoin(msg protocol.ClientMessage) {
+	if s.room != nil {
+		s.fail(protocol.ErrAlreadyInRoom, "already in a room")
+		return
+	}
+	// An unknown room and an unknown token look the same, so codes cannot be probed.
+	r := s.mgr.find(msg.Code)
+	if r == nil {
+		s.fail(protocol.ErrBadToken, "unknown room or token")
+		return
+	}
+	var m *member
+	if s.run(r, protocol.ErrBadToken, func() (err *protocol.Error) { m, err = r.rejoin(msg.Token, s.out); return }) {
+		s.room, s.me = r, m
+	}
 }

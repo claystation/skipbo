@@ -12,8 +12,15 @@ import (
 
 // fakeConn records everything sent to it.
 type fakeConn struct {
-	mu   sync.Mutex
-	msgs []any
+	mu     sync.Mutex
+	msgs   []any
+	closed bool
+}
+
+func (f *fakeConn) Close() {
+	f.mu.Lock()
+	f.closed = true
+	f.mu.Unlock()
 }
 
 func (f *fakeConn) Send(msg any) {
@@ -49,7 +56,11 @@ type player struct {
 }
 
 func newManager(t *testing.T) *Manager {
-	m := NewManager(slog.New(slog.DiscardHandler))
+	return newManagerWith(t, DefaultConfig())
+}
+
+func newManagerWith(t *testing.T, cfg Config) *Manager {
+	m := NewManager(slog.New(slog.DiscardHandler), cfg)
 	t.Cleanup(m.Close)
 	return m
 }
@@ -222,8 +233,8 @@ func TestLeaveInLobbyPromotesNextHost(t *testing.T) {
 func TestEmptyLobbyIsRemoved(t *testing.T) {
 	m := newManager(t)
 	code, ps := newLobby(t, m, "Ada", "Bo")
-	ps[0].s.Close()
-	ps[1].s.Close()
+	ps[0].do(protocol.Leave, "", "")
+	ps[1].do(protocol.Leave, "", "")
 	if m.find(code) != nil {
 		t.Error("empty room still registered")
 	}
