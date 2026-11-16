@@ -53,10 +53,22 @@ func (r *Room) pass(m *member) *protocol.Error {
 	if err != nil {
 		return err
 	}
+	var wasBuilt []int // build piles that a stalemate break may clear
+	for i, pile := range g.Build {
+		if len(pile) > 0 {
+			wasBuilt = append(wasBuilt, i)
+		}
+	}
 	if e := g.Pass(seat); e != nil {
 		return moveError(e)
 	}
-	r.publish([]protocol.Event{turnChanged(g.Current)})
+	var events []protocol.Event
+	for _, i := range wasBuilt {
+		if len(g.Build[i]) == 0 {
+			events = append(events, protocol.Event{Type: protocol.TypeEvent, Kind: protocol.EventPileCleared, Pile: &i})
+		}
+	}
+	r.publish(append(events, turnChanged(g.Current)))
 	return nil
 }
 
@@ -66,7 +78,11 @@ func (r *Room) running(m *member) (*game.Game, int, *protocol.Error) {
 	if r.phase != protocol.PhasePlaying {
 		return nil, 0, reject(protocol.ErrNotInGame, "no game is running")
 	}
-	return r.game, r.seatOf(m), nil
+	seat := r.seatOf(m)
+	if seat < 0 {
+		return nil, 0, reject(protocol.ErrNotInRoom, "not in this room")
+	}
+	return r.game, seat, nil
 }
 
 // publish sends events and then each player's view of the state they led to.

@@ -230,6 +230,10 @@ func (r *Room) leave(m *member) {
 		}
 	} else {
 		m.out = nil
+		if r.phase == protocol.PhaseFinished && !slices.ContainsFunc(r.members, func(o *member) bool { return o.out != nil }) {
+			r.stop() // nobody can rejoin a finished game, so don't keep the room around
+			return
+		}
 	}
 	r.broadcastRoom()
 }
