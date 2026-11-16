@@ -64,7 +64,7 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	s.mu.Lock()
 	s.shut = true
 	for c := range s.conn {
-		c.closeWith(statusGoingAway, "server shutting down")
+		c.shutdown()
 	}
 	s.mu.Unlock()
 

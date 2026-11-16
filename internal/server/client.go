@@ -12,8 +12,6 @@ import (
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
-const statusGoingAway = websocket.StatusGoingAway
-
 // client is one WebSocket connection: a read loop in the HTTP handler
 // goroutine, a writer draining the send queue, and a heartbeat pinger.
 type client struct {
@@ -153,3 +151,6 @@ func (c *client) finish() {
 	c.cancel()
 	close(c.closed)
 }
+
+// shutdown closes the connection because the server is stopping.
+func (c *client) shutdown() { c.closeWith(websocket.StatusGoingAway, "server shutting down") }

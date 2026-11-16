@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -18,20 +17,11 @@ import (
 )
 
 // echoHub answers every message with an error carrying the message type.
-type echoHub struct {
-	mu      sync.Mutex
-	closed  chan struct{}
-	senders []Sender
-}
+type echoHub struct{ closed chan struct{} }
 
 func newEchoHub() *echoHub { return &echoHub{closed: make(chan struct{}, 8)} }
 
-func (h *echoHub) Connect(s Sender) Session {
-	h.mu.Lock()
-	h.senders = append(h.senders, s)
-	h.mu.Unlock()
-	return echoSession{s, h}
-}
+func (h *echoHub) Connect(s Sender) Session { return echoSession{s, h} }
 
 type echoSession struct {
 	s Sender
@@ -161,17 +151,13 @@ func TestHeartbeatKeepsResponsiveClient(t *testing.T) {
 	_, url := startServer(t, testConfig(), hub)
 	c, _ := dial(t, url, nil)
 	readJSON(t, c)
-	// Reading keeps the client answering pings; stay connected across several intervals.
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
-	defer cancel()
-	_, _, err := c.Read(ctx)
-	if websocket.CloseStatus(err) != -1 {
-		t.Fatalf("connection closed unexpectedly: %v", err)
-	}
+	// A client that keeps reading answers pings; it must survive many intervals.
+	// (Cancelling a Read closes the connection, so read in the background.)
+	go func() { _, _, _ = c.Read(context.Background()) }()
 	select {
 	case <-hub.closed:
 		t.Fatal("responsive client was dropped")
-	default:
+	case <-time.After(300 * time.Millisecond):
 	}
 }
 
@@ -225,7 +211,8 @@ func TestShutdownClosesConnections(t *testing.T) {
 	if c, err := dial(t, url, nil); err == nil {
 		rctx, rcancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer rcancel()
-		if _, _, err := c.Read(rctx); err == nil || websocket.CloseStatus(err) == -1 && rctx.Err() != nil {
+		_, _, err := c.Read(rctx)
+		if err == nil || rctx.Err() != nil {
 			t.Fatalf("connection stayed open after shutdown: %v", err)
 		}
 	}
