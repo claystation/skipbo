@@ -23,7 +23,7 @@ One WebSocket per player at `/ws`. Every frame is a single JSON text message wit
 
 `from.kind` is `hand` (`index` = hand position), `stock` (top card, no `index`) or `discard` (`index` = discard pile, top card). Indexes are zero-based. Clients never send card values: the server looks the card up itself.
 
-Messages are validated strictly: unknown fields, unknown types, missing fields and out-of-range indexes are rejected with `bad_request`.
+Messages are validated strictly: unknown fields, unknown types, missing fields and negative or absurdly large indexes (1024 and up) are rejected with `bad_request`. An index that is well-formed but names no such pile or card (for example build pile 7) reaches the engine and is rejected with `illegal_move`.
 
 ## Server → client
 

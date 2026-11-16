@@ -191,3 +191,45 @@ func TestMovesNeedARunningGame(t *testing.T) {
 		t.Errorf("no room: %q", got)
 	}
 }
+
+func TestFinishedRoomIsRemovedWhenEveryoneLeaves(t *testing.T) {
+	m := newManager(t)
+	code, ps := newLobby(t, m, "Ada", "Bo")
+	ps[0].do(protocol.StartGame, "", "")
+	r := m.find(code)
+	r.exec(func() {
+		r.game = riggedGame([]game.Card{1}, []game.Card{12, 2}, nil)
+		r.game.Current = 0
+	})
+	ps[0].s.Handle(playMsg("stock", 0, 0))
+	ps[0].s.Close()
+	if m.find(code) == nil {
+		t.Fatal("room removed while a player is still connected")
+	}
+	ps[1].s.Close()
+	if m.find(code) != nil {
+		t.Error("finished room with nobody connected is still registered")
+	}
+}
+
+func TestStalemateBreakReportsClearedPiles(t *testing.T) {
+	g, err := game.New(game.DefaultConfig(2), 1) // a real game, so the engine has its rng for the reshuffle
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.Current, g.Draw, g.Recycle = 0, nil, nil
+	g.Build[0] = ascending(3)
+	for i := range g.Players {
+		g.Players[i].Hand = nil // nobody can draw, so passing is the only move
+	}
+	ps := startRigged(t, g)
+	n := len(ps[1].conn.all())
+
+	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.Pass})
+	ps[1].s.Handle(protocol.ClientMessage{Type: protocol.Pass})
+
+	want := []string{"event:turn_changed", protocol.TypeGameState, "event:pile_cleared", "event:turn_changed", protocol.TypeGameState}
+	if got := kinds(ps[1].conn, n); !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}

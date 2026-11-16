@@ -142,6 +142,7 @@ func TestJoinErrors(t *testing.T) {
 		{"room full", protocol.JoinRoom, "Ed", code, protocol.ErrRoomFull},
 		{"empty name", protocol.CreateRoom, "   ", "", protocol.ErrInvalidName},
 		{"long name", protocol.CreateRoom, "012345678901234567890", "", protocol.ErrInvalidName},
+		{"control characters", protocol.CreateRoom, "Ada\nBo", "", protocol.ErrInvalidName},
 	}
 	for _, tc := range tests {
 		p := connect(m)
