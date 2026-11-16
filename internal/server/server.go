@@ -104,10 +104,17 @@ func (s *Server) register(c *client) bool {
 	return true
 }
 
-// release frees the slot of a connection that has ended or was never registered.
+// release frees the slot of a connection that has ended. A nil c means the
+// upgrade failed before a client existed, so the reservation made by admit is
+// still pending and is given back here; register has already returned it
+// otherwise.
 func (s *Server) release(c *client) {
 	s.mu.Lock()
-	delete(s.conn, c) // no-op if c was never registered
+	if c == nil {
+		s.pending--
+	} else {
+		delete(s.conn, c) // no-op if c was never registered
+	}
 	s.mu.Unlock()
 	s.wg.Done()
 }

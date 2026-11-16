@@ -3,7 +3,8 @@ package server
 import "time"
 
 // limiter is a token bucket: it allows bursts up to burst messages and rate per
-// second sustained; a rate of 0 or less means unlimited. It is not safe for concurrent use; each connection owns one.
+// second sustained; a rate of 0 or less means unlimited. It is not safe for
+// concurrent use; each connection owns one.
 type limiter struct {
 	rate, burst, tokens float64
 	last                time.Time

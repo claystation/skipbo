@@ -145,3 +145,18 @@ func TestMalformedAndHostileMessages(t *testing.T) {
 		}
 	}
 }
+
+// Refused upgrades must give their connection slot back.
+func TestFailedUpgradesDoNotLeakSlots(t *testing.T) {
+	cfg := testConfig()
+	cfg.MaxConns = 1
+	_, url := startServer(t, cfg, newEchoHub())
+	for range 3 {
+		dialExpectStatus(t, url, http.Header{"Origin": {"https://evil.example"}}, http.StatusForbidden)
+	}
+	c, err := dial(t, url, nil)
+	if err != nil {
+		t.Fatalf("slot leaked by refused upgrades: %v", err)
+	}
+	readJSON(t, c)
+}
