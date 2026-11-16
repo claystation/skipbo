@@ -11,7 +11,7 @@ import (
 )
 
 func newStatic(static fs.FS) http.Handler {
-	return New(DefaultConfig(), NoRooms(), static, slog.New(slog.DiscardHandler))
+	return New(DefaultConfig(), newEchoHub(), static, slog.New(slog.DiscardHandler))
 }
 
 func get(t *testing.T, h http.Handler, target string) *httptest.ResponseRecorder {

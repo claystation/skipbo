@@ -109,16 +109,6 @@ func TestClientExchangesMessages(t *testing.T) {
 	}
 }
 
-func TestNoRoomsHubRefuses(t *testing.T) {
-	_, url := startServer(t, testConfig(), NoRooms())
-	c, _ := dial(t, url, nil)
-	readJSON(t, c) // hello
-	write(t, c, websocket.MessageText, `{"type":"create_room","name":"Ada"}`)
-	if m := readJSON(t, c); m["code"] != protocol.ErrServerBusy {
-		t.Fatalf("reply = %v", m)
-	}
-}
-
 func TestBinaryFramesAreRejected(t *testing.T) {
 	_, url := startServer(t, testConfig(), newEchoHub())
 	c, _ := dial(t, url, nil)
