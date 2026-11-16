@@ -42,7 +42,7 @@ func (r *Room) leave(m *member) {
 	if i < 0 || m.left {
 		return
 	}
-	m.gen++
+	m.stopGrace()
 	m.out = nil
 	if r.phase == protocol.PhaseLobby {
 		r.removeFromLobby(m)
@@ -63,7 +63,7 @@ func (r *Room) disconnect(m *member, out Sender) {
 	m.out = nil
 	m.gen++
 	gen := m.gen
-	time.AfterFunc(r.mgr.cfg.GraceTimeout, func() {
+	m.grace = time.AfterFunc(r.mgr.cfg.GraceTimeout, func() {
 		r.post(func() {
 			if m.gen == gen { // still disconnected: not rejoined or gone since
 				r.graceExpired(m)
@@ -101,7 +101,7 @@ func (r *Room) afterPresenceChange() {
 		return
 	}
 	r.broadcastRoom()
-	if r.connected() > 0 {
+	if r.hasConnected() {
 		r.cancelIdle()
 		return
 	}
@@ -112,7 +112,7 @@ func (r *Room) afterPresenceChange() {
 	if r.idle == nil {
 		r.idle = time.AfterFunc(r.mgr.cfg.IdleTimeout, func() {
 			r.post(func() {
-				if r.connected() == 0 {
+				if !r.hasConnected() {
 					r.stop()
 				}
 			})
@@ -120,14 +120,8 @@ func (r *Room) afterPresenceChange() {
 	}
 }
 
-func (r *Room) connected() int {
-	n := 0
-	for _, m := range r.members {
-		if m.out != nil {
-			n++
-		}
-	}
-	return n
+func (r *Room) hasConnected() bool {
+	return slices.ContainsFunc(r.members, func(m *member) bool { return m.out != nil })
 }
 
 func (r *Room) cancelIdle() {
@@ -151,7 +145,7 @@ func (r *Room) rejoin(token string, out Sender) (*member, *protocol.Error) {
 	}
 	old := m.out
 	m.out, m.away = out, false
-	m.gen++
+	m.stopGrace()
 	if old != nil {
 		old.Close()
 	}
@@ -172,30 +166,30 @@ func (r *Room) rejoin(token string, out Sender) (*member, *protocol.Error) {
 // the first hand card on the first discard pile, or pass with an empty hand.
 // It stops when the current player is present, or when nobody is.
 func (r *Room) autoplay() {
-	for r.phase == protocol.PhasePlaying && r.members[r.game.Current].away && r.anyPresent() {
+	if !slices.ContainsFunc(r.members, func(m *member) bool { return !m.away }) {
+		return
+	}
+	for r.phase == protocol.PhasePlaying && r.members[r.game.Current].away {
 		g, seat := r.game, r.game.Current
 		var err error
-		var events []protocol.Event
 		if len(g.Players[seat].Hand) > 0 {
-			card := g.Players[seat].Hand[0]
-			err = g.Discard(seat, 0, 0)
-			events = append(events, event(protocol.EventCardDiscarded, seat, 0, card))
-		} else {
-			err = g.Pass(seat)
+			err = r.discardCard(g, seat, 0, 0)
+		} else if err = g.Pass(seat); err == nil {
+			r.publish([]protocol.Event{turnChanged(g.Current)})
 		}
 		if err != nil {
 			r.mgr.log.Error("autoplay", "seat", seat, "err", err)
 			return
 		}
-		r.publish(append(events, turnChanged(g.Current)))
 	}
 }
 
-func (r *Room) anyPresent() bool {
-	for _, m := range r.members {
-		if !m.away {
-			return true
-		}
+// stopGrace cancels a pending grace timer; gen also invalidates one that has
+// already fired and is queued.
+func (m *member) stopGrace() {
+	m.gen++
+	if m.grace != nil {
+		m.grace.Stop()
+		m.grace = nil
 	}
-	return false
 }

@@ -37,15 +37,23 @@ func (r *Room) discard(m *member, handIndex, pile int) *protocol.Error {
 	if err != nil {
 		return err
 	}
+	if err := r.discardCard(g, seat, handIndex, pile); err != nil {
+		return moveError(err)
+	}
+	r.autoplay()
+	return nil
+}
+
+// discardCard moves a hand card to a discard pile, ending the turn, and publishes the result.
+func (r *Room) discardCard(g *game.Game, seat, handIndex, pile int) error {
 	card, _ := g.Players[seat].Peek(game.Source{Kind: game.FromHand, Index: handIndex})
-	if e := g.Discard(seat, handIndex, pile); e != nil {
-		return moveError(e)
+	if err := g.Discard(seat, handIndex, pile); err != nil {
+		return err
 	}
 	r.publish([]protocol.Event{
 		event(protocol.EventCardDiscarded, seat, pile, card),
 		turnChanged(g.Current),
 	})
-	r.autoplay()
 	return nil
 }
 

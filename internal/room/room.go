@@ -153,6 +153,7 @@ type member struct {
 	away  bool // gone for good or past the grace period: the server plays this seat's turns
 	left  bool // left the game on purpose: the token no longer works
 	gen   int  // bumped on every disconnect and reconnect, to ignore stale grace timers
+	grace *time.Timer
 }
 
 // Room is a lobby and, once started, a game. Its fields are owned by run.
