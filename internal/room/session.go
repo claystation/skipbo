@@ -63,8 +63,9 @@ func (s *Session) enter(msg protocol.ClientMessage) {
 
 	var r *Room
 	if msg.Type == protocol.CreateRoom {
-		if r, ok = s.mgr.create(); !ok {
-			s.fail(protocol.ErrServerBusy, "server is shutting down")
+		var err *protocol.Error
+		if r, err = s.mgr.create(); err != nil {
+			s.fail(err.Code, err.Msg)
 			return
 		}
 	} else if r = s.mgr.find(msg.Code); r == nil {

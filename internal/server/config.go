@@ -14,6 +14,11 @@ type Config struct {
 	PongTimeout  time.Duration // how long a ping may stay unanswered before the connection is dropped
 	WriteTimeout time.Duration // per-message write deadline
 	SendBuffer   int           // outgoing messages queued per connection before it is dropped as too slow
+
+	MaxMessageBytes int     // largest accepted client message; bigger ones close the connection
+	RatePerSecond   float64 // sustained client messages per second, per connection
+	RateBurst       int     // client messages a connection may send at once
+	MaxConns        int     // open WebSockets (0 = unlimited); further upgrades get 503
 }
 
 // DefaultConfig returns production defaults.
@@ -23,5 +28,10 @@ func DefaultConfig() Config {
 		PongTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		SendBuffer:   64,
+
+		MaxMessageBytes: 2 << 10,
+		RatePerSecond:   10,
+		RateBurst:       30,
+		MaxConns:        2000,
 	}
 }

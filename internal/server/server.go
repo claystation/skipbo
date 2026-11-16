@@ -31,14 +31,15 @@ type Hub interface {
 
 // Server serves the WebSocket endpoint, /healthz and the embedded frontend.
 type Server struct {
-	cfg  Config
-	hub  Hub
-	log  *slog.Logger
-	mux  *http.ServeMux
-	wg   sync.WaitGroup // running connection handlers
-	mu   sync.Mutex
-	conn map[*client]struct{}
-	shut bool
+	cfg     Config
+	hub     Hub
+	log     *slog.Logger
+	mux     *http.ServeMux
+	wg      sync.WaitGroup // running connection handlers
+	mu      sync.Mutex
+	conn    map[*client]struct{}
+	pending int // admitted but not yet registered
+	shut    bool
 }
 
 // New returns a Server. static is the built frontend; if it has no index.html
@@ -78,21 +79,37 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	}
 }
 
-// track registers a connection, or reports false if the server is shutting down.
-func (s *Server) track(c *client) bool {
+// admit reserves a connection slot, or returns the HTTP status to refuse with.
+func (s *Server) admit() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.shut || s.cfg.MaxConns > 0 && len(s.conn)+s.pending >= s.cfg.MaxConns {
+		return http.StatusServiceUnavailable
+	}
+	s.pending++
+	s.wg.Add(1)
+	return 0
+}
+
+// register turns a reserved slot into a tracked connection, or reports false
+// if the server started shutting down in the meantime.
+func (s *Server) register(c *client) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.pending--
 	if s.shut {
 		return false
 	}
 	s.conn[c] = struct{}{}
-	s.wg.Add(1)
 	return true
 }
 
-func (s *Server) untrack(c *client) {
+// release frees the slot of a connection that has ended (or was never registered).
+func (s *Server) release(c *client, registered bool) {
 	s.mu.Lock()
-	delete(s.conn, c)
+	if registered {
+		delete(s.conn, c)
+	}
 	s.mu.Unlock()
 	s.wg.Done()
 }

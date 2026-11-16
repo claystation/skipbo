@@ -25,19 +25,26 @@ type client struct {
 }
 
 func (s *Server) serveWS(w http.ResponseWriter, r *http.Request) {
+	if status := s.admit(); status != 0 {
+		http.Error(w, "server busy", status)
+		return
+	}
 	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: s.cfg.AllowedOrigins})
 	if err != nil {
+		s.release(nil, false)
 		return // Accept has already written the HTTP error
 	}
+	ws.SetReadLimit(int64(s.cfg.MaxMessageBytes))
 	ctx, cancel := context.WithCancel(r.Context())
 	c := &client{srv: s, ws: ws, send: make(chan []byte, s.cfg.SendBuffer), ctx: ctx, cancel: cancel,
 		closed: make(chan struct{})}
-	if !s.track(c) {
+	if !s.register(c) {
 		cancel()
 		_ = ws.Close(websocket.StatusTryAgainLater, "server shutting down")
+		s.release(c, false)
 		return
 	}
-	defer s.untrack(c)
+	defer s.release(c, true)
 	defer cancel()
 
 	var loops sync.WaitGroup
@@ -55,7 +62,12 @@ func (s *Server) serveWS(w http.ResponseWriter, r *http.Request) {
 	loops.Wait()
 }
 
+// maxStrikes is how many rate-limited messages a connection may send before it is dropped.
+const maxStrikes = 10
+
 func (c *client) readLoop(session Session) {
+	limit := newLimiter(c.srv.cfg.RatePerSecond, c.srv.cfg.RateBurst, time.Now())
+	strikes := 0
 	for {
 		typ, data, err := c.ws.Read(c.ctx)
 		if err != nil {
@@ -64,6 +76,14 @@ func (c *client) readLoop(session Session) {
 		if typ != websocket.MessageText {
 			c.closeWith(websocket.StatusUnsupportedData, "text frames only")
 			return
+		}
+		if !limit.allow(time.Now()) {
+			if strikes++; strikes >= maxStrikes {
+				c.closeWith(websocket.StatusPolicyViolation, "rate limit exceeded")
+				return
+			}
+			c.Send(protocol.NewError(protocol.ErrRateLimited, "too many messages, slow down"))
+			continue
 		}
 		msg, err := protocol.ParseClient(data)
 		if err != nil {

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/claystation/skipbo/internal/game"
@@ -44,11 +45,13 @@ type Config struct {
 	// IdleTimeout is how long a room with no connected players is kept before
 	// it is deleted. A finished room with nobody connected is deleted at once.
 	IdleTimeout time.Duration
+	// MaxRooms caps open rooms (0 = unlimited); creating more fails with too_many_rooms.
+	MaxRooms int
 }
 
 // DefaultConfig returns production defaults.
 func DefaultConfig() Config {
-	return Config{GraceTimeout: time.Minute, IdleTimeout: 10 * time.Minute}
+	return Config{GraceTimeout: time.Minute, IdleTimeout: 10 * time.Minute, MaxRooms: 1000}
 }
 
 // Manager is the registry of rooms.
@@ -81,11 +84,14 @@ func (m *Manager) Close() {
 }
 
 // create registers a new room under a fresh code and starts its goroutine.
-func (m *Manager) create() (*Room, bool) {
+func (m *Manager) create() (*Room, *protocol.Error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.closed {
-		return nil, false
+	switch {
+	case m.closed:
+		return nil, reject(protocol.ErrServerBusy, "server is shutting down")
+	case m.cfg.MaxRooms > 0 && len(m.rooms) >= m.cfg.MaxRooms:
+		return nil, reject(protocol.ErrTooManyRooms, "the server has too many rooms, try again later")
 	}
 	for {
 		code := newCode()
@@ -95,7 +101,7 @@ func (m *Manager) create() (*Room, bool) {
 		r := newRoom(m, code)
 		m.rooms[code] = r
 		go r.run()
-		return r, true
+		return r, nil
 	}
 }
 
@@ -138,9 +144,23 @@ func newToken() string {
 	return hex.EncodeToString(b)
 }
 
-// cleanName trims a nickname and reports whether it is acceptable.
+// cleanName normalises a nickname: control and invisible formatting characters
+// are dropped, whitespace runs become one space, and the result must be 1 to
+// MaxNameRunes characters of valid UTF-8.
 func cleanName(s string) (string, bool) {
-	s = strings.TrimSpace(s)
+	if !utf8.ValidString(s) {
+		return "", false
+	}
+	s = strings.Map(func(r rune) rune {
+		switch {
+		case unicode.IsSpace(r):
+			return ' '
+		case unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Co, unicode.Cs):
+			return -1 // also removes zero-width and bidi-override tricks
+		}
+		return r
+	}, s)
+	s = strings.Join(strings.Fields(s), " ")
 	n := utf8.RuneCountInString(s)
 	return s, n > 0 && n <= MaxNameRunes
 }
@@ -242,6 +262,9 @@ func (r *Room) join(name string, out Sender) (*member, *protocol.Error) {
 		return nil, reject(protocol.ErrGameStarted, "the game has already started")
 	case len(r.members) >= game.MaxPlayers:
 		return nil, reject(protocol.ErrRoomFull, "the room is full")
+	}
+	if slices.ContainsFunc(r.members, func(x *member) bool { return strings.EqualFold(x.name, name) }) {
+		return nil, reject(protocol.ErrInvalidName, "that nickname is already taken in this room")
 	}
 	m := &member{name: name, token: newToken(), out: out}
 	r.members = append(r.members, m)

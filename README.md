@@ -20,7 +20,7 @@ make test    # go test -race on our packages
 make lint    # go vet + golangci-lint
 ```
 
-Configuration: `PORT` / `-addr` set the listen address; `SKIPBO_ALLOWED_ORIGINS` / `-origins` is a comma-separated list of extra origin hosts (e.g. `play.example.com,*.example.org`) allowed to open WebSockets. The page's own origin is always allowed. `-grace` (default 1m) is how long a disconnected player keeps their seat before the server plays their turns, and `-idle` (default 10m) how long a room with nobody connected is kept. The wire format is in [`docs/protocol.md`](docs/protocol.md).
+Configuration: `PORT` / `-addr` set the listen address; `SKIPBO_ALLOWED_ORIGINS` / `-origins` is a comma-separated list of extra origin hosts (e.g. `play.example.com,*.example.org`) allowed to open WebSockets. The page's own origin is always allowed. `-grace` (default 1m) is how long a disconnected player keeps their seat before the server plays their turns, and `-idle` (default 10m) how long a room with nobody connected is kept. `-max-rooms` and `-max-conns` cap open rooms and WebSockets. The wire format is in [`docs/protocol.md`](docs/protocol.md).
 
 Frontend (in `web/`, proxies `/ws` and `/healthz` to the Go server on `:8080`, override with `SKIPBO_BACKEND`):
 
