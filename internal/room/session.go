@@ -78,7 +78,7 @@ func (s *Session) enter(msg protocol.ClientMessage) {
 func (s *Session) run(r *Room, stopped string, fn func() *protocol.Error) bool {
 	err := reject(stopped, "the room no longer exists")
 	if !r.exec(func() { err = fn() }) || err != nil {
-		s.out.Send(*err)
+		s.fail(err.Code, err.Msg)
 		return false
 	}
 	return true
