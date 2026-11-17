@@ -1,11 +1,33 @@
-/* Design tokens. Placeholder values; replaced by the approved design (M3). */
+/* Design tokens: dark card-table theme (see design/BRIEF.md). */
 :root {
-  --color-bg: #101820;
-  --color-surface: #1b2733;
-  --color-text: #eef2f6;
-  --color-accent: #f2b134;
+  color-scheme: dark;
 
-  --font-body: system-ui, sans-serif;
+  --color-bg: #0b1410;
+  --color-bg-glow: #17382b;
+  --color-surface: #13211b;
+  --color-surface-raised: #1c3027;
+  --color-border: #2f4a3e;
+  --color-text: #f1efe6;
+  --color-text-muted: #a9b8ae;
+  --color-accent: #e8b84a;
+  --color-accent-contrast: #1a1405;
+  --color-danger: #e5675c;
+  --color-success: #5fcf8f;
+  --color-legal: #7ee0ff;
+
+  /* Card faces. Value is always printed; the band is a secondary cue. */
+  --card-face: #fbf7ea;
+  --card-ink: #1d2433;
+  --card-back-1: #7a1f3a;
+  --card-back-2: #4a1024;
+  --card-low: #2c6fb7;
+  --card-mid: #2f9a68;
+  --card-high: #c2563a;
+  --card-wild-1: #6b3fd6;
+  --card-wild-2: #e8b84a;
+
+  --font-body: system-ui, 'Segoe UI', sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -13,4 +35,30 @@
   --space-4: 2rem;
 
   --radius-1: 0.5rem;
+  --radius-card: 0.6rem;
+
+  --card-w: 4.5rem;
+  --card-h: 6.5rem;
+
+  --shadow-card: 0 2px 4px rgb(0 0 0 / 45%), 0 8px 16px rgb(0 0 0 / 30%);
+  --shadow-lift: 0 6px 10px rgb(0 0 0 / 50%), 0 16px 28px rgb(0 0 0 / 40%);
+  --shadow-glow: 0 0 0 2px var(--color-legal), 0 0 18px var(--color-legal);
+
+  --motion-fast: 120ms;
+  --motion-base: 240ms;
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (max-width: 480px) {
+  :root {
+    --card-w: 3.4rem;
+    --card-h: 4.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+  }
 }
