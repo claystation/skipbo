@@ -1,0 +1,259 @@
+// Package protocol defines the WebSocket wire format shared by the server, the
+// frontend and the design fixtures. docs/protocol.md is the human-readable
+// spec; web/src/protocol/types.ts mirrors these types. Bump Version on any
+// breaking change.
+package protocol
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+
+	"github.com/claystation/skipbo/internal/game"
+)
+
+// Version is the protocol version, announced in the server's hello message.
+const Version = 1
+
+// Client → server message types.
+const (
+	CreateRoom = "create_room"
+	JoinRoom   = "join_room"
+	Rejoin     = "rejoin"
+	StartGame  = "start_game"
+	Play       = "play"
+	Discard    = "discard"
+	Pass       = "pass"
+	Leave      = "leave"
+)
+
+// Server → client message types.
+const (
+	TypeHello     = "hello"
+	TypeJoined    = "joined"
+	TypeRoomState = "room_state"
+	TypeGameState = "game_state"
+	TypeEvent     = "event"
+	TypeError     = "error"
+)
+
+// Room phases.
+const (
+	PhaseLobby    = "lobby"
+	PhasePlaying  = "playing"
+	PhaseFinished = "finished"
+)
+
+// Event kinds.
+const (
+	EventCardPlayed         = "card_played"
+	EventCardDiscarded      = "card_discarded"
+	EventPileCleared        = "pile_cleared"
+	EventTurnChanged        = "turn_changed"
+	EventGameOver           = "game_over"
+	EventPlayerDisconnected = "player_disconnected"
+	EventPlayerReconnected  = "player_reconnected"
+	EventPlayerLeft         = "player_left"
+	EventPlayerAway         = "player_away"
+)
+
+// Card sources for play messages.
+const (
+	sourceHand    = "hand"
+	sourceStock   = "stock"
+	sourceDiscard = "discard"
+)
+
+const (
+	maxIndex      = 1 << 10 // sanity bound for client-supplied pile and hand indexes
+	maxFieldBytes = 256     // sanity bound for client-supplied strings
+)
+
+// Error codes carried by Error messages.
+const (
+	ErrBadRequest       = "bad_request"
+	ErrRateLimited      = "rate_limited"
+	ErrInvalidName      = "invalid_name"
+	ErrRoomNotFound     = "room_not_found"
+	ErrRoomFull         = "room_full"
+	ErrGameStarted      = "game_started"
+	ErrNotInRoom        = "not_in_room"
+	ErrAlreadyInRoom    = "already_in_room"
+	ErrNotHost          = "not_host"
+	ErrNotEnoughPlayers = "not_enough_players"
+	ErrNotInGame        = "not_in_game"
+	ErrNotYourTurn      = "not_your_turn"
+	ErrIllegalMove      = "illegal_move"
+	ErrBadToken         = "bad_token"
+	ErrTooManyRooms     = "too_many_rooms"
+	ErrServerBusy       = "server_busy"
+)
+
+// SourceRef names the card a play comes from. Kind is "hand", "stock" or
+// "discard"; Index is the hand position or discard pile. Clients omit it for
+// stock; the server tolerates and ignores it there.
+type SourceRef struct {
+	Kind  string `json:"kind"`
+	Index *int   `json:"index,omitempty"`
+}
+
+// ClientMessage is any client → server message. Which fields are set depends
+// on Type; ParseClient checks that the required ones are present.
+type ClientMessage struct {
+	Type      string     `json:"type"`
+	Name      string     `json:"name,omitempty"`      // create_room, join_room
+	Code      string     `json:"code,omitempty"`      // join_room, rejoin
+	Token     string     `json:"token,omitempty"`     // rejoin
+	From      *SourceRef `json:"from,omitempty"`      // play
+	To        *int       `json:"to,omitempty"`        // play: build pile
+	HandIndex *int       `json:"handIndex,omitempty"` // discard
+	Pile      *int       `json:"pile,omitempty"`      // discard: discard pile
+}
+
+// ParseClient decodes and validates one client message. It rejects unknown
+// fields, trailing data, unknown types and missing or out-of-range fields.
+func ParseClient(data []byte) (ClientMessage, error) {
+	var m ClientMessage
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&m); err != nil {
+		return m, fmt.Errorf("invalid JSON: %w", err)
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return m, errors.New("invalid JSON: trailing data")
+	}
+	return m, m.validate()
+}
+
+func (m *ClientMessage) validate() error {
+	if len(m.Name) > maxFieldBytes || len(m.Code) > maxFieldBytes || len(m.Token) > maxFieldBytes {
+		return errors.New("field too long")
+	}
+	switch m.Type {
+	case CreateRoom:
+		if m.Name == "" {
+			return errors.New("name required")
+		}
+	case JoinRoom:
+		if m.Name == "" || m.Code == "" {
+			return errors.New("name and code required")
+		}
+	case Rejoin:
+		if m.Code == "" || m.Token == "" {
+			return errors.New("code and token required")
+		}
+	case Play:
+		if m.From == nil || m.To == nil {
+			return errors.New("from and to required")
+		}
+		switch m.From.Kind {
+		case sourceHand, sourceDiscard:
+			if m.From.Index == nil || !inRange(*m.From.Index) {
+				return errors.New("from.index required and in range")
+			}
+		case sourceStock:
+		default:
+			return fmt.Errorf("unknown from.kind %q", m.From.Kind)
+		}
+		if !inRange(*m.To) {
+			return errors.New("to out of range")
+		}
+	case Discard:
+		if m.HandIndex == nil || m.Pile == nil {
+			return errors.New("handIndex and pile required")
+		}
+		if !inRange(*m.HandIndex) || !inRange(*m.Pile) {
+			return errors.New("index out of range")
+		}
+	case StartGame, Pass, Leave:
+	default:
+		return fmt.Errorf("unknown message type %q", m.Type)
+	}
+	return nil
+}
+
+func inRange(i int) bool { return i >= 0 && i < maxIndex }
+
+// GameSource converts a validated play source to the engine's representation.
+func (s SourceRef) GameSource() game.Source {
+	switch s.Kind {
+	case sourceStock:
+		return game.Source{Kind: game.FromStock}
+	case sourceDiscard:
+		return game.Source{Kind: game.FromDiscard, Index: *s.Index}
+	default:
+		return game.Source{Kind: game.FromHand, Index: *s.Index}
+	}
+}
+
+// Hello is the first message on every connection.
+type Hello struct {
+	Type    string `json:"type"`
+	Version int    `json:"version"`
+}
+
+// Joined tells a client which seat it took and the secret token that lets it
+// rejoin after a refresh or dropped connection.
+type Joined struct {
+	Type  string `json:"type"`
+	Code  string `json:"code"`
+	Token string `json:"token"`
+	Seat  int    `json:"seat"`
+}
+
+// RoomState is the lobby and seat roster, sent per recipient (You is theirs).
+type RoomState struct {
+	Type string `json:"type"`
+	Room Room   `json:"room"`
+}
+
+// Room describes a room: its code, phase, host seat and players.
+type Room struct {
+	Code       string       `json:"code"`
+	Phase      string       `json:"phase"`
+	You        int          `json:"you"`
+	Host       int          `json:"host"`
+	MinPlayers int          `json:"minPlayers"`
+	MaxPlayers int          `json:"maxPlayers"`
+	Players    []RoomPlayer `json:"players"`
+}
+
+// RoomPlayer is one seat in a room. Away means the connection has been gone
+// longer than the grace period and the server plays the seat's turns.
+type RoomPlayer struct {
+	Seat      int    `json:"seat"`
+	Name      string `json:"name"`
+	Connected bool   `json:"connected"`
+	Away      bool   `json:"away"`
+}
+
+// GameState carries the recipient's redacted view of the game.
+type GameState struct {
+	Type string    `json:"type"`
+	View game.View `json:"view"`
+}
+
+// Event is a hint for animations and toasts. Seat, Pile and Card are set only
+// where they apply to Kind. Events precede the game_state that results from them.
+type Event struct {
+	Type string `json:"type"`
+	Kind string `json:"kind"`
+	Seat *int   `json:"seat,omitempty"`
+	Pile *int   `json:"pile,omitempty"` // build pile for card_played/pile_cleared, discard pile for card_discarded
+	Card *int   `json:"card,omitempty"` // 0 is a Skip-Bo wild
+}
+
+// Error reports a rejected message to its sender only.
+type Error struct {
+	Type string `json:"type"`
+	Code string `json:"code"`
+	Msg  string `json:"msg"`
+}
+
+// NewHello returns the hello message for this protocol version.
+func NewHello() Hello { return Hello{Type: TypeHello, Version: Version} }
+
+// NewError returns an error message.
+func NewError(code, msg string) Error { return Error{Type: TypeError, Code: code, Msg: msg} }

@@ -1,0 +1,31 @@
+{
+  "type": "room_state",
+  "room": {
+    "code": "K7QWM",
+    "phase": "playing",
+    "you": 0,
+    "host": 0,
+    "minPlayers": 2,
+    "maxPlayers": 4,
+    "players": [
+      {
+        "seat": 0,
+        "name": "Ada",
+        "connected": true,
+        "away": false
+      },
+      {
+        "seat": 1,
+        "name": "Bo",
+        "connected": false,
+        "away": false
+      },
+      {
+        "seat": 2,
+        "name": "Cy",
+        "connected": false,
+        "away": true
+      }
+    ]
+  }
+}

@@ -1,7 +1,9 @@
 package game
 
 import (
+	"bytes"
 	"encoding/json"
+	"os"
 	"reflect"
 	"slices"
 	"testing"
@@ -136,5 +138,34 @@ func TestViewJSONShape(t *testing.T) {
 	}
 	if back.Winner == nil || *back.Winner != 1 || !reflect.DeepEqual(back.Players[1].Hand, []Card{1}) {
 		t.Errorf("round trip = %+v", back)
+	}
+}
+
+// The protocol fixtures are real View output handed to the frontend. They must
+// stay decodable into View and re-encode byte for byte, so the engine's JSON
+// shape and docs/protocol.md cannot drift apart.
+func TestViewMatchesProtocolFixtures(t *testing.T) {
+	type message struct {
+		Type string `json:"type"`
+		View View   `json:"view"`
+	}
+	for _, name := range []string{"game-2p", "game-3p", "game-4p", "pile-cleared", "game-over"} {
+		raw, err := os.ReadFile("../../web/src/protocol/fixtures/" + name + ".json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var msg message
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&msg); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		var want bytes.Buffer
+		if err := json.Compact(&want, raw); err != nil {
+			t.Fatal(err)
+		}
+		if got := mustJSON(t, msg); got != want.String() {
+			t.Errorf("%s: View does not round-trip\n got %s\nwant %s", name, got, want.String())
+		}
 	}
 }

@@ -1,0 +1,84 @@
+{
+  "type": "game_state",
+  "view": {
+    "you": 0,
+    "players": [
+      {
+        "stockCount": 29,
+        "stockTop": 2,
+        "handCount": 4,
+        "hand": [
+          3,
+          12,
+          6,
+          10
+        ],
+        "discard": [
+          [
+            11,
+            8,
+            7
+          ],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "stockCount": 30,
+        "stockTop": 7,
+        "handCount": 5,
+        "hand": null,
+        "discard": [
+          [],
+          [
+            3,
+            2,
+            9
+          ],
+          [],
+          []
+        ]
+      },
+      {
+        "stockCount": 29,
+        "stockTop": 9,
+        "handCount": 4,
+        "hand": null,
+        "discard": [
+          [],
+          [],
+          [
+            9,
+            12,
+            4
+          ],
+          []
+        ]
+      },
+      {
+        "stockCount": 27,
+        "stockTop": 12,
+        "handCount": 2,
+        "hand": null,
+        "discard": [
+          [],
+          [],
+          [],
+          [
+            6
+          ]
+        ]
+      }
+    ],
+    "build": [
+      3,
+      0,
+      0,
+      0
+    ],
+    "drawCount": 19,
+    "current": 1,
+    "winner": null
+  }
+}

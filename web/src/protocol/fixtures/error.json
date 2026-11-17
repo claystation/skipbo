@@ -1,0 +1,5 @@
+{
+  "type": "error",
+  "code": "illegal_move",
+  "msg": "card does not continue the build pile"
+}
