@@ -40,7 +40,7 @@ export function OpponentPanel({
     >
       <header className="sb-opp__head">
         <span className={`sb-avatar sb-seat-${seat}`} aria-hidden="true">
-          {player.name.charAt(0)}
+          {Array.from(player.name)[0]}
         </span>
         <span className="sb-opp__who">
           <strong className="sb-opp__name">{player.name}</strong>

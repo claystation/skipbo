@@ -58,7 +58,7 @@ function Pile({
   const inner = (
     <>
       <Card value={top} size={size} emptyHint={emptyHint} />
-      {count !== undefined && (
+      {count !== undefined && (kind === 'draw' || count > 0) && (
         <span
           className={
             kind === 'draw'

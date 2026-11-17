@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import './gallery.css'
 import { AppRoot } from '../components/AppRoot'
 import { Card } from '../components/Card'
 import { GameTable } from '../components/GameTable'
