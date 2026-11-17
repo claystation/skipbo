@@ -1,9 +1,179 @@
-// Stub for the fixture-driven component gallery (M3).
-export function Gallery() {
+import { useState, type ReactNode } from 'react'
+import { AppRoot } from '../components/AppRoot'
+import { Card } from '../components/Card'
+import { GameTable } from '../components/GameTable'
+import { Hand } from '../components/Hand'
+import { OpponentPanel } from '../components/OpponentPanel'
+import { BuildPile, DiscardPile, DrawPile, StockPile } from '../components/Pile'
+import { Toast } from '../components/Toast'
+import { TurnIndicator } from '../components/TurnIndicator'
+import { fixtures } from '../protocol/fixtures'
+import type { GameView, RoomPlayer } from '../protocol/types'
+
+/** Stage sizes from the design boards; the table lays out by container query. */
+const viewports = {
+  phone: { width: 360, height: 780 },
+  tablet: { width: 768, height: 900 },
+  desktop: { width: 1280, height: 800 },
+} as const
+type Viewport = keyof typeof viewports
+type Theme = 'dark' | 'light'
+
+const code = 'K7QWM'
+
+function names(n: number): RoomPlayer[] {
+  return Array.from({ length: n }, (_, seat) => ({
+    seat,
+    name: ['Ada', 'Bo', 'Cy', 'Dee'][seat],
+    connected: true,
+    away: false,
+  }))
+}
+
+function view(key: string): GameView {
+  const msg = fixtures[key]
+  if (msg.type !== 'game_state') throw new Error(`${key} is not game_state`)
+  return msg.view
+}
+
+function room(key: string) {
+  const msg = fixtures[key]
+  if (msg.type !== 'room_state') throw new Error(`${key} is not room_state`)
+  return msg.room
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main>
+    <section className="gallery__section">
+      <h2>{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Row({ children, ctx = 'lg' }: { children: ReactNode; ctx?: string }) {
+  return <div className={`gallery__row sb-ctx-${ctx}`}>{children}</div>
+}
+
+/** Every component and table state, rendered from fixtures with no backend. */
+export function Gallery() {
+  const [viewport, setViewport] = useState<Viewport>('desktop')
+  const [theme, setTheme] = useState<Theme>('dark')
+  const size = viewports[viewport]
+  const g2 = view('game2p')
+  const opponent = g2.players[1]
+
+  const table = (title: string, v: GameView, players: RoomPlayer[]) => (
+    <Section title={title}>
+      <AppRoot theme={theme} {...size}>
+        <GameTable view={v} players={players} code={code} />
+      </AppRoot>
+    </Section>
+  )
+
+  return (
+    <div className="gallery" data-theme={theme}>
       <h1>Dev gallery</h1>
-      <p>Components will be rendered here from protocol fixtures.</p>
-    </main>
+      <div
+        role="toolbar"
+        aria-label="Gallery controls"
+        className="gallery__bar"
+      >
+        {(Object.keys(viewports) as Viewport[]).map((v) => (
+          <button
+            key={v}
+            type="button"
+            className="sb-btn"
+            aria-pressed={viewport === v}
+            onClick={() => setViewport(v)}
+          >
+            {v} ({viewports[v].width}×{viewports[v].height})
+          </button>
+        ))}
+        <button
+          type="button"
+          className="sb-btn"
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        >
+          Theme: {theme} (light is untested)
+        </button>
+      </div>
+
+      <Section title="Cards">
+        <Row>
+          {[1, 4, 8, 12, 0].map((v) => (
+            <Card key={v} value={v} />
+          ))}
+          <Card value={null} />
+          <Card value={undefined} emptyHint="1" />
+          <Card value={7} selected />
+          <Card value={7} disabled onClick={() => {}} />
+        </Row>
+      </Section>
+      <Section title="Piles">
+        <Row ctx="xl">
+          <BuildPile height={0} index={0} />
+          <BuildPile height={7} index={1} legal />
+          <BuildPile height={12} index={2} />
+          <DrawPile count={82} />
+        </Row>
+        <Row ctx="md">
+          <StockPile count={26} top={9} />
+          <StockPile count={0} top={null} />
+          <DiscardPile cards={[]} index={0} />
+          <DiscardPile cards={[7, 4, 4]} index={1} />
+        </Row>
+      </Section>
+      <Section title="Hand">
+        <Hand cards={[12, 11, 0, 2, 5]} selected={2} onSelect={() => {}} />
+      </Section>
+      <Section title="Opponents">
+        <Row ctx="md">
+          <OpponentPanel
+            player={names(2)[1]}
+            view={opponent}
+            seat={1}
+            current
+          />
+          <OpponentPanel
+            player={{ name: 'Cy', connected: false, away: true }}
+            view={opponent}
+            seat={2}
+          />
+        </Row>
+      </Section>
+      <Section title="Turn indicator and toasts">
+        <Row>
+          <TurnIndicator mine name="Ada" />
+          <TurnIndicator mine={false} name="Bo" />
+          <TurnIndicator mine={false} name="Cy" away />
+        </Row>
+        <div className="gallery__toasts">
+          <Toast
+            tone="event"
+            title="Pile 1 cleared"
+            text="It reached 12 and goes back to the draw pile."
+          />
+          <Toast tone="info" title="Bo reconnected" />
+          <Toast
+            tone="error"
+            title="Illegal move"
+            text="Card does not continue the build pile"
+            onDismiss={() => {}}
+          />
+        </div>
+      </Section>
+
+      {table('Table: 2 players', g2, names(2))}
+      {table('Table: 3 players', view('game3p'), names(3))}
+      {table('Table: 4 players', view('game4p'), names(4))}
+      {table('Table: pile cleared', view('pileCleared'), names(2))}
+      {table('Table: game over', view('gameOver'), names(2))}
+      {table(
+        'Table: disconnected players',
+        view('game3p'),
+        room('disconnected').players,
+      )}
+    </div>
   )
 }
