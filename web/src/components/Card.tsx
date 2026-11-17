@@ -1,55 +1,96 @@
+import type { CSSProperties } from 'react'
 import type { Card as CardValue } from '../protocol/types'
 
 export interface CardProps {
-  /** 1-12, 0 for a wild, null for a face-down card. */
-  value: CardValue | null
-  size?: 'md' | 'sm'
+  /** 1-12, 0 for a wild, null for a face-down card, undefined for an empty well. */
+  value: CardValue | null | undefined
+  /** Smaller sizes used for opponents; the default size comes from context. */
+  size?: 'sm' | 'xs'
+  /** Shown on an empty well instead of a card (`value` is `undefined`). */
+  emptyHint?: string
   selected?: boolean
   disabled?: boolean
+  /** Fan transform for hand cards. */
+  fan?: { rot: number; dy: number }
   /** Makes the card a button. */
   onClick?: () => void
 }
 
-function band(value: CardValue) {
-  return value <= 4 ? 'low' : value <= 8 ? 'mid' : 'high'
+/** Value groups pair an ink colour with a glyph and band pattern, never colour alone. */
+function group(value: CardValue) {
+  return value === 0 ? 'skipbo' : value <= 4 ? 'g1' : value <= 8 ? 'g2' : 'g3'
 }
 
-function cardLabel(value: CardValue | null) {
+function cardLabel(value: CardValue | null | undefined) {
+  if (value === undefined) return 'Empty'
   if (value === null) return 'Face-down card'
-  return value === 0 ? 'Skip-Bo wild' : `Card ${value}`
+  return value === 0 ? 'Skip-Bo' : `Card ${value}`
+}
+
+function Face({ text }: { text: string }) {
+  return (
+    <>
+      <span className="sb-card__band" />
+      <span className="sb-card__idx">
+        <b>{text}</b>
+        <i className="sb-card__glyph" />
+      </span>
+      <span className="sb-card__num">{text}</span>
+      <span className="sb-card__idx sb-card__idx--br">
+        <b>{text}</b>
+        <i className="sb-card__glyph" />
+      </span>
+    </>
+  )
 }
 
 export function Card({
   value,
-  size = 'md',
+  size,
+  emptyHint,
   selected,
   disabled,
+  fan,
   onClick,
 }: CardProps) {
-  const kind = value === null ? 'back' : value === 0 ? 'wild' : 'number'
+  const text = value === 0 ? 'W' : String(value)
+  const classes = ['sb-card']
+  if (size) classes.push(`sb-card--${size}`)
+  if (value === null) classes.push('sb-card--back')
+  else if (value === undefined) classes.push('sb-card--empty')
+  else classes.push(`sb-card--${group(value)}`)
+  if (onClick) classes.push('sb-card--btn')
+  if (selected) classes.push('is-selected')
+  if (disabled) classes.push('is-inert')
   const common = {
-    className: 'card',
-    'data-kind': kind,
-    'data-size': size,
-    'data-band': value ? band(value) : undefined,
+    className: classes.join(' '),
     'aria-label': cardLabel(value),
   }
-  const face = value === null ? null : value === 0 ? 'SKIP-BO' : value
+  const style = fan
+    ? ({ '--rot': `${fan.rot}deg`, '--dy': `${fan.dy}px` } as CSSProperties)
+    : undefined
+  const body =
+    value === undefined ? (
+      <span className="sb-card__num">{emptyHint}</span>
+    ) : value === null ? null : (
+      <Face text={text} />
+    )
   if (!onClick)
     return (
-      <span role="img" {...common}>
-        {face}
+      <span role="img" {...common} style={style}>
+        {body}
       </span>
     )
   return (
     <button
       type="button"
       {...common}
-      aria-pressed={selected}
-      disabled={disabled}
-      onClick={onClick}
+      style={style}
+      aria-pressed={selected ?? false}
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
     >
-      {face}
+      {body}
     </button>
   )
 }
