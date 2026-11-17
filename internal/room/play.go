@@ -37,9 +37,18 @@ func (r *Room) discard(m *member, handIndex, pile int) *protocol.Error {
 	if err != nil {
 		return err
 	}
+	if err := r.discardCard(g, seat, handIndex, pile); err != nil {
+		return moveError(err)
+	}
+	r.autoplay()
+	return nil
+}
+
+// discardCard moves a hand card to a discard pile, ending the turn, and publishes the result.
+func (r *Room) discardCard(g *game.Game, seat, handIndex, pile int) error {
 	card, _ := g.Players[seat].Peek(game.Source{Kind: game.FromHand, Index: handIndex})
-	if e := g.Discard(seat, handIndex, pile); e != nil {
-		return moveError(e)
+	if err := g.Discard(seat, handIndex, pile); err != nil {
+		return err
 	}
 	r.publish([]protocol.Event{
 		event(protocol.EventCardDiscarded, seat, pile, card),
@@ -53,14 +62,24 @@ func (r *Room) pass(m *member) *protocol.Error {
 	if err != nil {
 		return err
 	}
+	if err := r.passTurn(g, seat); err != nil {
+		return moveError(err)
+	}
+	r.autoplay()
+	return nil
+}
+
+// passTurn ends the turn of a player with an empty hand and publishes the
+// result, including any build piles that a stalemate break cleared.
+func (r *Room) passTurn(g *game.Game, seat int) error {
 	var wasBuilt []int // build piles that a stalemate break may clear
 	for i, pile := range g.Build {
 		if len(pile) > 0 {
 			wasBuilt = append(wasBuilt, i)
 		}
 	}
-	if e := g.Pass(seat); e != nil {
-		return moveError(e)
+	if err := g.Pass(seat); err != nil {
+		return err
 	}
 	var events []protocol.Event
 	for _, i := range wasBuilt {
@@ -87,16 +106,9 @@ func (r *Room) running(m *member) (*game.Game, int, *protocol.Error) {
 
 // publish sends events and then each player's view of the state they led to.
 func (r *Room) publish(events []protocol.Event) {
-	for _, m := range r.members {
-		if m.out == nil {
-			continue
-		}
-		for _, e := range events {
-			m.out.Send(e)
-		}
-	}
+	r.emit(events...)
 	if r.phase == protocol.PhaseFinished {
-		r.broadcastRoom() // phase changed
+		r.afterPresenceChange() // refreshes the roster with the new phase; a finished room nobody watches is deleted
 	}
 	r.broadcastGame()
 }

@@ -1,0 +1,199 @@
+package room
+
+import (
+	"crypto/subtle"
+	"slices"
+	"time"
+
+	"github.com/claystation/skipbo/internal/protocol"
+)
+
+// Connection lifecycle: leaving, dropped connections and their grace period,
+// rejoining with a token, and deleting rooms nobody uses. Runs on the room goroutine.
+
+// post queues fn on the room goroutine without waiting; used by timers.
+func (r *Room) post(fn func()) {
+	select {
+	case r.cmds <- fn:
+	case <-r.quit:
+	}
+}
+
+// emit sends events to every connected player.
+func (r *Room) emit(events ...protocol.Event) {
+	for _, m := range r.members {
+		if m.out == nil {
+			continue
+		}
+		for _, e := range events {
+			m.out.Send(e)
+		}
+	}
+}
+
+func seatEvent(kind string, seat int) protocol.Event {
+	return protocol.Event{Type: protocol.TypeEvent, Kind: kind, Seat: &seat}
+}
+
+// leave handles an explicit leave. In a lobby the seat is freed; in a game the
+// player forfeits it: the server plays their turns and the token stops working.
+func (r *Room) leave(m *member, out Sender) {
+	i := r.seatOf(m)
+	if i < 0 || m.left || m.out != out {
+		return // already gone, or a connection that a rejoin has replaced
+	}
+	m.stopGrace()
+	m.out = nil
+	if r.phase == protocol.PhaseLobby {
+		r.removeFromLobby(m)
+		return
+	}
+	m.left, m.away = true, true
+	r.emit(seatEvent(protocol.EventPlayerLeft, i))
+	r.afterPresenceChange()
+	r.autoplay()
+}
+
+// disconnect handles a dropped connection. out identifies the connection, so a
+// connection that has already been replaced by a rejoin cannot undo it.
+func (r *Room) disconnect(m *member, out Sender) {
+	if m.out != out || m.left {
+		return
+	}
+	m.out = nil
+	m.stopGrace()
+	gen := m.gen
+	m.grace = time.AfterFunc(r.mgr.cfg.GraceTimeout, func() {
+		r.post(func() {
+			if m.gen == gen { // still disconnected: not rejoined or gone since
+				r.graceExpired(m)
+			}
+		})
+	})
+	if r.phase != protocol.PhaseLobby {
+		r.emit(seatEvent(protocol.EventPlayerDisconnected, r.seatOf(m)))
+	}
+	r.afterPresenceChange()
+}
+
+func (r *Room) graceExpired(m *member) {
+	m.grace = nil
+	switch r.phase {
+	case protocol.PhaseLobby:
+		r.removeFromLobby(m)
+	case protocol.PhasePlaying:
+		m.away = true
+		r.emit(seatEvent(protocol.EventPlayerAway, r.seatOf(m)))
+		r.afterPresenceChange()
+		r.autoplay()
+	}
+}
+
+func (r *Room) removeFromLobby(m *member) {
+	r.members = slices.DeleteFunc(r.members, func(x *member) bool { return x == m })
+	r.afterPresenceChange()
+}
+
+// afterPresenceChange refreshes everyone's roster and starts the idle timer if
+// nobody is left connected.
+func (r *Room) afterPresenceChange() {
+	if len(r.members) == 0 {
+		r.stop()
+		return
+	}
+	r.broadcastRoom()
+	if r.hasConnected() {
+		r.cancelIdle()
+		return
+	}
+	if r.phase == protocol.PhaseFinished {
+		r.stop()
+		return
+	}
+	if r.idle == nil {
+		r.idle = time.AfterFunc(r.mgr.cfg.IdleTimeout, func() {
+			r.post(func() {
+				if !r.hasConnected() {
+					r.stop()
+				}
+			})
+		})
+	}
+}
+
+func (r *Room) hasConnected() bool {
+	return slices.ContainsFunc(r.members, func(m *member) bool { return m.out != nil })
+}
+
+func (r *Room) cancelIdle() {
+	if r.idle != nil {
+		r.idle.Stop()
+		r.idle = nil
+	}
+}
+
+// rejoin gives the seat that owns token to a new connection, replacing any
+// connection still attached to it.
+func (r *Room) rejoin(token string, out Sender) (*member, *protocol.Error) {
+	var m *member
+	for _, x := range r.members {
+		if !x.left && subtle.ConstantTimeCompare([]byte(x.token), []byte(token)) == 1 {
+			m = x
+		}
+	}
+	if m == nil {
+		return nil, reject(protocol.ErrBadToken, "unknown token")
+	}
+	old := m.out
+	m.out, m.away = out, false
+	m.stopGrace()
+	if old != nil {
+		old.Close()
+	}
+	seat := r.seatOf(m)
+	out.Send(protocol.Joined{Type: protocol.TypeJoined, Code: r.code, Token: m.token, Seat: seat})
+	if r.phase != protocol.PhaseLobby {
+		r.emit(seatEvent(protocol.EventPlayerReconnected, seat))
+	}
+	r.cancelIdle()
+	r.broadcastRoom()
+	if r.game != nil {
+		out.Send(protocol.GameState{Type: protocol.TypeGameState, View: r.game.ViewFor(seat)})
+	}
+	// Seats that went away while nobody was present could not be played for;
+	// now that someone is back, catch the game up.
+	r.autoplay()
+	return m, nil
+}
+
+// autoplay plays the turns of away players so the game keeps moving: discard
+// the first hand card on the first discard pile, or pass with an empty hand.
+// It stops when the current player is present, or when nobody is.
+func (r *Room) autoplay() {
+	if !slices.ContainsFunc(r.members, func(m *member) bool { return !m.away }) {
+		return
+	}
+	for r.phase == protocol.PhasePlaying && r.members[r.game.Current].away {
+		g, seat := r.game, r.game.Current
+		var err error
+		if len(g.Players[seat].Hand) > 0 {
+			err = r.discardCard(g, seat, 0, 0)
+		} else {
+			err = r.passTurn(g, seat)
+		}
+		if err != nil {
+			r.mgr.log.Error("autoplay", "seat", seat, "err", err)
+			return
+		}
+	}
+}
+
+// stopGrace cancels a pending grace timer; gen also invalidates one that has
+// already fired and is queued.
+func (m *member) stopGrace() {
+	m.gen++
+	if m.grace != nil {
+		m.grace.Stop()
+		m.grace = nil
+	}
+}

@@ -9,12 +9,12 @@ import (
 	"sync"
 
 	"github.com/claystation/skipbo/internal/protocol"
+	"github.com/claystation/skipbo/internal/room"
 )
 
-// Sender delivers server messages to one connection. Send never blocks.
-type Sender interface {
-	Send(msg any)
-}
+// Sender delivers server messages to one connection. Send never blocks; Close
+// ends the connection without waiting for the peer.
+type Sender = room.Sender
 
 // Session handles one connection's decoded messages. Handle is called from the
 // connection's read loop, one message at a time; Close is called once when the

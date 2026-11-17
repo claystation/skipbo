@@ -23,6 +23,7 @@ import (
 type settings struct {
 	addr    string
 	origins []string
+	rooms   room.Config
 }
 
 // parseSettings reads flags, falling back to PORT and SKIPBO_ALLOWED_ORIGINS
@@ -36,13 +37,21 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	addr := fs.String("addr", defAddr, "listen address (default from PORT)")
 	origins := fs.String("origins", getenv("SKIPBO_ALLOWED_ORIGINS"),
 		"comma-separated extra origin hosts allowed to open WebSockets, e.g. play.example.com,*.example.org")
+	rooms := room.DefaultConfig()
+	fs.DurationVar(&rooms.GraceTimeout, "grace", rooms.GraceTimeout,
+		"how long a disconnected player keeps their seat before the server plays for them")
+	fs.DurationVar(&rooms.IdleTimeout, "idle", rooms.IdleTimeout,
+		"how long a room with nobody connected is kept")
 	if err := fs.Parse(args); err != nil {
 		return settings{}, err
+	}
+	if rooms.GraceTimeout <= 0 || rooms.IdleTimeout <= 0 {
+		return settings{}, errors.New("-grace and -idle must be positive")
 	}
 	if fs.NArg() > 0 {
 		return settings{}, fmt.Errorf("unexpected argument %q", fs.Arg(0))
 	}
-	s := settings{addr: *addr}
+	s := settings{addr: *addr, rooms: rooms}
 	for o := range strings.SplitSeq(*origins, ",") {
 		if o = strings.TrimSpace(o); o != "" {
 			s.origins = append(s.origins, o)
@@ -64,7 +73,7 @@ func main() {
 
 	cfg := server.DefaultConfig()
 	cfg.AllowedOrigins = set.origins
-	rooms := room.NewManager(log)
+	rooms := room.NewManager(log, set.rooms)
 	defer rooms.Close()
 	app := server.New(cfg, server.RoomHub(rooms), web.Dist(), log)
 	srv := &http.Server{

@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -29,13 +30,32 @@ const (
 )
 
 // Sender delivers server messages to one connection. Send must never block.
+// Close ends the connection; it is used when a seat is taken over by a newer one.
 type Sender interface {
 	Send(msg any)
+	Close()
+}
+
+// Config tunes room lifetimes.
+type Config struct {
+	// GraceTimeout is how long a disconnected player keeps their seat before
+	// they are removed from a lobby, or marked away in a game (when the server
+	// plays their turns until they return).
+	GraceTimeout time.Duration
+	// IdleTimeout is how long a room with no connected players is kept before
+	// it is deleted. A finished room with nobody connected is deleted at once.
+	IdleTimeout time.Duration
+}
+
+// DefaultConfig returns production defaults.
+func DefaultConfig() Config {
+	return Config{GraceTimeout: time.Minute, IdleTimeout: 10 * time.Minute}
 }
 
 // Manager is the registry of rooms.
 type Manager struct {
 	log *slog.Logger
+	cfg Config
 
 	mu     sync.Mutex
 	rooms  map[string]*Room
@@ -43,8 +63,8 @@ type Manager struct {
 }
 
 // NewManager returns an empty registry.
-func NewManager(log *slog.Logger) *Manager {
-	return &Manager{log: log, rooms: map[string]*Room{}}
+func NewManager(log *slog.Logger, cfg Config) *Manager {
+	return &Manager{log: log, cfg: cfg, rooms: map[string]*Room{}}
 }
 
 // Close stops every room. New rooms are refused afterwards.
@@ -80,7 +100,9 @@ func (m *Manager) create() (*Room, bool) {
 	}
 }
 
+// find returns the room with the given user-typed code, ignoring case and padding.
 func (m *Manager) find(code string) *Room {
+	code = strings.ToUpper(strings.TrimSpace(code))
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.rooms[code]
@@ -133,6 +155,10 @@ type member struct {
 	name  string
 	token string
 	out   Sender
+	away  bool // gone for good or past the grace period: the server plays this seat's turns
+	left  bool // left the game on purpose: the token no longer works
+	gen   int  // bumped on every disconnect, reconnect and leave, to ignore stale grace timers
+	grace *time.Timer
 }
 
 // Room is a lobby and, once started, a game. Its fields are owned by run.
@@ -146,6 +172,7 @@ type Room struct {
 	members []*member // index is the seat; see hostSeat
 	phase   string
 	game    *game.Game
+	idle    *time.Timer // set while nobody is connected
 }
 
 func newRoom(m *Manager, code string) *Room {
@@ -161,8 +188,18 @@ func (r *Room) run() {
 		case fn := <-r.cmds:
 			fn()
 		case <-r.quit:
+			r.releaseTimers()
 			return
 		}
+	}
+}
+
+// releaseTimers stops the idle and grace timers so a stopped room is not kept
+// alive by them. Runs on the room goroutine as it exits.
+func (r *Room) releaseTimers() {
+	r.cancelIdle()
+	for _, m := range r.members {
+		m.stopGrace()
 	}
 }
 
@@ -213,29 +250,10 @@ func (r *Room) join(name string, out Sender) (*member, *protocol.Error) {
 	}
 	m := &member{name: name, token: newToken(), out: out}
 	r.members = append(r.members, m)
+	r.cancelIdle()
 	out.Send(protocol.Joined{Type: protocol.TypeJoined, Code: r.code, Token: m.token, Seat: len(r.members) - 1})
 	r.broadcastRoom()
 	return m, nil
-}
-
-// leave removes a lobby member or disconnects an in-game one.
-func (r *Room) leave(m *member) {
-	if r.phase == protocol.PhaseLobby {
-		if i := r.seatOf(m); i >= 0 {
-			r.members = slices.Delete(r.members, i, i+1)
-		}
-		if len(r.members) == 0 {
-			r.stop()
-			return
-		}
-	} else {
-		m.out = nil
-		if r.phase == protocol.PhaseFinished && !slices.ContainsFunc(r.members, func(o *member) bool { return o.out != nil }) {
-			r.stop() // nobody can rejoin a finished game, so don't keep the room around
-			return
-		}
-	}
-	r.broadcastRoom()
 }
 
 func (r *Room) start(m *member) *protocol.Error {
@@ -261,7 +279,7 @@ func (r *Room) start(m *member) *protocol.Error {
 func (r *Room) broadcastRoom() {
 	players := make([]protocol.RoomPlayer, len(r.members))
 	for i, m := range r.members {
-		players[i] = protocol.RoomPlayer{Seat: i, Name: m.name, Connected: m.out != nil}
+		players[i] = protocol.RoomPlayer{Seat: i, Name: m.name, Connected: m.out != nil, Away: m.away}
 	}
 	for i, m := range r.members {
 		if m.out != nil {
