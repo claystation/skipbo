@@ -45,7 +45,7 @@ export function Card({
     <button
       type="button"
       {...common}
-      aria-pressed={selected ?? false}
+      aria-pressed={selected}
       disabled={disabled}
       onClick={onClick}
     >

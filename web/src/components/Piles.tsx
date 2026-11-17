@@ -15,15 +15,9 @@ export function BuildPile({
   index,
   legal,
   onSelect,
-}: PileProps & { height: number; index: number }) {
-  const label = `Build ${index + 1}`
+}: Pick<PileProps, 'legal' | 'onSelect'> & { height: number; index: number }) {
   return (
-    <Slot
-      label={label}
-      legal={legal}
-      onClick={onSelect}
-      count={height > 0 ? height : undefined}
-    >
+    <Slot label={`Build ${index + 1}`} legal={legal} onClick={onSelect}>
       {height > 0 && <Card value={height} />}
     </Slot>
   )
@@ -42,6 +36,7 @@ export function DiscardPile({
   return (
     <Slot
       label={`Discard ${index + 1}`}
+      size="sm"
       count={cards.length}
       legal={legal}
       selected={selected}

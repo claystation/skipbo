@@ -59,10 +59,16 @@
 .card[data-kind='back']::before {
   display: none;
 }
-.card[data-size='sm'] {
+.card[data-size='sm'],
+.slot[data-size='sm'] {
   --card-w: 2.6rem;
   --card-h: 3.7rem;
+}
+.card[data-size='sm'] {
   font-size: 1.05rem;
+}
+.card[data-kind='wild'][data-size='sm'] {
+  font-size: 0.6rem;
 }
 button.card {
   cursor: pointer;
@@ -78,8 +84,13 @@ button.card:hover:not(:disabled) {
   /* Non-motion cue for reduced-motion users. */
   outline: 2px solid var(--color-accent);
 }
-.card:disabled {
-  cursor: default;
+.card:disabled,
+.slot:disabled {
+  cursor: not-allowed;
+}
+.card:disabled,
+.slot:disabled .slot__well {
+  opacity: 0.55;
 }
 
 .slot {

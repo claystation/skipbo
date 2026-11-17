@@ -48,6 +48,11 @@ describe('piles', () => {
     expect(screen.queryByLabelText(/^Card/)).not.toBeInTheDocument()
   })
 
+  it('does not expose a target pile as a toggle', () => {
+    render(<BuildPile height={3} index={1} onSelect={() => {}} />)
+    expect(screen.getByRole('button')).not.toHaveAttribute('aria-pressed')
+  })
+
   it('shows the stock top and count', () => {
     render(<StockPile count={26} top={9} />)
     expect(screen.getByLabelText('Card 9')).toBeInTheDocument()

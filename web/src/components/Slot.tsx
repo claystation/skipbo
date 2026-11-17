@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 export interface SlotProps {
   label: string
   count?: number
+  size?: 'md' | 'sm'
   legal?: boolean
   selected?: boolean
   disabled?: boolean
@@ -14,6 +15,7 @@ export interface SlotProps {
 export function Slot({
   label,
   count,
+  size = 'md',
   legal,
   selected,
   disabled,
@@ -25,7 +27,11 @@ export function Slot({
       <span className="slot__well">
         {children}
         {count !== undefined && count > 0 && (
-          <span className="slot__count" aria-label={`${count} cards`}>
+          <span
+            className="slot__count"
+            role="img"
+            aria-label={`${count} cards`}
+          >
             {count}
           </span>
         )}
@@ -35,6 +41,7 @@ export function Slot({
   )
   const props = {
     className: 'slot',
+    'data-size': size,
     'data-legal': legal || undefined,
     'data-selected': selected || undefined,
   }
@@ -43,7 +50,7 @@ export function Slot({
     <button
       type="button"
       {...props}
-      aria-pressed={selected ?? false}
+      aria-pressed={selected}
       disabled={disabled}
       onClick={onClick}
     >
