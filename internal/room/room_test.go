@@ -142,7 +142,6 @@ func TestJoinErrors(t *testing.T) {
 		{"room full", protocol.JoinRoom, "Ed", code, protocol.ErrRoomFull},
 		{"empty name", protocol.CreateRoom, "   ", "", protocol.ErrInvalidName},
 		{"long name", protocol.CreateRoom, "012345678901234567890", "", protocol.ErrInvalidName},
-		{"control characters", protocol.CreateRoom, "Ada\nBo", "", protocol.ErrInvalidName},
 	}
 	for _, tc := range tests {
 		p := connect(m)
@@ -276,5 +275,60 @@ func TestManagerCloseStopsRooms(t *testing.T) {
 	p.do(protocol.CreateRoom, "Bo", "")
 	if got := lastError(p.conn); got != protocol.ErrServerBusy {
 		t.Errorf("create after Close: %q", got)
+	}
+}
+
+func TestCleanName(t *testing.T) {
+	tests := []struct {
+		in, want string
+		ok       bool
+	}{
+		{"Ada", "Ada", true},
+		{"  Ada   Lovelace\t", "Ada Lovelace", true},
+		{"A\u200bd\u202ea", "Ada", true}, // zero-width and bidi override dropped
+		{"A\x00d\x07a", "Ada", true},
+		{"Zoë 🎲", "Zoë 🎲", true},
+		{"", "", false},
+		{" \t\n", "", false},
+		{"\u200b\u200b", "", false},
+		{"\xff\xfe", "", false},
+		{strings.Repeat("é", MaxNameRunes), strings.Repeat("é", MaxNameRunes), true},
+		{strings.Repeat("é", MaxNameRunes+1), "", false},
+	}
+	for _, tc := range tests {
+		got, ok := cleanName(tc.in)
+		if ok != tc.ok || (ok && got != tc.want) {
+			t.Errorf("cleanName(%q) = %q, %v; want %q, %v", tc.in, got, ok, tc.want, tc.ok)
+		}
+	}
+}
+
+func TestDuplicateNicknameIsRefused(t *testing.T) {
+	m := newManager(t)
+	code, _ := newLobby(t, m, "Ada")
+	p := connect(m)
+	p.do(protocol.JoinRoom, "  aDA ", code)
+	if got := lastError(p.conn); got != protocol.ErrInvalidName {
+		t.Errorf("duplicate name: %q", got)
+	}
+}
+
+func TestRoomLimit(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.MaxRooms = 2
+	m := newManagerWith(t, cfg)
+	_, ps := newLobby(t, m, "A")
+	newLobby(t, m, "B")
+
+	p := connect(m)
+	p.do(protocol.CreateRoom, "C", "")
+	if got := lastError(p.conn); got != protocol.ErrTooManyRooms {
+		t.Fatalf("third room: %q", got)
+	}
+	// Joining existing rooms still works, and a freed slot can be reused.
+	ps[0].do(protocol.Leave, "", "")
+	p.do(protocol.CreateRoom, "C", "")
+	if _, ok := last[protocol.Joined](p.conn); !ok {
+		t.Errorf("room after one closed: %v", p.conn.all())
 	}
 }

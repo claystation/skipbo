@@ -89,7 +89,7 @@ Events describing a transition are sent immediately **before** the `game_state` 
 | `illegal_move`        | The engine rejected the move (`msg` says why).             |
 | `bad_token`           | `rejoin` with an unknown token, or the room is gone.       |
 | `too_many_rooms`      | The server is at its room limit.                           |
-| `server_busy`         | The server is at its connection limit or shutting down.    |
+| `server_busy`         | The server is shutting down or could not start the game.   |
 
 ## Lifecycle
 
@@ -105,6 +105,17 @@ Events describing a transition are sent immediately **before** the `game_state` 
 - `rejoin` with the stored token restores the seat at any time while the room exists; a connection still attached to that seat is closed. In a lobby the seat is freed once the grace period ends, so the token stops working.
 - In a game, when the grace period ends the seat is `away` (`player_away`): the server plays its turns (it discards the first hand card on the first discard pile, or passes with an empty hand) until the player rejoins. `leave` during a game forfeits the seat the same way, at once (`player_left`), and the token stops working.
 - A room with nobody connected is deleted after the idle timeout (`-idle`, default 10 minutes), and a finished room as soon as the last player disconnects. Rejoining a deleted room answers `bad_token`, the same as an unknown token.
+
+## Limits
+
+The server defends itself against misbehaving clients; the defaults are configurable (see the README):
+
+- Messages are limited to 2 KiB; a larger one closes the connection (close code 1009). Strings are capped at 256 bytes and indexes at 1023 before the engine sees them.
+- Each connection may send a burst of 30 messages and 10 per second sustained. Beyond that messages are dropped with `rate_limited`; a connection that keeps flooding is closed (1008).
+- Only text frames are accepted; binary frames close the connection (1003).
+- The server accepts at most 2000 open WebSockets (HTTP 503 otherwise) and 1000 open rooms (`too_many_rooms`).
+- The `Origin` header of browser connections must match the page's host or an allowed origin (HTTP 403 otherwise).
+- Nicknames lose control and invisible formatting characters, collapse whitespace, must be 1–20 characters and are unique within a room, ignoring case.
 
 ## Fixtures
 

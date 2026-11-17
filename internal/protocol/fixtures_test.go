@@ -6,6 +6,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/claystation/skipbo/internal/game"
@@ -243,6 +244,11 @@ func TestParseClient(t *testing.T) {
 		`{"type":"play","from":{"kind":"hand","index":"0"},"to":0}`,
 		`{"type":"discard","handIndex":0}`,
 		`{"type":"discard","handIndex":5000,"pile":0}`,
+		`{"type":"play","from":{"kind":"hand","index":1e999},"to":0}`,
+		`{"type":"play","from":{"kind":"hand","index":1.5},"to":0}`,
+		`{"type":"play","from":null,"to":null}`,
+		`{"type":"create_room","name":"` + strings.Repeat("x", 300) + `"}`,
+		`{"type":"discard","handIndex":"0","pile":"0"}`,
 	}
 	for _, s := range bad {
 		if _, err := ParseClient([]byte(s)); err == nil {

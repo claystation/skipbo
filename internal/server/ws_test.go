@@ -37,6 +37,7 @@ func testConfig() Config {
 	cfg := DefaultConfig()
 	cfg.PingInterval = 20 * time.Millisecond
 	cfg.PongTimeout = 300 * time.Millisecond
+	cfg.RatePerSecond, cfg.RateBurst = 10000, 10000 // bots in tests are not rate limited
 	return cfg
 }
 
