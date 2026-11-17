@@ -198,18 +198,24 @@ const hostSeat = 0
 
 func (r *Room) isHost(m *member) bool { return r.seatOf(m) == hostSeat }
 
-func (r *Room) join(name string, out Sender) (*member, string) {
+// reject builds a protocol error for a refused request.
+func reject(code, msg string) *protocol.Error {
+	e := protocol.NewError(code, msg)
+	return &e
+}
+
+func (r *Room) join(name string, out Sender) (*member, *protocol.Error) {
 	switch {
 	case r.phase != protocol.PhaseLobby:
-		return nil, protocol.ErrGameStarted
+		return nil, reject(protocol.ErrGameStarted, "the game has already started")
 	case len(r.members) >= game.MaxPlayers:
-		return nil, protocol.ErrRoomFull
+		return nil, reject(protocol.ErrRoomFull, "the room is full")
 	}
 	m := &member{name: name, token: newToken(), out: out}
 	r.members = append(r.members, m)
 	out.Send(protocol.Joined{Type: protocol.TypeJoined, Code: r.code, Token: m.token, Seat: len(r.members) - 1})
 	r.broadcastRoom()
-	return m, ""
+	return m, nil
 }
 
 // leave removes a lobby member or disconnects an in-game one.
@@ -224,28 +230,32 @@ func (r *Room) leave(m *member) {
 		}
 	} else {
 		m.out = nil
+		if r.phase == protocol.PhaseFinished && !slices.ContainsFunc(r.members, func(o *member) bool { return o.out != nil }) {
+			r.stop() // nobody can rejoin a finished game, so don't keep the room around
+			return
+		}
 	}
 	r.broadcastRoom()
 }
 
-func (r *Room) start(m *member) string {
+func (r *Room) start(m *member) *protocol.Error {
 	switch {
 	case !r.isHost(m):
-		return protocol.ErrNotHost
+		return reject(protocol.ErrNotHost, "only the host can start the game")
 	case r.phase != protocol.PhaseLobby:
-		return protocol.ErrGameStarted
+		return reject(protocol.ErrGameStarted, "the game has already started")
 	case len(r.members) < game.MinPlayers:
-		return protocol.ErrNotEnoughPlayers
+		return reject(protocol.ErrNotEnoughPlayers, "at least 2 players are needed")
 	}
 	g, err := game.New(game.DefaultConfig(len(r.members)), int64(mrand.Uint64()))
 	if err != nil {
 		r.mgr.log.Error("start game", "err", err)
-		return protocol.ErrServerBusy
+		return reject(protocol.ErrServerBusy, "could not start the game")
 	}
 	r.game, r.phase = g, protocol.PhasePlaying
 	r.broadcastRoom()
 	r.broadcastGame()
-	return ""
+	return nil
 }
 
 func (r *Room) broadcastRoom() {

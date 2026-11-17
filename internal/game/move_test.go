@@ -219,3 +219,25 @@ func TestDrawPileRecyclesWhenEmpty(t *testing.T) {
 			len(g.Players[0].Hand), len(g.Draw), len(g.Recycle))
 	}
 }
+
+func TestPeek(t *testing.T) {
+	p := Player{Stock: []Card{9, 8}, Hand: []Card{4, 5}, Discard: [][]Card{{1, 2}, nil}}
+	tests := []struct {
+		src  Source
+		want Card
+		ok   bool
+	}{
+		{Source{FromHand, 1}, 5, true},
+		{Source{FromStock, 0}, 8, true},
+		{Source{FromDiscard, 0}, 2, true},
+		{Source{FromDiscard, 1}, 0, false}, // empty
+		{Source{FromDiscard, 5}, 0, false},
+		{Source{FromHand, -1}, 0, false},
+		{Source{SourceKind(9), 0}, 0, false},
+	}
+	for _, tc := range tests {
+		if got, ok := p.Peek(tc.src); got != tc.want || ok != tc.ok {
+			t.Errorf("Peek(%+v) = %d, %v; want %d, %v", tc.src, got, ok, tc.want, tc.ok)
+		}
+	}
+}

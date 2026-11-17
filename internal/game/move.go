@@ -69,6 +69,15 @@ func (p *Player) source(s Source) (pile *[]Card, pos int, err error) {
 	return pile, len(*pile) - 1, nil
 }
 
+// Peek returns the card a source refers to, and false if the source is invalid or empty.
+func (p *Player) Peek(s Source) (Card, bool) {
+	pile, pos, err := p.source(s)
+	if err != nil {
+		return 0, false
+	}
+	return (*pile)[pos], true
+}
+
 // nextNeeded is the number a build pile requires next. Piles always hold
 // 1..len in order (wilds stand in for the number they replace), so length alone tells.
 func nextNeeded(pile []Card) Card { return Card(len(pile) + 1) }
