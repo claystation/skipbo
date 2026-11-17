@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/claystation/skipbo/internal/room"
 	"github.com/claystation/skipbo/internal/server"
 	"github.com/claystation/skipbo/web"
 )
@@ -63,7 +64,9 @@ func main() {
 
 	cfg := server.DefaultConfig()
 	cfg.AllowedOrigins = set.origins
-	app := server.New(cfg, server.NoRooms(), web.Dist(), log)
+	rooms := room.NewManager(log)
+	defer rooms.Close()
+	app := server.New(cfg, server.RoomHub(rooms), web.Dist(), log)
 	srv := &http.Server{
 		Addr:              set.addr,
 		Handler:           app,
