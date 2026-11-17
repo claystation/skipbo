@@ -34,7 +34,7 @@ export function OpponentPanel({ player, view, current }: OpponentPanelProps) {
             <DiscardPile key={i} cards={cards} index={i} />
           ))}
         </div>
-        <span className="opponent__status">
+        <span className="opponent__hand">
           {view.handCount} in hand
           <Card value={null} size="sm" />
         </span>

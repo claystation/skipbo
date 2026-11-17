@@ -4,6 +4,8 @@ import { Slot } from './Slot'
 
 interface PileProps {
   legal?: boolean
+  selected?: boolean
+  disabled?: boolean
   onSelect?: () => void
 }
 
@@ -33,24 +35,20 @@ export function DiscardPile({
   index,
   legal,
   selected,
+  disabled,
   onSelect,
-}: PileProps & { cards: CardValue[]; index: number; selected?: boolean }) {
+}: PileProps & { cards: CardValue[]; index: number }) {
   const top = cards.at(-1)
   return (
     <Slot
       label={`Discard ${index + 1}`}
       count={cards.length}
       legal={legal}
+      selected={selected}
+      disabled={disabled}
       onClick={onSelect}
     >
-      {top !== undefined && (
-        <Card
-          value={top}
-          size="sm"
-          selected={selected}
-          // The slot is the button; the card inside stays presentational.
-        />
-      )}
+      {top !== undefined && <Card value={top} size="sm" />}
     </Slot>
   )
 }
@@ -59,16 +57,21 @@ export function StockPile({
   count,
   top,
   selected,
+  disabled,
   onSelect,
-}: {
+}: Pick<PileProps, 'selected' | 'disabled' | 'onSelect'> & {
   count: number
   top: CardValue | null
-  selected?: boolean
-  onSelect?: () => void
 }) {
   return (
-    <Slot label="Stock" count={count} onClick={onSelect}>
-      {top !== null && <Card value={top} selected={selected} />}
+    <Slot
+      label="Stock"
+      count={count}
+      selected={selected}
+      disabled={disabled}
+      onClick={onSelect}
+    >
+      {top !== null && <Card value={top} />}
     </Slot>
   )
 }

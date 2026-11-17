@@ -4,6 +4,7 @@ export interface SlotProps {
   label: string
   count?: number
   legal?: boolean
+  selected?: boolean
   disabled?: boolean
   onClick?: () => void
   children?: ReactNode
@@ -14,6 +15,7 @@ export function Slot({
   label,
   count,
   legal,
+  selected,
   disabled,
   onClick,
   children,
@@ -31,10 +33,20 @@ export function Slot({
       <span>{label}</span>
     </>
   )
-  const props = { className: 'slot', 'data-legal': legal || undefined }
+  const props = {
+    className: 'slot',
+    'data-legal': legal || undefined,
+    'data-selected': selected || undefined,
+  }
   if (!onClick) return <span {...props}>{inner}</span>
   return (
-    <button type="button" {...props} disabled={disabled} onClick={onClick}>
+    <button
+      type="button"
+      {...props}
+      aria-pressed={selected ?? false}
+      disabled={disabled}
+      onClick={onClick}
+    >
       {inner}
     </button>
   )

@@ -38,7 +38,11 @@
 }
 .card[data-kind='wild'] {
   --band: linear-gradient(90deg, var(--card-wild-1), var(--card-wild-2));
-  background: linear-gradient(160deg, #fff7d6, #f1dcff);
+  background: linear-gradient(
+    160deg,
+    var(--card-wild-face-1),
+    var(--card-wild-face-2)
+  );
   font-size: 1rem;
   letter-spacing: 0.04em;
 }
@@ -67,12 +71,12 @@ button.card:hover:not(:disabled) {
   transform: translateY(-4px);
   box-shadow: var(--shadow-lift);
 }
-.card[aria-pressed='true'] {
+.card[aria-pressed='true'],
+.slot[data-selected] .card {
   transform: translateY(-10px);
   box-shadow: var(--shadow-lift);
-}
-.card[data-legal='true'] {
-  box-shadow: var(--shadow-glow);
+  /* Non-motion cue for reduced-motion users. */
+  outline: 2px solid var(--color-accent);
 }
 .card:disabled {
   cursor: default;
@@ -157,6 +161,13 @@ button.slot {
   font-weight: 600;
 }
 .opponent__status {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+.opponent__hand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--color-text-muted);
   font-size: 0.75rem;
 }

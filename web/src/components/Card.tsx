@@ -5,7 +5,6 @@ export interface CardProps {
   value: CardValue | null
   size?: 'md' | 'sm'
   selected?: boolean
-  legal?: boolean
   disabled?: boolean
   /** Makes the card a button. */
   onClick?: () => void
@@ -24,7 +23,6 @@ export function Card({
   value,
   size = 'md',
   selected,
-  legal,
   disabled,
   onClick,
 }: CardProps) {
@@ -34,11 +32,15 @@ export function Card({
     'data-kind': kind,
     'data-size': size,
     'data-band': value ? band(value) : undefined,
-    'data-legal': legal || undefined,
     'aria-label': cardLabel(value),
   }
   const face = value === null ? null : value === 0 ? 'SKIP-BO' : value
-  if (!onClick) return <span {...common}>{face}</span>
+  if (!onClick)
+    return (
+      <span role="img" {...common}>
+        {face}
+      </span>
+    )
   return (
     <button
       type="button"
