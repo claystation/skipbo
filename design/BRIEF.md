@@ -25,16 +25,16 @@ A rich, premium card-table atmosphere. Depth and lighting, felt or glassy surfac
 
 ## Components and states
 
-| Component       | States to show                                                                  |
-| --------------- | ------------------------------------------------------------------------------- |
-| Card            | 1-12, wild, face-down, stock-top; selected, legal-target, disabled, hover/focus |
-| Build pile      | empty, partial (top number), full/clearing                                      |
-| Discard pile    | empty, stacked (top card visible, depth hint), selectable                       |
-| Stock pile      | count badge, top card, empty                                                    |
-| Hand            | 1-5 cards, own turn vs waiting                                                  |
-| Opponent panel  | name, stock count + top, hand count, 4 discards, current turn, disconnected, away |
-| Turn indicator  | your turn, opponent's turn                                                      |
-| Toast           | info, error, event (e.g. pile cleared, player disconnected)                     |
+| Component      | States to show                                                                    |
+| -------------- | --------------------------------------------------------------------------------- |
+| Card           | 1-12, wild, face-down, stock-top; selected, legal-target, disabled, hover/focus   |
+| Build pile     | empty, partial (top number), full/clearing                                        |
+| Discard pile   | empty, stacked (top card visible, depth hint), selectable                         |
+| Stock pile     | count badge, top card, empty                                                      |
+| Hand           | 1-5 cards, own turn vs waiting                                                    |
+| Opponent panel | name, stock count + top, hand count, 4 discards, current turn, disconnected, away |
+| Turn indicator | your turn, opponent's turn                                                        |
+| Toast          | info, error, event (e.g. pile cleared, player disconnected)                       |
 
 ## Constraints
 
@@ -52,7 +52,7 @@ A rich, premium card-table atmosphere. Depth and lighting, felt or glassy surfac
 
 ## Output
 
-Exported HTML/CSS/assets into `design/export/`, with `design/NOTES.md` describing token names, component anatomy and any open questions. UI issues reference this folder.
+A single self-contained HTML page exported into `design/export/` (boards of every screen and component, with a Tokens board), with `design/NOTES.md` describing token names, component anatomy and any open questions. UI issues reference this folder.
 
 ## Done when
 
