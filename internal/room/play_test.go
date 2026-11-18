@@ -255,7 +255,7 @@ func TestRematchReturnsToTheLobbyWithTheSamePlayers(t *testing.T) {
 		t.Errorf("second game: phase = %q", r.Phase)
 	}
 	gs, _ := last[protocol.GameState](ps[1].conn)
-	if gs.View.Winner != nil || gs.View.Current != 0 {
+	if gs.View.Winner != nil || slices.Max(gs.View.Build) != 0 { // the first player is random
 		t.Errorf("second game did not start fresh: %+v", gs.View)
 	}
 }
