@@ -1,8 +1,35 @@
 import { useParams } from 'react-router-dom'
 import { AppRoot } from '../components/AppRoot'
-import { useGame } from '../net/context'
+import { useGame, useGameStore } from '../net/context'
+import { errorText } from '../net/errors'
 import { Landing } from '../screens/Landing'
 import { Lobby } from '../screens/Lobby'
+
+function Resuming() {
+  const store = useGameStore()
+  const error = useGame((s) => s.error)
+  return (
+    <main className="sb-screen" role="status">
+      <div className="sb-panel sb-landing">
+        <p>Rejoining your room…</p>
+        {error && (
+          <>
+            <p className="sb-help sb-help--error">
+              {errorText(error.code, error.msg)}
+            </p>
+            <button
+              type="button"
+              className="sb-btn"
+              onClick={() => store.leave()}
+            >
+              Start over
+            </button>
+          </>
+        )}
+      </div>
+    </main>
+  )
+}
 
 /** `/` and `/r/:code`: whichever screen the connection state calls for. */
 export function Home() {
@@ -15,9 +42,7 @@ export function Home() {
         <Lobby room={room} />
       ) : resuming ? (
         // A stored seat is being rejoined; don't flash the landing screen.
-        <main className="sb-screen" role="status">
-          Rejoining your room…
-        </main>
+        <Resuming />
       ) : (
         <Landing initialCode={code} />
       )}

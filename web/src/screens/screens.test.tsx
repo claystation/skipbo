@@ -2,26 +2,12 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import { GameContext } from '../net/context'
-import { initialState, type GameStore, type State } from '../net/store'
+import { fakeStore } from '../net/testing'
+import type { State } from '../net/store'
 import lobbyFixture from '../protocol/fixtures/lobby.json'
 import type { Room } from '../protocol/types'
 import { Landing } from './Landing'
 import { LobbyView } from './Lobby'
-
-function fakeStore(patch: Partial<State> = {}) {
-  const sent: unknown[] = []
-  const state: State = { ...initialState, status: 'open', ...patch }
-  const store: GameStore = {
-    getState: () => state,
-    subscribe: () => () => {},
-    connect() {},
-    disconnect() {},
-    send: (m) => void sent.push(m),
-    leave() {},
-    dismissError() {},
-  }
-  return { store, sent }
-}
 
 function renderLanding(patch?: Partial<State>, code?: string) {
   const { store, sent } = fakeStore(patch)

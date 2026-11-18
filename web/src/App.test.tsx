@@ -3,18 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { App } from './App'
 import { GameContext } from './net/context'
-import type { GameStore } from './net/store'
-import { initialState } from './net/store'
+import { fakeStore } from './net/testing'
 
-const store: GameStore = {
-  getState: () => initialState,
-  subscribe: () => () => {},
-  connect() {},
-  disconnect() {},
-  send() {},
-  leave() {},
-  dismissError() {},
-}
+const { store } = fakeStore({ status: 'connecting' })
 
 function renderAt(path: string) {
   render(
