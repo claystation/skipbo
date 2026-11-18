@@ -2,11 +2,13 @@ package room
 
 import (
 	"log/slog"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/claystation/skipbo/internal/game"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -358,5 +360,27 @@ func TestStatsAndLogsCarryNoPersonalData(t *testing.T) {
 		if strings.Contains(logs, secret) {
 			t.Errorf("logs leak %q:\n%s", secret, logs)
 		}
+	}
+}
+
+func TestSeedAndStockSizeOverrides(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.Seed, cfg.StockSize = 99, 4
+	start := func() game.View {
+		m := newManagerWith(t, cfg)
+		_, ps := newLobby(t, m, "Ada", "Bo")
+		ps[0].do(protocol.StartGame, "", "")
+		gs, ok := last[protocol.GameState](ps[0].conn)
+		if !ok {
+			t.Fatal("no game_state")
+		}
+		return gs.View
+	}
+	a, b := start(), start()
+	if a.Players[0].StockCount != 4 {
+		t.Errorf("stock = %d, want 4", a.Players[0].StockCount)
+	}
+	if !reflect.DeepEqual(a, b) {
+		t.Error("same seed must deal the same game")
 	}
 }
