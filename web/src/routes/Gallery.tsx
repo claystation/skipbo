@@ -43,9 +43,19 @@ function room(key: string) {
   return msg.room
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  stage,
+  children,
+}: {
+  title: string
+  stage?: boolean
+  children: ReactNode
+}) {
   return (
-    <section className="gallery__section">
+    <section
+      className={`gallery__section${stage ? ' gallery__section--stage' : ''}`}
+    >
       <h2>{title}</h2>
       {children}
     </section>
@@ -65,7 +75,7 @@ export function Gallery() {
   const opponent = g2.players[1]
 
   const table = (title: string, v: GameView, players: RoomPlayer[]) => (
-    <Section title={title}>
+    <Section title={title} stage>
       <AppRoot theme={theme} {...size}>
         <GameTable view={v} players={players} code={code} />
       </AppRoot>

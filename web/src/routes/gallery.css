@@ -3,7 +3,7 @@
   padding: var(--space-6);
   display: grid;
   gap: var(--space-6);
-  justify-items: start;
+  justify-items: stretch;
   background: var(--color-bg-1);
   color: var(--color-text);
 }
@@ -23,7 +23,12 @@
 .gallery__section {
   display: grid;
   gap: var(--space-3);
-  max-inline-size: 100%;
+  /* Room for lifted and fanned cards, which extend past their box. */
+  padding-block: var(--space-4);
+  min-inline-size: 0;
+}
+/* Fixed-size table stages scroll; component specimens never do. */
+.gallery__section--stage {
   overflow-x: auto;
 }
 .gallery__section h2 {
