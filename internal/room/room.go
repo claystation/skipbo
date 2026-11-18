@@ -48,6 +48,11 @@ type Config struct {
 	IdleTimeout time.Duration
 	// MaxRooms caps open rooms (0 = unlimited); creating more fails with too_many_rooms.
 	MaxRooms int
+	// Seed makes every game's shuffle deterministic when non-zero (for end-to-end
+	// tests). Zero means a fresh random seed per game.
+	Seed int64
+	// StockSize overrides the stock pile size when positive (tests use a short game).
+	StockSize int
 }
 
 // DefaultConfig returns production defaults.
@@ -307,7 +312,15 @@ func (r *Room) start(m *member) *protocol.Error {
 	case len(r.members) < game.MinPlayers:
 		return reject(protocol.ErrNotEnoughPlayers, "at least 2 players are needed")
 	}
-	g, err := game.New(game.DefaultConfig(len(r.members)), int64(mrand.Uint64()))
+	cfg := game.DefaultConfig(len(r.members))
+	if r.mgr.cfg.StockSize > 0 {
+		cfg.StockSize = r.mgr.cfg.StockSize
+	}
+	seed := r.mgr.cfg.Seed
+	if seed == 0 {
+		seed = int64(mrand.Uint64())
+	}
+	g, err := game.New(cfg, seed)
 	if err != nil {
 		r.log.Error("start game", "err", err)
 		return reject(protocol.ErrServerBusy, "could not start the game")

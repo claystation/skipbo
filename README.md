@@ -32,7 +32,9 @@ npm run dev   # Vite dev server with HMR
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-CI (`.github/workflows/ci.yml`) runs the Go checks, the frontend checks and a Docker build (no push) on every PR.
+End-to-end tests (in `e2e/`, Playwright) open 2–4 browser contexts in one room and play a seeded game to the end, plus a reload-mid-game and a phone-viewport run. `make e2e` builds everything and runs them (once: `cd e2e && npm ci && npx playwright install chromium`). To target a running server instead, set `E2E_BASE_URL`; start it with `-seed 1 -stock-size 3` (or `SKIPBO_SEED` / `SKIPBO_STOCK_SIZE`) so games stay short.
+
+CI (`.github/workflows/ci.yml`) runs the Go checks, the frontend checks, a Docker build (no push) and the E2E suite against that image on every PR.
 
 Commit and PR-title conventions and the release process are in [CONTRIBUTING.md](CONTRIBUTING.md).
 

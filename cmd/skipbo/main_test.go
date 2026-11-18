@@ -41,6 +41,12 @@ func TestParseSettings(t *testing.T) {
 		{"limits", []string{"-max-rooms", "7", "-max-conns", "9"}, nil, want(func(s *settings) {
 			s.rooms.MaxRooms, s.server.MaxConns = 7, 9
 		})},
+		{"test knobs", []string{"-seed", "42", "-stock-size", "3"}, nil, want(func(s *settings) {
+			s.rooms.Seed, s.rooms.StockSize = 42, 3
+		})},
+		{"test knobs from env", nil, map[string]string{"SKIPBO_SEED": "7", "SKIPBO_STOCK_SIZE": "2"}, want(func(s *settings) {
+			s.rooms.Seed, s.rooms.StockSize = 7, 2
+		})},
 	}
 	for _, tc := range tests {
 		got, err := parseSettings(tc.args, env(tc.env))
@@ -48,7 +54,10 @@ func TestParseSettings(t *testing.T) {
 			t.Errorf("%s: got %+v, %v; want %+v", tc.name, got, err, tc.want)
 		}
 	}
-	for _, args := range [][]string{{"extra"}, {"-grace", "0s"}, {"-idle", "-1m"}} {
+	if _, err := parseSettings(nil, env(map[string]string{"SKIPBO_SEED": "abc"})); err == nil {
+		t.Error("malformed SKIPBO_SEED: want error")
+	}
+	for _, args := range [][]string{{"extra"}, {"-grace", "0s"}, {"-idle", "-1m"}, {"-stock-size", "-1"}, {"-stock-size", "999"}, {"-stock-size", "40"}} {
 		if _, err := parseSettings(args, env(nil)); err == nil {
 			t.Errorf("%v: want error", args)
 		}

@@ -4,6 +4,7 @@ bin
 docs
 web/node_modules
 web/dist
+e2e
 **/*.md
 Dockerfile
 docker-compose.yml
