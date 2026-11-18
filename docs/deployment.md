@@ -1,0 +1,101 @@
+# Deployment
+
+Skip-Bo Online is one self-contained process: the Go server embeds the built frontend, serves the WebSocket endpoint and keeps every room **in memory**. Run **one instance** per site (rooms are not shared between instances, and a restart ends running games).
+
+## Run the image
+
+Release images are published to GitHub Container Registry as `ghcr.io/claystation/skipbo`, tagged `X.Y.Z`, `X.Y` and `latest`:
+
+```bash
+docker run -d --name skipbo --restart unless-stopped -p 8080:8080 ghcr.io/claystation/skipbo:latest
+```
+
+Then open `http://localhost:8080`. The image is distroless, runs as a non-root user and exposes port 8080. `GET /healthz` returns `{"status":"ok"}` and is suitable for health checks.
+
+Or with Compose (see `docker-compose.yml` in the repository for a build-from-source variant):
+
+```yaml
+services:
+  skipbo:
+    image: ghcr.io/claystation/skipbo:latest
+    ports:
+      - "8080:8080"
+    # Only needed when the proxy rewrites Host (see below):
+    # environment:
+    #   SKIPBO_ALLOWED_ORIGINS: play.example.com
+    restart: unless-stopped
+```
+
+## Configuration
+
+Each option is a flag with an environment-variable default (flags win). Pass flags after the image name: `docker run ... ghcr.io/claystation/skipbo:latest -max-rooms 200`.
+
+| Variable / flag                       | Default | Meaning                                                                                                                             |
+| ------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT` / `-addr`                      | `:8080` | Listen address. `PORT=9000` means `:9000`.                                                                                          |
+| `SKIPBO_ALLOWED_ORIGINS` / `-origins` | none    | Comma-separated extra origin hosts allowed to open WebSockets (`play.example.com,*.example.org`). The site's own host always works. |
+| `-grace`                              | `1m`    | How long a disconnected player keeps their seat before the server plays their turns.                                                |
+| `-idle`                               | `10m`   | How long a room with nobody connected is kept.                                                                                      |
+| `-max-rooms`                          | `1000`  | Cap on open rooms (`0` = unlimited).                                                                                                |
+| `-max-conns`                          | `2000`  | Cap on open WebSockets (`0` = unlimited).                                                                                           |
+
+Logs are JSON on stdout. `GET /metrics` serves Prometheus-format gauges and counters (names in the README). `SKIPBO_SEED` / `SKIPBO_STOCK_SIZE` exist for the end-to-end tests only; never set them in production.
+
+## Behind a reverse proxy (TLS and WebSockets)
+
+Terminate TLS at a reverse proxy and forward to port 8080. The proxy **must pass WebSocket upgrades** on `/ws` and keep them open longer than its default idle timeout (the server pings every 20 s, so any timeout above ~60 s is safe).
+
+If the proxy rewrites the `Host` header, either keep the original (`proxy_set_header Host $host`, below) or list the public host in `SKIPBO_ALLOWED_ORIGINS`; otherwise the browser's origin check fails and the WebSocket is refused.
+
+### Caddy
+
+Caddy upgrades WebSockets automatically and obtains certificates for you:
+
+```caddyfile
+play.example.com {
+	# Keep /metrics private.
+	@metrics path /metrics
+	respond @metrics 404
+
+	reverse_proxy localhost:8080
+}
+```
+
+### nginx
+
+```nginx
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 443 ssl;
+    server_name play.example.com;
+    # ssl_certificate / ssl_certificate_key (for example from certbot)
+
+    # Keep /metrics private.
+    location = /metrics { return 404; }
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_read_timeout 120s;
+    }
+}
+```
+
+`/metrics` and `/healthz` are unauthenticated. Scrape `/metrics` over a private network (or from the proxy host at `localhost:8080`) and do not expose it publicly.
+
+## Releases
+
+Releases are cut by [release-please](https://github.com/googleapis/release-please): merging its release PR on `main` tags the version, creates the GitHub release and publishes the image (workflow `.github/workflows/release.yml`). See [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+First release (v0.1.0):
+
+1. Merge the open "chore(main): release 0.1.0" PR. The config pins the version with `release-as`, so the first release is `0.1.0` rather than a computed bump.
+2. In a follow-up commit, remove `"release-as"` from `release-please-config.json`; left in place it pins every later release to the same version.
+3. Verify the image: `docker pull ghcr.io/claystation/skipbo:0.1.0`, run it as above and check `curl localhost:8080/healthz`. If the package is private, make it public under the repository's Packages settings.

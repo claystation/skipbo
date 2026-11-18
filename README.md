@@ -38,6 +38,14 @@ CI (`.github/workflows/ci.yml`) runs the Go checks, the frontend checks, a Docke
 
 Commit and PR-title conventions and the release process are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Deployment
+
+```bash
+docker run -d -p 8080:8080 ghcr.io/claystation/skipbo:latest
+```
+
+The image is published with each release; until the first one is out, build it yourself with `docker build -t skipbo .`. Configuration, running behind a TLS-terminating reverse proxy (Caddy and nginx examples, including the WebSocket upgrade) and the release process are in [`docs/deployment.md`](docs/deployment.md).
+
 ## Layout
 
 ```
@@ -46,7 +54,8 @@ internal/game     pure game engine (no I/O)
 internal/room     rooms and lobby
 internal/server   HTTP / WebSocket
 web/              frontend (Vite + React + TS)
-docs/             plan and protocol
+docs/             plan, protocol and deployment
+e2e/              Playwright end-to-end tests
 ```
 
 ## License
