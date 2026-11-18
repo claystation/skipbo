@@ -8,6 +8,10 @@ export interface PileProps {
   selected?: boolean
   disabled?: boolean
   onSelect?: () => void
+  /** `data-source`: the top card can be picked up by dragging. */
+  dragId?: string
+  /** `data-target`: cards can be dropped here. */
+  dropId?: string
 }
 
 /** More cards in a pile show more of the stack behind the top card. */
@@ -46,6 +50,8 @@ function Pile({
   selected,
   disabled,
   onSelect,
+  dragId,
+  dropId,
 }: PileBaseProps) {
   const classes = ['sb-pile', `sb-pile--${kind}`]
   if (size) classes.push(`sb-pile--${size}`)
@@ -80,11 +86,18 @@ function Pile({
       aria-pressed={kind === 'build' ? undefined : (selected ?? false)}
       aria-disabled={disabled || undefined}
       onClick={disabled ? undefined : onSelect}
+      data-source={dragId}
+      data-target={dropId}
     >
       {inner}
     </button>
   ) : (
-    <span className={classes.join(' ')} role="img" aria-label={aria}>
+    <span
+      className={classes.join(' ')}
+      role="img"
+      aria-label={aria}
+      data-target={dropId}
+    >
       {inner}
     </span>
   )
@@ -115,7 +128,7 @@ export function BuildPile({
   height,
   index,
   ...rest
-}: Pick<PileProps, 'legal' | 'disabled' | 'onSelect'> & {
+}: Pick<PileProps, 'legal' | 'disabled' | 'onSelect' | 'dropId'> & {
   height: number
   index: number
 }) {

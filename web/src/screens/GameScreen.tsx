@@ -1,12 +1,39 @@
-import { useGame } from '../net/context'
 import { GameTable } from '../components/GameTable'
+import { useTableControls } from '../interaction/useTableControls'
+import { useGame, useGameStore } from '../net/context'
+import { errorText } from '../net/errors'
+import type { GameView, Room } from '../protocol/types'
 
 /** The live game: the table fed from the store. Renders nothing until the first snapshot. */
 export function GameScreen() {
   const view = useGame((s) => s.view)
   const room = useGame((s) => s.room)
   if (!view || !room) return <WaitingForGame />
-  return <GameTable view={view} players={room.players} code={room.code} />
+  return <LiveTable view={view} room={room} />
+}
+
+function LiveTable({ view, room }: { view: GameView; room: Room }) {
+  const store = useGameStore()
+  const error = useGame((s) => s.error)
+  const controls = useTableControls(view, store.send, error?.id)
+  // A local hint explains an attempt that was never sent; otherwise show the server's reason.
+  const problem = controls.notice
+    ? { text: controls.notice, onDismiss: controls.clearNotice }
+    : error
+      ? {
+          text: errorText(error.code, error.msg),
+          onDismiss: store.dismissError,
+        }
+      : undefined
+  return (
+    <GameTable
+      view={view}
+      players={room.players}
+      code={room.code}
+      controls={controls}
+      problem={problem}
+    />
+  )
 }
 
 function WaitingForGame() {

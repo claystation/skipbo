@@ -1777,3 +1777,18 @@ button.sb-pile.is-inert {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ---------- Interaction ---------- */
+/* Sources are dragged with the pointer: stop the browser from scrolling instead. */
+[data-source] {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sb-ghost {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  transform: translate(-50%, -60%) rotate(4deg) scale(1.06);
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.45));
+}
