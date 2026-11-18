@@ -1843,6 +1843,9 @@ button.sb-pile.is-inert {
   right: var(--space-3);
   z-index: 31;
   width: min(320px, calc(100% - 2 * var(--space-3)));
+  /* The app root clips overflow: scroll inside the panel on short landscape screens. */
+  max-height: calc(100% - 60px - var(--space-3));
+  overflow-y: auto;
   padding: var(--space-4);
   display: grid;
   gap: var(--space-4);

@@ -38,6 +38,15 @@ function context(): AudioContext | null {
   return ctx
 }
 
+/**
+ * Creates and resumes the audio context. Call it from a user gesture: Safari/iOS only
+ * unlock audio there, and cues fire from network events, which are not gestures.
+ */
+export function unlockAudio(): void {
+  const ac = context()
+  if (ac?.state === 'suspended') void ac.resume().catch(() => {})
+}
+
 /** Plays a cue at `volume` (0..1). Silent where audio is unavailable or still locked. */
 export function playSound(kind: SoundKind, volume: number): void {
   if (volume <= 0) return

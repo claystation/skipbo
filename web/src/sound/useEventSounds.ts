@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { GameEvent } from '../net/store'
 import { useSetting } from '../settings/settings'
-import { playSound, type SoundKind } from './sounds'
+import { playSound, unlockAudio, type SoundKind } from './sounds'
 
 /** One cue per snapshot: the most notable thing that happened wins. */
 export function soundFor(events: GameEvent[], you: number): SoundKind | null {
@@ -21,6 +21,17 @@ export function useEventSounds(events: GameEvent[], seq: number, you: number) {
   const volume = useSetting('volume')
   // Events already on screen at mount (a resume or reload) are history, not news.
   const played = useRef(seq)
+  // Browsers keep audio locked until a gesture; unlock on the player's first one.
+  useEffect(() => {
+    const events = ['pointerdown', 'keydown'] as const
+    const off = () => events.forEach((t) => window.removeEventListener(t, on))
+    const on = () => {
+      unlockAudio()
+      off()
+    }
+    events.forEach((t) => window.addEventListener(t, on))
+    return off
+  }, [])
   useEffect(() => {
     if (played.current === seq) return
     played.current = seq

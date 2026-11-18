@@ -35,6 +35,14 @@ function SettingsPanel({ id, onClose }: { id: string; onClose: () => void }) {
   useEffect(() => {
     root.current?.querySelector('input')?.focus()
   }, [])
+  // On the document, so Escape closes the panel even after focus has moved elsewhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
   return (
     <section
       ref={root}
@@ -42,9 +50,6 @@ function SettingsPanel({ id, onClose }: { id: string; onClose: () => void }) {
       className="sb-settings"
       role="dialog"
       aria-label="Settings"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose()
-      }}
     >
       <h2>Settings</h2>
       <label className="sb-settings__row">
