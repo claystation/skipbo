@@ -29,7 +29,13 @@ type Hub interface {
 	Connect(Sender) Session
 }
 
-// Server serves the WebSocket endpoint, /healthz and the embedded frontend.
+// StatsSource is implemented by hubs that can report game statistics; the
+// server adds them to /metrics.
+type StatsSource interface {
+	Stats() room.Stats
+}
+
+// Server serves the WebSocket endpoint, /healthz, /metrics and the embedded frontend.
 type Server struct {
 	cfg     Config
 	hub     Hub
@@ -52,6 +58,7 @@ func New(cfg Config, hub Hub, static fs.FS, log *slog.Logger) *Server {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
+	s.mux.HandleFunc("/metrics", s.serveMetrics)
 	s.mux.Handle("/", spa(staticOrPlaceholder(static)))
 	return s
 }

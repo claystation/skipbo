@@ -44,6 +44,7 @@ func (r *Room) leave(m *member, out Sender) {
 	}
 	m.stopGrace()
 	m.out = nil
+	r.log.Info("player left", "seat", i)
 	if r.phase == protocol.PhaseLobby {
 		r.removeFromLobby(m)
 		return
@@ -62,6 +63,8 @@ func (r *Room) disconnect(m *member, out Sender) {
 	}
 	m.out = nil
 	m.stopGrace()
+	seat := r.seatOf(m)
+	r.log.Info("player disconnected", "seat", seat)
 	gen := m.gen
 	m.grace = time.AfterFunc(r.mgr.cfg.GraceTimeout, func() {
 		r.post(func() {
@@ -71,7 +74,7 @@ func (r *Room) disconnect(m *member, out Sender) {
 		})
 	})
 	if r.phase != protocol.PhaseLobby {
-		r.emit(seatEvent(protocol.EventPlayerDisconnected, r.seatOf(m)))
+		r.emit(seatEvent(protocol.EventPlayerDisconnected, seat))
 	}
 	r.afterPresenceChange()
 }
@@ -82,8 +85,10 @@ func (r *Room) graceExpired(m *member) {
 	case protocol.PhaseLobby:
 		r.removeFromLobby(m)
 	case protocol.PhasePlaying:
+		seat := r.seatOf(m)
+		r.log.Info("player away", "seat", seat)
 		m.away = true
-		r.emit(seatEvent(protocol.EventPlayerAway, r.seatOf(m)))
+		r.emit(seatEvent(protocol.EventPlayerAway, seat))
 		r.afterPresenceChange()
 		r.autoplay()
 	}
@@ -151,6 +156,7 @@ func (r *Room) rejoin(token string, out Sender) (*member, *protocol.Error) {
 		old.Close()
 	}
 	seat := r.seatOf(m)
+	r.log.Info("player rejoined", "seat", seat)
 	out.Send(protocol.Joined{Type: protocol.TypeJoined, Code: r.code, Token: m.token, Seat: seat})
 	if r.phase != protocol.PhaseLobby {
 		r.emit(seatEvent(protocol.EventPlayerReconnected, seat))
@@ -182,7 +188,7 @@ func (r *Room) autoplay() {
 			err = r.passTurn(g, seat)
 		}
 		if err != nil {
-			r.mgr.log.Error("autoplay", "seat", seat, "err", err)
+			r.log.Error("autoplay", "seat", seat, "err", err)
 			return
 		}
 	}

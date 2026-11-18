@@ -157,11 +157,15 @@ func TestIllegalIntentsOnlyErrorTheSender(t *testing.T) {
 }
 
 func TestWinEndsGame(t *testing.T) {
-	ps := startRigged(t, riggedGame([]game.Card{1}, []game.Card{12, 2}, nil))
+	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]game.Card{1}, []game.Card{12, 2}, nil))
+	ps := rg.ps
 	n := len(ps[1].conn.all())
 
 	ps[0].s.Handle(playMsg("stock", 0, 0))
 
+	if st := rg.m.Stats(); st.GamesStarted != 1 || st.GamesFinished != 1 {
+		t.Errorf("stats after win: %+v", st)
+	}
 	want := []string{"event:card_played", "event:game_over", protocol.TypeRoomState, protocol.TypeGameState}
 	if got := kinds(ps[1].conn, n); !slices.Equal(got, want) {
 		t.Fatalf("got %v, want %v", got, want)

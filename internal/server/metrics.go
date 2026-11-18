@@ -1,0 +1,32 @@
+package server
+
+import (
+	"fmt"
+	"net/http"
+)
+
+// serveMetrics writes counters and gauges in the Prometheus text format.
+// It carries no per-room or per-player data. Like /healthz it is unauthenticated;
+// keep it off the public internet (see the deployment notes in the README).
+func (s *Server) serveMetrics(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	s.mu.Lock()
+	conns := len(s.conn)
+	s.mu.Unlock()
+
+	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+	metric := func(name, kind, help string, v any) {
+		fmt.Fprintf(w, "# HELP %s %s\n# TYPE %s %s\n%s %v\n", name, help, name, kind, name, v)
+	}
+	metric("skipbo_connections_active", "gauge", "Open WebSocket connections.", conns)
+	if src, ok := s.hub.(StatsSource); ok {
+		st := src.Stats()
+		metric("skipbo_rooms_active", "gauge", "Open rooms.", st.Rooms)
+		metric("skipbo_games_started_total", "counter", "Games started since the process began.", st.GamesStarted)
+		metric("skipbo_games_finished_total", "counter", "Games that ended with a winner since the process began.", st.GamesFinished)
+	}
+}
