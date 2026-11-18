@@ -1,4 +1,5 @@
 import { GameTable } from '../components/GameTable'
+import { GameOver } from './GameOver'
 import { useTableControls } from '../interaction/useTableControls'
 import { useGame, useGameStore } from '../net/context'
 import { errorText } from '../net/errors'
@@ -8,7 +9,17 @@ import type { GameView, Room } from '../protocol/types'
 export function GameScreen() {
   const view = useGame((s) => s.view)
   const room = useGame((s) => s.room)
+  const store = useGameStore()
   if (!view || !room) return <WaitingForGame />
+  if (view.winner !== null)
+    return (
+      <GameOver
+        view={view}
+        players={room.players}
+        onRematch={() => store.send({ type: 'rematch' })}
+        onLeave={() => store.leave()}
+      />
+    )
   return <LiveTable view={view} room={room} />
 }
 

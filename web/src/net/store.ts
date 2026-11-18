@@ -132,7 +132,14 @@ export function createGameStore(opts: StoreOptions): GameStore {
           break
         }
         case 'room_state':
-          set({ room: msg.room })
+          // Back in the lobby (a rematch): the finished game must not show
+          // while the next one is dealt.
+          if (msg.room.phase === 'lobby') incoming = []
+          set(
+            msg.room.phase === 'lobby'
+              ? { room: msg.room, view: null, events: [] }
+              : { room: msg.room },
+          )
           break
         case 'game_state':
           set({ view: msg.view, events: incoming, seq: state.seq + 1 })

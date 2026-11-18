@@ -219,6 +219,7 @@ func TestParseClient(t *testing.T) {
 		`{"type":"play","from":{"kind":"discard","index":3},"to":3}`,
 		`{"type":"discard","handIndex":0,"pile":0}`,
 		`{"type":"pass"}`,
+		`{"type":"rematch"}`,
 		`{"type":"leave"}`,
 	}
 	for _, s := range good {

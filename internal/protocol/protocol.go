@@ -26,6 +26,7 @@ const (
 	Play       = "play"
 	Discard    = "discard"
 	Pass       = "pass"
+	Rematch    = "rematch"
 	Leave      = "leave"
 )
 
@@ -167,7 +168,7 @@ func (m *ClientMessage) validate() error {
 		if !inRange(*m.HandIndex) || !inRange(*m.Pile) {
 			return errors.New("index out of range")
 		}
-	case StartGame, Pass, Leave:
+	case StartGame, Pass, Rematch, Leave:
 	default:
 		return fmt.Errorf("unknown message type %q", m.Type)
 	}
