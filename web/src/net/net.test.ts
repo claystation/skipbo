@@ -208,6 +208,15 @@ describe('game store', () => {
     expect(store.getState().events).toEqual([])
   })
 
+  it('drops the finished game when the room goes back to the lobby', () => {
+    connect(memoryStorage())
+    last().recv(game2p)
+    expect(store.getState().view).not.toBeNull()
+    last().recv(lobby)
+    expect(store.getState().view).toBeNull()
+    expect(store.getState().events).toEqual([])
+  })
+
   it('leave clears the stored seat', () => {
     const s = memoryStorage()
     connect(s)

@@ -19,6 +19,7 @@ One WebSocket per player at `/ws`. Every frame is a single JSON text message wit
 | `play`        | `from: {kind, index?}`, `to`                         | Play a card onto build pile `to` (0–3).                  |
 | `discard`     | `handIndex`, `pile`                                   | Discard a hand card on own discard pile; ends the turn.  |
 | `pass`        |                                                       | End the turn with an empty hand (only possible when the draw pile is exhausted). |
+| `rematch`     |                                                       | After a game ends: return the room to its lobby with the same players. Any present player may send it; repeating it is harmless. |
 | `leave`       |                                                       | Leave the room. In a lobby the seat is freed; in a game the player forfeits the seat to the server (see `player_left`). |
 
 `from.kind` is `hand` (`index` = hand position), `stock` (top card, no `index`) or `discard` (`index` = discard pile, top card). Indexes are zero-based. Clients never send card values: the server looks the card up itself.
@@ -97,7 +98,8 @@ Events describing a transition are sent immediately **before** the `game_state` 
 2. `create_room` / `join_room` → `joined` + `room_state`. Everyone in the room gets a fresh `room_state` on every roster change.
 3. Host sends `start_game` → every player gets `room_state` (phase `playing`) and `game_state`.
 4. Players send `play` / `discard` / `pass`; each accepted move produces events followed by a `game_state` for everyone.
-5. On refresh or reconnect, open a new socket and send `rejoin` with the stored `code` and `token`. The server answers `joined`, `room_state` and, in a game, `game_state`.
+5. When a game ends (`game_over`, phase `finished`) any player may send `rematch`: everyone gets `room_state` with phase `lobby`, and the host starts the next game with `start_game`. Players who left or are disconnected at that moment lose their seat (their token stops working), so seats can renumber.
+6. On refresh or reconnect, open a new socket and send `rejoin` with the stored `code` and `token`. The server answers `joined`, `room_state` and, in a game, `game_state`.
 
 ## Disconnects and cleanup
 

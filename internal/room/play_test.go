@@ -233,3 +233,63 @@ func TestStalemateBreakReportsClearedPiles(t *testing.T) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 }
+
+func TestRematchReturnsToTheLobbyWithTheSamePlayers(t *testing.T) {
+	ps := startRigged(t, riggedGame([]game.Card{1}, []game.Card{12, 2}, nil))
+	ps[0].s.Handle(playMsg("stock", 0, 0)) // Ada wins
+
+	ps[1].do(protocol.Rematch, "", "")
+
+	for i, p := range ps {
+		r := roomOf(t, p)
+		if r.Phase != protocol.PhaseLobby || len(r.Players) != 2 || r.You != i {
+			t.Errorf("player %d: room = %+v", i, r)
+		}
+	}
+	ps[1].do(protocol.Rematch, "", "") // a second ask is a no-op
+	if got := lastError(ps[1].conn); got == protocol.ErrGameStarted || got == protocol.ErrNotInGame {
+		t.Errorf("repeat rematch: %q", got)
+	}
+	ps[0].do(protocol.StartGame, "", "")
+	if r := roomOf(t, ps[1]); r.Phase != protocol.PhasePlaying {
+		t.Errorf("second game: phase = %q", r.Phase)
+	}
+	gs, _ := last[protocol.GameState](ps[1].conn)
+	if gs.View.Winner != nil || gs.View.Current != 0 {
+		t.Errorf("second game did not start fresh: %+v", gs.View)
+	}
+}
+
+func TestRematchDropsPlayersWhoAreGone(t *testing.T) {
+	m := newManager(t)
+	code, ps := newLobby(t, m, "Ada", "Bo", "Cy")
+	ps[0].do(protocol.StartGame, "", "")
+	r := m.find(code)
+	r.exec(func() {
+		r.game = riggedGame([]game.Card{1}, []game.Card{12}, nil)
+		r.game.Players = append(r.game.Players, game.Player{Stock: []game.Card{4}, Hand: []game.Card{5}, Discard: make([][]game.Card, 4)})
+		r.broadcastGame()
+	})
+	ps[2].s.Handle(protocol.ClientMessage{Type: protocol.Leave}) // Cy forfeits
+	ps[0].s.Handle(playMsg("stock", 0, 0))                       // Ada wins
+
+	ps[1].do(protocol.Rematch, "", "")
+
+	rs := roomOf(t, ps[1])
+	if rs.Phase != protocol.PhaseLobby || len(rs.Players) != 2 {
+		t.Errorf("room = %+v", rs)
+	}
+}
+
+func TestRematchNeedsAFinishedGame(t *testing.T) {
+	ps := startRigged(t, riggedGame([]game.Card{5, 9, 4}, []game.Card{12, 2}, nil))
+	ps[0].do(protocol.Rematch, "", "")
+	if got := lastError(ps[0].conn); got != protocol.ErrGameStarted {
+		t.Errorf("mid-game rematch: %q", got)
+	}
+	nobody := connect(newManager(t))
+	nobody.do(protocol.Rematch, "", "")
+	if got := lastError(nobody.conn); got != protocol.ErrNotInRoom {
+		t.Errorf("no room: %q", got)
+	}
+}

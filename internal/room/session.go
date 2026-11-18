@@ -33,6 +33,8 @@ func (s *Session) Handle(msg protocol.ClientMessage) {
 		s.move(func(r *Room, m *member) *protocol.Error { return r.discard(m, *msg.HandIndex, *msg.Pile) })
 	case protocol.Pass:
 		s.move((*Room).pass)
+	case protocol.Rematch:
+		s.move((*Room).rematch)
 	case protocol.Rejoin:
 		s.rejoin(msg)
 	case protocol.Leave:

@@ -23,6 +23,7 @@ export type ClientMessage =
   | { type: 'play'; from: CardSource; to: number }
   | { type: 'discard'; handIndex: number; pile: number }
   | { type: 'pass' }
+  | { type: 'rematch' }
   | { type: 'leave' }
 
 // ---- server → client ----

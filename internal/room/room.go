@@ -297,6 +297,30 @@ func (r *Room) start(m *member) *protocol.Error {
 	return nil
 }
 
+// rematch returns a finished room to its lobby so the same players can start
+// another game. Seats that left or are not connected are dropped (their tokens
+// stop working). Any present player may ask; asking twice is harmless.
+func (r *Room) rematch(m *member) *protocol.Error {
+	switch {
+	case r.seatOf(m) < 0:
+		return reject(protocol.ErrNotInRoom, "not in this room")
+	case r.phase == protocol.PhaseLobby:
+		return nil // someone already asked
+	case r.phase != protocol.PhaseFinished:
+		return reject(protocol.ErrGameStarted, "the game is still running")
+	}
+	r.members = slices.DeleteFunc(r.members, func(x *member) bool {
+		gone := x.left || x.out == nil
+		if gone {
+			x.stopGrace()
+		}
+		return gone
+	})
+	r.game, r.phase = nil, protocol.PhaseLobby
+	r.broadcastRoom()
+	return nil
+}
+
 func (r *Room) broadcastRoom() {
 	players := make([]protocol.RoomPlayer, len(r.members))
 	for i, m := range r.members {
