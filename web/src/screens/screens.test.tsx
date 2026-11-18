@@ -1,0 +1,105 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { vi } from 'vitest'
+import { GameContext } from '../net/context'
+import { initialState, type GameStore, type State } from '../net/store'
+import lobbyFixture from '../protocol/fixtures/lobby.json'
+import type { Room } from '../protocol/types'
+import { Landing } from './Landing'
+import { LobbyView } from './Lobby'
+
+function fakeStore(patch: Partial<State> = {}) {
+  const sent: unknown[] = []
+  const state: State = { ...initialState, status: 'open', ...patch }
+  const store: GameStore = {
+    getState: () => state,
+    subscribe: () => () => {},
+    connect() {},
+    disconnect() {},
+    send: (m) => void sent.push(m),
+    leave() {},
+    dismissError() {},
+  }
+  return { store, sent }
+}
+
+function renderLanding(patch?: Partial<State>, code?: string) {
+  const { store, sent } = fakeStore(patch)
+  render(
+    <GameContext.Provider value={store}>
+      <Landing initialCode={code} />
+    </GameContext.Provider>,
+  )
+  return sent
+}
+
+describe('Landing', () => {
+  it('creates a room with the trimmed nickname', async () => {
+    const sent = renderLanding()
+    await userEvent.type(screen.getByLabelText('Your nickname'), '  Ada ')
+    await userEvent.click(screen.getByRole('button', { name: 'Create room' }))
+    expect(sent).toEqual([{ type: 'create_room', name: 'Ada' }])
+  })
+
+  it('joins by an upper-cased code', async () => {
+    const sent = renderLanding()
+    await userEvent.type(screen.getByLabelText('Your nickname'), 'Bo')
+    await userEvent.type(screen.getByLabelText(/Room code/), 'ab3cd')
+    await userEvent.click(screen.getByRole('button', { name: 'Join room' }))
+    expect(sent).toEqual([{ type: 'join_room', name: 'Bo', code: 'AB3CD' }])
+  })
+
+  it('prefills the code from an invite link', () => {
+    renderLanding(undefined, 'xy7zz')
+    expect(screen.getByLabelText(/Room code/)).toHaveValue('XY7ZZ')
+  })
+
+  it('needs a nickname and a connection', () => {
+    renderLanding({ status: 'reconnecting' })
+    expect(screen.getByRole('button', { name: 'Create room' })).toBeDisabled()
+    expect(screen.getByRole('status')).toHaveTextContent('Connecting')
+  })
+
+  it.each([
+    ['room_full', /full/],
+    ['game_started', /already started/],
+    ['room_not_found', /No room/],
+  ] as const)('explains %s', (code, text) => {
+    renderLanding({ error: { id: 1, code, msg: 'raw' } })
+    expect(screen.getByRole('alert')).toHaveTextContent(text)
+  })
+})
+
+describe('LobbyView', () => {
+  const room = lobbyFixture.room as Room
+  const host = { ...room, you: room.host }
+
+  it('lets only the host start, once there are enough players', async () => {
+    const onStart = vi.fn()
+    const { rerender } = render(
+      <LobbyView room={room} onStart={onStart} onLeave={() => {}} />,
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Start game' }),
+    ).not.toBeInTheDocument()
+    rerender(<LobbyView room={host} onStart={onStart} onLeave={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Start game' }))
+    expect(onStart).toHaveBeenCalled()
+    rerender(
+      <LobbyView
+        room={{ ...host, players: host.players.slice(0, 1) }}
+        onStart={onStart}
+        onLeave={() => {}}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Start game' })).toBeDisabled()
+  })
+
+  it('shows the roster and an invite link', () => {
+    render(<LobbyView room={room} onStart={() => {}} onLeave={() => {}} />)
+    expect(screen.getAllByRole('listitem')).toHaveLength(room.players.length)
+    expect(screen.getByLabelText('Invite link')).toHaveValue(
+      `${location.origin}/r/${room.code}`,
+    )
+  })
+})
