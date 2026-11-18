@@ -1,0 +1,18 @@
+/* Self-hosted Latin subsets of the two design fonts (both SIL OFL 1.1):
+   Bodoni Moda (display, Copyright 2020 The Bodoni Moda Project Authors) and
+   Manrope (body, Copyright 2018 The Manrope Project Authors). */
+@font-face {
+  font-family: 'Bodoni Moda';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('../assets/fonts/bodoni-moda-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('../assets/fonts/manrope-latin.woff2') format('woff2');
+}

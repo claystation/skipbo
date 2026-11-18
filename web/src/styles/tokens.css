@@ -1,16 +1,201 @@
-/* Design tokens. Placeholder values; replaced by the approved design (M3). */
-:root {
-  --color-bg: #101820;
-  --color-surface: #1b2733;
-  --color-text: #eef2f6;
-  --color-accent: #f2b134;
+/* =====================================================================
+   tokens.css — Skip-Bo Online design tokens
+   Dark theme first (default). Light theme is an untested override block.
+   Every colour, font, space, radius, shadow and motion value lives here.
+   ===================================================================== */
 
-  --font-body: system-ui, sans-serif;
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
 
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 1rem;
-  --space-4: 2rem;
+  /* ---- Colour: felt surfaces ---- */
+  --color-bg-0: #04100c;
+  --color-bg-1: #0a1f17;
+  --color-bg-2: #123428;
+  --color-surface-1: rgba(14, 40, 30, 0.72); /* glass panel */
+  --color-surface-2: #123226; /* raised control */
+  --color-surface-3: #1a4234; /* hovered control */
+  --color-surface-solid: #0d261c; /* toast, dialog */
+  --color-overlay: rgba(2, 9, 6, 0.74);
+  --color-border: rgba(226, 190, 106, 0.2);
+  --color-border-strong: rgba(226, 190, 106, 0.42);
 
-  --radius-1: 0.5rem;
+  /* ---- Colour: text ---- */
+  --color-text: #f4eedd;
+  --color-text-muted: #b4c4ba;
+  --color-text-faint: #8ea396;
+  --color-text-inverse: #1d1606;
+
+  /* ---- Colour: brass accent ---- */
+  --color-accent: #e2be6a;
+  --color-accent-strong: #f4d98f;
+  --color-accent-deep: #b98a2e;
+  --color-on-accent: #241a05;
+  --color-accent-glow: rgba(226, 190, 106, 0.5);
+  --color-accent-glow-soft: rgba(226, 190, 106, 0.22);
+  --color-focus: #9ccbff;
+
+  /* ---- Colour: feedback ---- */
+  --color-info: #8fc5ff;
+  --color-info-bg: rgba(143, 197, 255, 0.14);
+  --color-danger: #ff9486;
+  --color-danger-bg: rgba(255, 148, 134, 0.14);
+  --color-success: #72d9a8;
+  --color-success-bg: rgba(114, 217, 168, 0.13);
+  --color-warning: #f2b45c;
+  --color-warning-bg: rgba(242, 180, 92, 0.14);
+
+  /* ---- Colour: seats (always paired with a name / initial) ---- */
+  --color-seat-0: #e2be6a;
+  --color-seat-1: #8fc5ff;
+  --color-seat-2: #ff9f8c;
+  --color-seat-3: #86dfb8;
+  --color-on-seat: #10140f;
+
+  /* ---- Colour: playing cards ---- */
+  --color-card-face-hi: #fbf6e9;
+  --color-card-face: #f4ecd9;
+  --color-card-face-lo: #e6dcc3;
+  --color-card-edge: #c9bd9c;
+  --color-card-edge-deep: #8f845f;
+  --color-card-ink: #1b1a17;
+  /* value groups: ink colour + a shape + a band pattern (see components.css) */
+  --color-card-g1: #1e4a9b; /* 1-4  sapphire, diamond, dotted band   (7.5:1 on face) */
+  --color-card-g2: #0b6b63; /* 5-8  jade,     circle,  striped band  (5.5:1 on face) */
+  --color-card-g3: #9b1c3f; /* 9-12 garnet,   triangle, hatched band (7.0:1 on face) */
+  /* Skip-Bo card (the special card) */
+  --color-skipbo-1: #6a35c0;
+  --color-skipbo-2: #2a1458;
+  --color-skipbo-3: #140a30;
+  --color-skipbo-star-1: #f8e3a1;
+  --color-skipbo-star-2: #c9972f;
+  /* card back */
+  --color-back-1: #17402f;
+  --color-back-2: #0b1e17;
+  --color-back-line: rgba(226, 190, 106, 0.4);
+
+  /* ---- Type ---- */
+  --font-display: 'Bodoni Moda', 'Didot', 'Bodoni 72', Georgia, serif;
+  --font-body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 15px;
+  --font-size-lg: 18px;
+  --font-size-xl: 24px;
+  --font-size-2xl: 32px;
+  --font-size-3xl: 48px;
+  --font-size-4xl: 72px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-black: 800;
+  --font-line-height-tight: 1.1;
+  --font-line-height-body: 1.45;
+  --font-tracking-caps: 0.08em;
+
+  /* ---- Space ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* ---- Radius ---- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+  --radius-card-ratio: 0.09; /* card corner radius = width x ratio */
+
+  /* ---- Card + control sizes ---- */
+  --card-ratio: 1.4;
+  --size-card-xl: 104px; /* build piles, draw pile */
+  --size-card-lg: 88px; /* hand */
+  --size-card-md: 72px; /* own stock + discards */
+  --size-card-sm: 52px; /* opponent stock */
+  --size-card-xs: 36px; /* opponent discards, hand backs */
+  --size-card-micro: 20px; /* mobile opponent discard chips */
+  --size-card-mobile-build: 64px;
+  --size-card-mobile-hand: 56px;
+  --size-card-mobile-pile: 52px;
+  --size-touch: 44px;
+  --size-panel-side: 232px;
+
+  /* ---- Shadow ---- */
+  --shadow-card:
+    0 1px 0 rgba(255, 255, 255, 0.55) inset, 0 2px 3px rgba(0, 0, 0, 0.5),
+    0 8px 16px rgba(0, 0, 0, 0.38);
+  --shadow-card-lift:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 6px 8px rgba(0, 0, 0, 0.42),
+    0 18px 30px rgba(0, 0, 0, 0.5);
+  --shadow-panel:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 18px 44px rgba(0, 0, 0, 0.42);
+  --shadow-toast: 0 14px 40px rgba(0, 0, 0, 0.55);
+  --shadow-button:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 6px 18px rgba(0, 0, 0, 0.35);
+  --shadow-glow:
+    0 0 0 2px var(--color-accent), 0 0 30px var(--color-accent-glow);
+  --shadow-focus: 0 0 0 2px var(--color-bg-0), 0 0 0 4px var(--color-focus);
+
+  /* ---- Motion ---- */
+  --motion-duration-instant: 80ms;
+  --motion-duration-fast: 140ms;
+  --motion-duration-base: 240ms;
+  --motion-duration-slow: 420ms;
+  --motion-duration-slower: 760ms;
+  --motion-duration-pulse: 1800ms;
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* Reduced motion: every duration collapses; components also drop keyframes.
+   No information is carried by motion alone (events always get a toast). */
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-theme='dark'],
+  [data-theme='light'] {
+    --motion-duration-instant: 0.01ms;
+    --motion-duration-fast: 0.01ms;
+    --motion-duration-base: 0.01ms;
+    --motion-duration-slow: 0.01ms;
+    --motion-duration-slower: 0.01ms;
+    --motion-duration-pulse: 0.01ms;
+  }
+}
+
+/* Light theme (optional, not yet designed screen-by-screen) */
+[data-theme='light'] {
+  color-scheme: light;
+  --color-bg-0: #e4ddc9;
+  --color-bg-1: #eee8d6;
+  --color-bg-2: #f8f3e5;
+  --color-surface-1: rgba(255, 255, 255, 0.72);
+  --color-surface-2: #fffaf0;
+  --color-surface-3: #f1ead6;
+  --color-surface-solid: #fbf7ec;
+  --color-overlay: rgba(40, 34, 20, 0.5);
+  --color-border: rgba(90, 66, 10, 0.22);
+  --color-border-strong: rgba(90, 66, 10, 0.46);
+  --color-text: #1d1a12;
+  --color-text-muted: #4a4637;
+  --color-text-faint: #645e49;
+  --color-accent: #8a5f0a;
+  --color-accent-strong: #6f4a04;
+  --color-on-accent: #fff8e6;
+  --color-accent-glow: rgba(138, 95, 10, 0.35);
+  --color-accent-glow-soft: rgba(138, 95, 10, 0.14);
+  --color-focus: #0b4fb3;
+  --color-info: #0b4fb3;
+  --color-danger: #a3261a;
+  --color-success: #0d6b43;
+  --color-warning: #8a5600;
+  --shadow-panel:
+    0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 14px 34px rgba(60, 45, 10, 0.18);
 }
