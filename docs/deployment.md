@@ -28,11 +28,11 @@ services:
 
 ## Configuration
 
-Each option is a flag with an environment-variable default (flags win). Pass flags after the image name: `docker run ... ghcr.io/claystation/skipbo:latest -max-rooms 200`.
+Every option is a command-line flag; `PORT` and `SKIPBO_ALLOWED_ORIGINS` also have an environment variable that sets the flag's default (an explicit flag wins). Pass flags after the image name: `docker run ... ghcr.io/claystation/skipbo:latest -max-rooms 200`.
 
 | Variable / flag                       | Default | Meaning                                                                                                                             |
 | ------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT` / `-addr`                      | `:8080` | Listen address. `PORT=9000` means `:9000`.                                                                                          |
+| `PORT` / `-addr`                      | `:8080` | Listen address. `PORT=9000` means `:9000`; in Docker also change the `-p` mapping (the image only exposes 8080).                    |
 | `SKIPBO_ALLOWED_ORIGINS` / `-origins` | none    | Comma-separated extra origin hosts allowed to open WebSockets (`play.example.com,*.example.org`). The site's own host always works. |
 | `-grace`                              | `1m`    | How long a disconnected player keeps their seat before the server plays their turns.                                                |
 | `-idle`                               | `10m`   | How long a room with nobody connected is kept.                                                                                      |
@@ -45,7 +45,7 @@ Logs are JSON on stdout. `GET /metrics` serves Prometheus-format gauges and coun
 
 Terminate TLS at a reverse proxy and forward to port 8080. The proxy **must pass WebSocket upgrades** on `/ws` and keep them open longer than its default idle timeout (the server pings every 20 s, so any timeout above ~60 s is safe).
 
-If the proxy rewrites the `Host` header, either keep the original (`proxy_set_header Host $host`, below) or list the public host in `SKIPBO_ALLOWED_ORIGINS`; otherwise the browser's origin check fails and the WebSocket is refused.
+If the proxy rewrites the `Host` header, either keep the original (`proxy_set_header Host $http_host`, below; plain `$host` drops a non-standard port and breaks the origin check) or list the public host in `SKIPBO_ALLOWED_ORIGINS`; otherwise the browser's origin check fails and the WebSocket is refused.
 
 ### Caddy
 
@@ -80,7 +80,7 @@ server {
     location / {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
-        proxy_set_header Host $host;
+        proxy_set_header Host $http_host;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
         proxy_read_timeout 120s;
