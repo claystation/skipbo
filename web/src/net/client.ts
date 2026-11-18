@@ -46,18 +46,18 @@ export class GameClient {
   private stopped = true
   private everOpen = false
   private isOpen = false
-  private readonly opts: Required<
-    Pick<ClientOptions, 'backoff' | 'random' | 'createSocket'>
-  > &
-    ClientOptions
+  private readonly opts: ClientOptions
+  private readonly backoff: BackoffOptions
+  private readonly random: () => number
+  private readonly createSocket: (url: string) => SocketLike
 
   constructor(opts: ClientOptions) {
-    this.opts = {
-      backoff: { baseMs: 500, maxMs: 10_000 },
-      random: Math.random,
-      createSocket: (url) => new WebSocket(url) as unknown as SocketLike,
-      ...opts,
-    }
+    this.opts = opts
+    this.backoff = opts.backoff ?? { baseMs: 500, maxMs: 10_000 }
+    this.random = opts.random ?? Math.random
+    this.createSocket =
+      opts.createSocket ??
+      ((url) => new WebSocket(url) as unknown as SocketLike)
   }
 
   start() {
@@ -86,7 +86,7 @@ export class GameClient {
 
   private open() {
     this.opts.onStatus(this.everOpen ? 'reconnecting' : 'connecting')
-    const s = this.opts.createSocket(this.opts.url)
+    const s = this.createSocket(this.opts.url)
     this.socket = s
     s.onopen = () => {
       this.isOpen = true
@@ -106,11 +106,7 @@ export class GameClient {
       this.socket = null
       if (this.stopped) return
       this.opts.onStatus('reconnecting')
-      const delay = backoffDelay(
-        this.attempt++,
-        this.opts.backoff,
-        this.opts.random,
-      )
+      const delay = backoffDelay(this.attempt++, this.backoff, this.random)
       this.timer = setTimeout(() => this.open(), delay)
     }
   }
