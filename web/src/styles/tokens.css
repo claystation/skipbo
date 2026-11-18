@@ -155,19 +155,16 @@
   --motion-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
-/* Reduced motion: every duration collapses; components also drop keyframes.
+/* Reduced motion (OS preference or in-app setting, resolved onto AppRoot as
+   data-motion): every duration collapses; components also drop keyframes.
    No information is carried by motion alone (events always get a toast). */
-@media (prefers-reduced-motion: reduce) {
-  :root,
-  [data-theme='dark'],
-  [data-theme='light'] {
-    --motion-duration-instant: 0.01ms;
-    --motion-duration-fast: 0.01ms;
-    --motion-duration-base: 0.01ms;
-    --motion-duration-slow: 0.01ms;
-    --motion-duration-slower: 0.01ms;
-    --motion-duration-pulse: 0.01ms;
-  }
+[data-motion='reduce'] {
+  --motion-duration-instant: 0.01ms;
+  --motion-duration-fast: 0.01ms;
+  --motion-duration-base: 0.01ms;
+  --motion-duration-slow: 0.01ms;
+  --motion-duration-slower: 0.01ms;
+  --motion-duration-pulse: 0.01ms;
 }
 
 /* Light theme (optional, not yet designed screen-by-screen) */
