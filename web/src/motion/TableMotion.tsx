@@ -3,7 +3,8 @@ import { Card } from '../components/Card'
 import { Toast } from '../components/Toast'
 import type { GameEvent } from '../net/store'
 import { describeEvent } from './describe'
-import { prefersReducedMotion, useRecent } from './useRecent'
+import { useReducedMotion } from '../settings/settings'
+import { useRecent } from './useRecent'
 
 export interface Motion {
   /** Events that led to the current snapshot. */
@@ -112,7 +113,7 @@ export function TableMotion({
   children,
 }: TableMotionProps) {
   const fresh = useRecent(seq, 1800)
-  const reduced = prefersReducedMotion()
+  const reduced = useReducedMotion()
   const flights = useMemo(
     () =>
       events.filter(

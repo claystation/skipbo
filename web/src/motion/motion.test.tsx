@@ -100,7 +100,11 @@ describe('table motion', () => {
   })
 
   it('skips flights under reduced motion but still announces', () => {
-    window.matchMedia = vi.fn(() => ({ matches: true })) as never
+    window.matchMedia = vi.fn(() => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as never
     const events = [ev({ kind: 'card_played', seat: 1, pile: 0, card: 1 })]
     const { container } = render(
       <GameTable

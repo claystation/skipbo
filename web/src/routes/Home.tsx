@@ -5,6 +5,7 @@ import { errorText } from '../net/errors'
 import { GameScreen } from '../screens/GameScreen'
 import { Landing } from '../screens/Landing'
 import { Lobby } from '../screens/Lobby'
+import { SettingsButton } from '../settings/SettingsPanel'
 
 function Resuming() {
   const store = useGameStore()
@@ -39,6 +40,7 @@ export function Home() {
   const resuming = useGame((s) => s.session !== null)
   return (
     <AppRoot>
+      <SettingsButton />
       {room && room.phase !== 'lobby' ? (
         <GameScreen />
       ) : room ? (

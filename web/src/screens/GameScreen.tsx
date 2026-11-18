@@ -3,6 +3,7 @@ import { GameOver } from './GameOver'
 import { useTableControls } from '../interaction/useTableControls'
 import { useGame, useGameStore } from '../net/context'
 import { errorText } from '../net/errors'
+import { useEventSounds } from '../sound/useEventSounds'
 import type { GameView, Room } from '../protocol/types'
 
 /** The live game: the table fed from the store. Renders nothing until the first snapshot. */
@@ -28,6 +29,7 @@ function LiveTable({ view, room }: { view: GameView; room: Room }) {
   const error = useGame((s) => s.error)
   const events = useGame((s) => s.events)
   const seq = useGame((s) => s.seq)
+  useEventSounds(events, seq, view.you)
   const controls = useTableControls(view, store.send, error?.id)
   // A local hint explains an attempt that was never sent; otherwise show the server's reason.
   const problem = controls.notice

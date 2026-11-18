@@ -9,9 +9,3 @@ export function useRecent(key: unknown, ms: number): boolean {
   }, [key, ms])
   return expired !== key
 }
-
-export function prefersReducedMotion(): boolean {
-  return (
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-  )
-}
