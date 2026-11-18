@@ -2,15 +2,22 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { App } from './App'
+import { defaultUrl } from './net/client'
+import { GameProvider } from './net/GameProvider'
+import { createGameStore } from './net/store'
 import './styles/fonts.css'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/components.css'
 
+const store = createGameStore({ url: defaultUrl(location) })
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <GameProvider store={store}>
+        <App />
+      </GameProvider>
     </BrowserRouter>
   </StrictMode>,
 )
