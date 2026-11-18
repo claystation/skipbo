@@ -5,6 +5,8 @@ import { Hand } from './Hand'
 import { OpponentPanel } from './OpponentPanel'
 import { BuildPile, DiscardPile, DrawPile, StockPile } from './Pile'
 import type { TableControls } from '../interaction/useTableControls'
+import { TableMotion, type Motion } from '../motion/TableMotion'
+import { useRecent } from '../motion/useRecent'
 import { Toast } from './Toast'
 import { TurnIndicator } from './TurnIndicator'
 
@@ -17,6 +19,8 @@ export interface GameTableProps {
   code: string
   /** Makes the table playable; without it the table is a static picture. */
   controls?: TableControls
+  /** Events behind this snapshot, for animation; omit for a static table. */
+  motion?: Motion
   /** Why the last move was refused. */
   problem?: { text: string; onDismiss: () => void }
 }
@@ -34,6 +38,7 @@ export function GameTable({
   players,
   code,
   controls,
+  motion,
   problem,
 }: GameTableProps) {
   const n = view.players.length
@@ -44,11 +49,28 @@ export function GameTable({
       away: false,
     }
   const me = view.players[view.you]
+  // A completed pile is already empty in the snapshot; keep showing its 12 while it bursts.
+  const justCleared = useRecent(motion?.seq, 900)
+  const clearing = new Set(
+    justCleared
+      ? motion?.events.flatMap((e) =>
+          e.kind === 'pile_cleared' ? [e.pile] : [],
+        )
+      : [],
+  )
   const mine = view.current === view.you
   const over = view.winner !== null
   const opponents = Array.from(
     { length: n - 1 },
     (_, k) => (view.you + k + 1) % n,
+  )
+  const problemToast = problem && (
+    <Toast
+      tone="error"
+      title="Can’t do that"
+      text={problem.text}
+      onDismiss={problem.onDismiss}
+    />
   )
   return (
     <main
@@ -104,7 +126,8 @@ export function GameTable({
             {view.build.map((height, i) => (
               <BuildPile
                 key={i}
-                height={height}
+                height={clearing.has(i) ? 12 : height}
+                clearing={clearing.has(i)}
                 index={i}
                 dropId={`build:${i}`}
                 legal={controls?.legalBuild[i]}
@@ -195,15 +218,16 @@ export function GameTable({
         </div>
       </section>
 
-      {problem && (
-        <div className="sb-toasts">
-          <Toast
-            tone="error"
-            title="Can’t do that"
-            text={problem.text}
-            onDismiss={problem.onDismiss}
-          />
-        </div>
+      {motion ? (
+        <TableMotion
+          {...motion}
+          you={view.you}
+          nameOf={(seat) => info(seat).name}
+        >
+          {problemToast}
+        </TableMotion>
+      ) : (
+        problemToast && <div className="sb-toasts">{problemToast}</div>
       )}
       {controls?.ghost && (
         <div

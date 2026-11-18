@@ -12,6 +12,8 @@ export interface PileProps {
   dragId?: string
   /** `data-target`: cards can be dropped here. */
   dropId?: string
+  /** Plays the pile-complete flourish. */
+  clearing?: boolean
 }
 
 /** More cards in a pile show more of the stack behind the top card. */
@@ -52,6 +54,7 @@ function Pile({
   onSelect,
   dragId,
   dropId,
+  clearing,
 }: PileBaseProps) {
   const classes = ['sb-pile', `sb-pile--${kind}`]
   if (size) classes.push(`sb-pile--${size}`)
@@ -60,6 +63,7 @@ function Pile({
   if (top === null) classes.push('sb-pile--back-stack')
   if (selected) classes.push('is-selected')
   if (legal) classes.push('is-legal')
+  if (clearing) classes.push('sb-pile--clearing', 'sb-pile--burst')
   if (disabled || !onSelect) classes.push('is-inert')
   const inner = (
     <>
@@ -76,6 +80,7 @@ function Pile({
         </span>
       )}
       {tag && <span className="sb-pile__tag">{tag}</span>}
+      {clearing && <span className="sb-pile__burst" aria-hidden="true" />}
     </>
   )
   const pile = onSelect ? (
@@ -128,7 +133,10 @@ export function BuildPile({
   height,
   index,
   ...rest
-}: Pick<PileProps, 'legal' | 'disabled' | 'onSelect' | 'dropId'> & {
+}: Pick<
+  PileProps,
+  'legal' | 'disabled' | 'onSelect' | 'dropId' | 'clearing'
+> & {
   height: number
   index: number
 }) {
