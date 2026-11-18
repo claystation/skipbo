@@ -1727,3 +1727,53 @@ button.sb-pile.is-inert {
   border: 1.5px dashed var(--color-border-strong);
   color: var(--color-text-faint);
 }
+
+/* ---------- Screens: landing and lobby ---------- */
+.sb-screen {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--space-5);
+}
+.sb-landing,
+.sb-lobby {
+  display: grid;
+  gap: var(--space-4);
+  width: min(100%, 26rem);
+  padding: var(--space-6);
+}
+.sb-landing__title {
+  margin: 0;
+  font-size: var(--font-size-3xl);
+  line-height: var(--font-line-height-tight);
+}
+.sb-lobby__invite {
+  display: flex;
+  gap: var(--space-2);
+}
+.sb-lobby__invite .sb-input {
+  font-size: var(--font-size-sm);
+}
+.sb-lobby__players {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sb-lobby__player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+.sb-lobby__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

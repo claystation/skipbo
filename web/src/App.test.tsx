@@ -2,17 +2,23 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { App } from './App'
+import { GameContext } from './net/context'
+import { fakeStore } from './net/testing'
+
+const { store } = fakeStore({ status: 'connecting' })
 
 function renderAt(path: string) {
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
+    <GameContext.Provider value={store}>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
+    </GameContext.Provider>,
   )
 }
 
 describe('App routes', () => {
-  it('renders the home placeholder', () => {
+  it('renders the landing screen', () => {
     renderAt('/')
     expect(screen.getByRole('heading', { name: 'Skip-Bo' })).toBeInTheDocument()
   })
