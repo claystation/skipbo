@@ -55,6 +55,15 @@ type Config struct {
 	StockSize int
 }
 
+// GameConfig returns the rules for a game of the given size, applying the StockSize override.
+func (c Config) GameConfig(players int) game.Config {
+	cfg := game.DefaultConfig(players)
+	if c.StockSize > 0 {
+		cfg.StockSize = c.StockSize
+	}
+	return cfg
+}
+
 // DefaultConfig returns production defaults.
 func DefaultConfig() Config {
 	return Config{GraceTimeout: time.Minute, IdleTimeout: 10 * time.Minute, MaxRooms: 1000}
@@ -312,10 +321,7 @@ func (r *Room) start(m *member) *protocol.Error {
 	case len(r.members) < game.MinPlayers:
 		return reject(protocol.ErrNotEnoughPlayers, "at least 2 players are needed")
 	}
-	cfg := game.DefaultConfig(len(r.members))
-	if r.mgr.cfg.StockSize > 0 {
-		cfg.StockSize = r.mgr.cfg.StockSize
-	}
+	cfg := r.mgr.cfg.GameConfig(len(r.members))
 	seed := r.mgr.cfg.Seed
 	if seed == 0 {
 		seed = int64(mrand.Uint64())

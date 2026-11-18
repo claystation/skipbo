@@ -69,9 +69,7 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	// Fail at startup, not at the first game: the deck must cover every player count.
 	if rooms.StockSize > 0 {
 		for n := game.MinPlayers; n <= game.MaxPlayers; n++ {
-			cfg := game.DefaultConfig(n)
-			cfg.StockSize = rooms.StockSize
-			if err := cfg.Validate(); err != nil {
+			if err := rooms.GameConfig(n).Validate(); err != nil {
 				return settings{}, fmt.Errorf("-stock-size %d: %w", rooms.StockSize, err)
 			}
 		}
