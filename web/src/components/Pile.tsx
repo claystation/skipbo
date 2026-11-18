@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { Card as CardValue } from '../protocol/types'
 import { Card } from './Card'
 
@@ -29,7 +29,7 @@ interface PileBaseProps extends PileProps {
   count?: number
   depthLevel: number
   aria: string
-  caption?: string
+  caption?: ReactNode
   tag?: string
   /** Opponent sizes: no caption, smaller cards. */
   size?: 'sm' | 'xs'
@@ -153,7 +153,7 @@ export function BuildPile({
           ? 'empty, needs 1 or Skip-Bo'
           : `top card ${height}, needs ${height + 1} or Skip-Bo`
       }`}
-      caption={height === 0 ? 'Start with 1' : `Next: ${height + 1}`}
+      caption={`Next: ${height + 1}`}
       tag={rest.legal ? 'Play here' : undefined}
     />
   )
@@ -182,7 +182,14 @@ export function DiscardPile({
             : `Discard top ${top === 0 ? 'Skip-Bo' : top}, ${cards.length} cards`
           : `Your discard pile ${index + 1}${top === undefined ? ', empty' : `, top card ${top === 0 ? 'Skip-Bo' : top}, ${cards.length} cards`}`
       }
-      caption={size ? undefined : `Discard ${index + 1}`}
+      caption={
+        size ? undefined : (
+          <>
+            <span className="sb-caption__word">Discard </span>
+            {index + 1}
+          </>
+        )
+      }
       tag={rest.legal ? 'Discard here' : undefined}
     />
   )
