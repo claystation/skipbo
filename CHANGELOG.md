@@ -1,0 +1,43 @@
+# Changelog
+
+## 1.0.0 (2026-11-18)
+
+
+### Features
+
+* add multi-stage Dockerfile, compose file and embedded frontend ([a309a68](https://github.com/claystation/skipbo/commit/a309a68a76fc07e38dbec4eeac7ffa1cd054d6f3))
+* add multi-stage Dockerfile, compose file and embedded frontend ([678b3ba](https://github.com/claystation/skipbo/commit/678b3ba1e99e51c48f60eba23d5af29c0db30bc1))
+* **game:** cards, seedable deck and 2-4 player setup ([730bad0](https://github.com/claystation/skipbo/commit/730bad03cbea8e2f1f7a9df6b10c55fedfd6331a)), closes [#21](https://github.com/claystation/skipbo/issues/21)
+* **game:** moves and validation (build, discard, draw, pile clearing) ([1b2ec66](https://github.com/claystation/skipbo/commit/1b2ec66a5f40e86543892c37dc8d6657426e7b48)), closes [#22](https://github.com/claystation/skipbo/issues/22)
+* **game:** per-player view redaction and JSON serialisation ([8e76df2](https://github.com/claystation/skipbo/commit/8e76df2af069f1f16467ccb639514a0e3338a96a)), closes [#24](https://github.com/claystation/skipbo/issues/24)
+* **game:** turn flow, win condition and edge cases ([11b7828](https://github.com/claystation/skipbo/commit/11b78286bfd0a9718255e7f7644bab8c69dc08cd)), closes [#23](https://github.com/claystation/skipbo/issues/23)
+* **protocol:** wire protocol spec, TypeScript types and fixtures ([#58](https://github.com/claystation/skipbo/issues/58)) ([9a46d5f](https://github.com/claystation/skipbo/commit/9a46d5f5c25c97c07beb217ef28ca75ff52c1569))
+* **room,web:** game over screen and rematch ([90f6ae7](https://github.com/claystation/skipbo/commit/90f6ae77f83673f73f848a3c3dec56cbc954b462))
+* **room:** intent handling from engine to per-player broadcast ([#61](https://github.com/claystation/skipbo/issues/61)) ([e0e67fc](https://github.com/claystation/skipbo/commit/e0e67fca9dae741865fceda3587e039ad343b282))
+* **room:** rejoin, disconnect grace period and room cleanup ([#62](https://github.com/claystation/skipbo/issues/62)) ([f73915f](https://github.com/claystation/skipbo/commit/f73915f03767d22b8753118b782053cc9754b8c6))
+* **room:** rooms with create/join by code, lobby and host start ([#60](https://github.com/claystation/skipbo/issues/60)) ([da76643](https://github.com/claystation/skipbo/commit/da76643c196889f4564f7e951f00c86b28357ec0))
+* **server:** hardening with size and rate limits, connection and room caps ([#63](https://github.com/claystation/skipbo/issues/63)) ([62c3a6c](https://github.com/claystation/skipbo/commit/62c3a6c7f0159c9d7c64e30ae1d07064383fea97))
+* **server:** HTTP and WebSocket endpoint with heartbeat ([#59](https://github.com/claystation/skipbo/issues/59)) ([7ba0ff6](https://github.com/claystation/skipbo/commit/7ba0ff6497aea01ef9847cf2b1fe2e104788e285))
+* **server:** structured logs, /metrics and room stats ([#75](https://github.com/claystation/skipbo/issues/75)) ([149ca92](https://github.com/claystation/skipbo/commit/149ca92923411e037a8c6bf707ac5078c5d38c6f))
+* **web:** animations for plays, pile clears and turn changes ([48d0883](https://github.com/claystation/skipbo/commit/48d0883a30dc954af728c3972cea888f9a41e857))
+* **web:** design tokens and components from the design round ([#65](https://github.com/claystation/skipbo/issues/65)) ([9edad13](https://github.com/claystation/skipbo/commit/9edad131e44d880a862dc8cbcde2b1244b75a4f5))
+* **web:** dev gallery driven by protocol fixtures ([#66](https://github.com/claystation/skipbo/issues/66)) ([97983b6](https://github.com/claystation/skipbo/commit/97983b6c07a15a34ac04ece5df78839825f71188))
+* **web:** landing, create/join and lobby screens ([c5a5f4d](https://github.com/claystation/skipbo/commit/c5a5f4dec28f504c898fed8aa0a9c84cbbdcaca9))
+* **web:** live game table for 2, 3 and 4 players ([849f046](https://github.com/claystation/skipbo/commit/849f046f8e93b336070d81eb37a752f084058f1f)), closes [#37](https://github.com/claystation/skipbo/issues/37)
+* **web:** responsive table and accessibility pass ([77554c5](https://github.com/claystation/skipbo/commit/77554c5cd76ee32ce7a39f66d88331236e1578ab)), closes [#41](https://github.com/claystation/skipbo/issues/41)
+* **web:** scaffold React + TypeScript + Vite frontend ([4b246dc](https://github.com/claystation/skipbo/commit/4b246dcc242c4ad8509e4cfd27a76ab4768c1fca))
+* **web:** scaffold React + TypeScript + Vite frontend ([ccb0667](https://github.com/claystation/skipbo/commit/ccb0667ea69033243ea1f784c08fbc8d20116a54))
+* **web:** select, legal-target highlight, click and drag to play ([b87837f](https://github.com/claystation/skipbo/commit/b87837f08e62b3c99b6e65f1d1be2698d58024c2))
+* **web:** sound effects and settings panel ([#74](https://github.com/claystation/skipbo/issues/74)) ([577b452](https://github.com/claystation/skipbo/commit/577b4529edc87c1ac3b45fc3e140a3ae4cc0d9f0))
+* **web:** WebSocket client, state store and reconnect logic ([40f0964](https://github.com/claystation/skipbo/commit/40f0964f800df0379f07d318f816be120fc42fa7))
+
+
+### Bug Fixes
+
+* **game:** bound config sizes before multiplying; fuzz targets the current player ([fd64877](https://github.com/claystation/skipbo/commit/fd64877887a4eb204cbc464b7c495a92c214f7b5))
+* **game:** keep own empty hand explicit in views; count recycle in drawCount ([855ec61](https://github.com/claystation/skipbo/commit/855ec617036c199401361966abe2c1e11f647889))
+* **game:** require draw pile to cover a hand, document wild storage ([b409361](https://github.com/claystation/skipbo/commit/b40936138d63aa5e16c8c5b51a8c3b3349ead76d))
+* **game:** reshuffle recycle pile into draw pile when it runs out ([2525c9c](https://github.com/claystation/skipbo/commit/2525c9c18ee6d6a92671a2bd3b9f81aba02f1ffe))
+* **server:** ignore write errors in /metrics to satisfy errcheck ([#85](https://github.com/claystation/skipbo/issues/85)) ([5c7ac99](https://github.com/claystation/skipbo/commit/5c7ac99b73c39b08bf355c2ed190c0993060718c))
+* **server:** reject non-GET/HEAD requests on static routes ([0c88a6f](https://github.com/claystation/skipbo/commit/0c88a6f4ce6ef8b83ef72d6f54ebf3345b560d31))
+* wait for graceful shutdown, add idle timeout and 404 test ([9a2f7fa](https://github.com/claystation/skipbo/commit/9a2f7fa63410e1b15ec234af11685cc41d54bdb3))
