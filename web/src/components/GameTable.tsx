@@ -64,6 +64,14 @@ export function GameTable({
     { length: n - 1 },
     (_, k) => (view.you + k + 1) % n,
   )
+  const problemToast = problem && (
+    <Toast
+      tone="error"
+      title="Can’t do that"
+      text={problem.text}
+      onDismiss={problem.onDismiss}
+    />
+  )
   return (
     <main
       className={`sb-table sb-table--${n}p`}
@@ -210,22 +218,16 @@ export function GameTable({
         </div>
       </section>
 
-      {motion && (
+      {motion ? (
         <TableMotion
           {...motion}
           you={view.you}
           nameOf={(seat) => info(seat).name}
-        />
-      )}
-      {problem && (
-        <div className="sb-toasts">
-          <Toast
-            tone="error"
-            title="Can’t do that"
-            text={problem.text}
-            onDismiss={problem.onDismiss}
-          />
-        </div>
+        >
+          {problemToast}
+        </TableMotion>
+      ) : (
+        problemToast && <div className="sb-toasts">{problemToast}</div>
       )}
       {controls?.ghost && (
         <div

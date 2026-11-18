@@ -67,6 +67,22 @@ describe('table motion', () => {
     expect(burst).toHaveAccessibleName(/top card 12/)
   })
 
+  it('stacks the turn banner and an error toast in one container', () => {
+    const events = [ev({ kind: 'turn_changed', seat: view.you })]
+    const { container } = render(
+      <GameTable
+        view={view}
+        players={players}
+        code="K7QWM"
+        motion={{ events, seq: 1 }}
+        problem={{ text: 'nope', onDismiss: () => {} }}
+      />,
+    )
+    const boxes = container.querySelectorAll('.sb-toasts')
+    expect(boxes).toHaveLength(1)
+    expect(boxes[0].querySelectorAll('.sb-toast')).toHaveLength(2)
+  })
+
   it('flies a card from the player to the pile when animation is available', () => {
     const animate = vi.fn(() => ({ cancel() {} }))
     Element.prototype.animate = animate as never

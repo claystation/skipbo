@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Card } from '../components/Card'
 import { Toast } from '../components/Toast'
 import type { GameEvent } from '../net/store'
@@ -93,6 +93,8 @@ function Flight({
 }
 
 export interface TableMotionProps extends Motion {
+  /** Toasts to stack with the banner (they share one container so they never overlap). */
+  children?: ReactNode
   you: number
   nameOf: (seat: number) => string
 }
@@ -102,7 +104,13 @@ export interface TableMotionProps extends Motion {
  * "your turn" banner and a live region that says what happened. Flights are
  * skipped under reduced motion; the live region and banner are not.
  */
-export function TableMotion({ events, seq, you, nameOf }: TableMotionProps) {
+export function TableMotion({
+  events,
+  seq,
+  you,
+  nameOf,
+  children,
+}: TableMotionProps) {
   const fresh = useRecent(seq, 1800)
   const reduced = prefersReducedMotion()
   const flights = useMemo(
@@ -130,15 +138,16 @@ export function TableMotion({ events, seq, you, nameOf }: TableMotionProps) {
       <div className="sb-vh" role="log" aria-live="polite" aria-atomic="true">
         {spoken}
       </div>
-      {fresh && myTurn && (
-        <div className="sb-toasts">
+      <div className="sb-toasts">
+        {fresh && myTurn && (
           <Toast
             tone="event"
             title="Your turn"
             text="Play a card or discard."
           />
-        </div>
-      )}
+        )}
+        {children}
+      </div>
     </>
   )
 }
