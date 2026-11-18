@@ -94,8 +94,7 @@ server {
 
 Releases are cut by [release-please](https://github.com/googleapis/release-please): merging its release PR on `main` tags the version, creates the GitHub release and publishes the image (workflow `.github/workflows/release.yml`). See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-First release (v0.1.0):
+First release (v1.0.0):
 
-1. Merge the open "chore(main): release 0.1.0" PR. The config pins the version with `release-as`, so the first release is `0.1.0` rather than a computed bump.
-2. In a follow-up commit, remove `"release-as"` from `release-please-config.json`; left in place it pins every later release to the same version.
-3. Verify the image: `docker pull ghcr.io/claystation/skipbo:0.1.0`, run it as above and check `curl localhost:8080/healthz`. If the package is private, make it public under the repository's Packages settings.
+1. Merge the open release PR on `main` (its title reads "chore(main): release 1.0.0"). That tags `v1.0.0`, creates the GitHub release and starts the image publish.
+2. Verify the image: `docker pull ghcr.io/claystation/skipbo:1.0.0`, run it as above and check `curl localhost:8080/healthz`. If the package is private, make it public under the repository's Packages settings.
