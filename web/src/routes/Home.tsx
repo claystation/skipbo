@@ -2,6 +2,7 @@ import { useParams } from 'react-router-dom'
 import { AppRoot } from '../components/AppRoot'
 import { useGame, useGameStore } from '../net/context'
 import { errorText } from '../net/errors'
+import { GameScreen } from '../screens/GameScreen'
 import { Landing } from '../screens/Landing'
 import { Lobby } from '../screens/Lobby'
 
@@ -38,7 +39,9 @@ export function Home() {
   const resuming = useGame((s) => s.session !== null)
   return (
     <AppRoot>
-      {room ? (
+      {room && room.phase !== 'lobby' ? (
+        <GameScreen />
+      ) : room ? (
         <Lobby room={room} />
       ) : resuming ? (
         // A stored seat is being rejoined; don't flash the landing screen.
