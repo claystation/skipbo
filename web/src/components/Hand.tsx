@@ -7,9 +7,17 @@ export interface HandProps {
   /** Not your turn: cards are inert and dimmed. */
   waiting?: boolean
   onSelect?: (index: number) => void
+  /** `data-source` for card `index`, enabling drags. */
+  dragId?: (index: number) => string
 }
 
-export function Hand({ cards, selected, waiting, onSelect }: HandProps) {
+export function Hand({
+  cards,
+  selected,
+  waiting,
+  onSelect,
+  dragId,
+}: HandProps) {
   const mid = (cards.length - 1) / 2
   return (
     <div
@@ -31,6 +39,7 @@ export function Hand({ cards, selected, waiting, onSelect }: HandProps) {
             disabled={waiting}
             fan={{ rot: Math.round(d * 32) / 10, dy: Math.round(d * d * 2.2) }}
             onClick={onSelect && (() => onSelect(i))}
+            dragId={onSelect && !waiting ? dragId?.(i) : undefined}
           />
         )
       })}

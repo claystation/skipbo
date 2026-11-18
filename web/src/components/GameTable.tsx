@@ -4,6 +4,7 @@ import { Card } from './Card'
 import { Hand } from './Hand'
 import { OpponentPanel } from './OpponentPanel'
 import { BuildPile, DiscardPile, DrawPile, StockPile } from './Pile'
+import type { TableControls } from '../interaction/useTableControls'
 import { Toast } from './Toast'
 import { TurnIndicator } from './TurnIndicator'
 
@@ -14,6 +15,10 @@ export interface GameTableProps {
   /** Indexed by seat. */
   players: PlayerInfo[]
   code: string
+  /** Makes the table playable; without it the table is a static picture. */
+  controls?: TableControls
+  /** Why the last move was refused. */
+  problem?: { text: string; onDismiss: () => void }
 }
 
 /** Where opponents sit, by player count, clockwise from your left. */
@@ -24,7 +29,13 @@ const slots: Record<number, string[]> = {
 }
 
 /** Pure table layout: opponents around, shared piles in the middle, you at the bottom. */
-export function GameTable({ view, players, code }: GameTableProps) {
+export function GameTable({
+  view,
+  players,
+  code,
+  controls,
+  problem,
+}: GameTableProps) {
   const n = view.players.length
   const info = (seat: number): PlayerInfo =>
     players[seat] ?? {
@@ -43,6 +54,7 @@ export function GameTable({ view, players, code }: GameTableProps) {
     <main
       className={`sb-table sb-table--${n}p`}
       aria-label="Skip-Bo game table"
+      onPointerDown={controls?.onPointerDown}
     >
       <header className="sb-hud">
         <div className="sb-hud__left">
@@ -90,7 +102,18 @@ export function GameTable({ view, players, code }: GameTableProps) {
           <div className="sb-board__sep" aria-hidden="true" />
           <div className="sb-board__builds">
             {view.build.map((height, i) => (
-              <BuildPile key={i} height={height} index={i} />
+              <BuildPile
+                key={i}
+                height={height}
+                index={i}
+                dropId={`build:${i}`}
+                legal={controls?.legalBuild[i]}
+                onSelect={
+                  controls?.selection
+                    ? () => controls.drop({ kind: 'build', index: i })
+                    : undefined
+                }
+              />
             ))}
           </div>
         </div>
@@ -101,10 +124,43 @@ export function GameTable({ view, players, code }: GameTableProps) {
         aria-label="Your cards"
       >
         <div className="sb-mine__stock sb-ctx-md">
-          <StockPile count={me.stockCount} top={me.stockTop} />
+          <StockPile
+            count={me.stockCount}
+            top={me.stockTop}
+            dragId="stock"
+            selected={controls?.selection?.kind === 'stock'}
+            onSelect={
+              controls && !controls.disabled && me.stockTop !== null
+                ? () => controls.select({ kind: 'stock' })
+                : undefined
+            }
+          />
         </div>
         <div className="sb-mine__hand">
-          <Hand cards={me.hand ?? []} waiting={!mine || over} />
+          <Hand
+            cards={me.hand ?? []}
+            waiting={!mine || over}
+            selected={
+              controls?.selection?.kind === 'hand'
+                ? controls.selection.index
+                : null
+            }
+            dragId={(i) => `hand:${i}`}
+            onSelect={
+              controls && !controls.disabled
+                ? (index) => controls.select({ kind: 'hand', index })
+                : undefined
+            }
+          />
+          {controls && !controls.disabled && me.handCount === 0 && (
+            <button
+              type="button"
+              className="sb-btn sb-btn--primary"
+              onClick={controls.pass}
+            >
+              Pass turn
+            </button>
+          )}
         </div>
         <div className="sb-mine__discards sb-ctx-md">
           <div
@@ -113,11 +169,50 @@ export function GameTable({ view, players, code }: GameTableProps) {
             aria-label="Your discard piles"
           >
             {me.discard.map((cards, i) => (
-              <DiscardPile key={i} cards={cards} index={i} />
+              <DiscardPile
+                key={i}
+                cards={cards}
+                index={i}
+                dropId={`discard:${i}`}
+                dragId={cards.length ? `discard:${i}` : undefined}
+                legal={controls?.discarding}
+                selected={
+                  controls?.selection?.kind === 'discard' &&
+                  controls.selection.index === i
+                }
+                onSelect={
+                  !controls || controls.disabled
+                    ? undefined
+                    : controls.discarding
+                      ? () => controls.drop({ kind: 'discard', index: i })
+                      : cards.length
+                        ? () => controls.select({ kind: 'discard', index: i })
+                        : undefined
+                }
+              />
             ))}
           </div>
         </div>
       </section>
+
+      {problem && (
+        <div className="sb-toasts">
+          <Toast
+            tone="error"
+            title="Can’t do that"
+            text={problem.text}
+            onDismiss={problem.onDismiss}
+          />
+        </div>
+      )}
+      {controls?.ghost && (
+        <div
+          className="sb-ghost sb-ctx-lg"
+          style={{ left: controls.ghost.x, top: controls.ghost.y }}
+        >
+          <Card value={controls.ghost.value} />
+        </div>
+      )}
     </main>
   )
 }

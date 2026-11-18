@@ -14,6 +14,8 @@ export interface CardProps {
   fan?: { rot: number; dy: number }
   /** Makes the card a button. */
   onClick?: () => void
+  /** Marks the card as draggable; see interaction/moves. */
+  dragId?: string
 }
 
 /** Value groups pair an ink colour with a glyph and band pattern, never colour alone. */
@@ -52,6 +54,7 @@ export function Card({
   disabled,
   fan,
   onClick,
+  dragId,
 }: CardProps) {
   const text = value === 0 ? 'W' : String(value)
   const classes = ['sb-card']
@@ -65,6 +68,7 @@ export function Card({
   const common = {
     className: classes.join(' '),
     'aria-label': cardLabel(value),
+    'data-source': dragId,
   }
   const style = fan
     ? ({ '--rot': `${fan.rot}deg`, '--dy': `${fan.dy}px` } as CSSProperties)
