@@ -1792,3 +1792,11 @@ button.sb-pile.is-inert {
   transform: translate(-50%, -60%) rotate(4deg) scale(1.06);
   filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.45));
 }
+
+/* ---------- Card flights (positioned and animated from motion/TableMotion) ---------- */
+.sb-flight {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.4));
+}

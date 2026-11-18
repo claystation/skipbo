@@ -36,6 +36,7 @@ export function OpponentPanel({
   return (
     <section
       className={classes.join(' ')}
+      data-seat={seat}
       aria-label={`${player.name}, ${st.long}, ${view.stockCount} cards in stock, ${view.handCount} in hand`}
     >
       <header className="sb-opp__head">
