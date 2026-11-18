@@ -22,7 +22,9 @@ make lint    # go vet + golangci-lint
 
 Configuration: `PORT` / `-addr` (`bin/skipbo -addr :9000`) set the listen address; `SKIPBO_ALLOWED_ORIGINS` / `-origins` is a comma-separated list of extra origin hosts (e.g. `play.example.com,*.example.org`) allowed to open WebSockets. The page's own origin is always allowed. `-grace` (default 1m) is how long a disconnected player keeps their seat before the server plays their turns, and `-idle` (default 10m) how long a room with nobody connected is kept. `-max-rooms` and `-max-conns` cap open rooms and WebSockets. The wire format is in [`docs/protocol.md`](docs/protocol.md).
 
-Frontend (in `web/`, proxies `/ws` and `/healthz` to the Go server on `:8080`, override with `SKIPBO_BACKEND`):
+Observability: logs are JSON on stdout (`log/slog`) and carry the room code and seat numbers, never nicknames or tokens. `GET /healthz` returns `{"status":"ok"}`; `GET /metrics` exposes Prometheus-format gauges and counters (`skipbo_connections_active`, `skipbo_rooms_active`, `skipbo_games_started_total`, `skipbo_games_finished_total`). Neither endpoint is authenticated, so don't route `/metrics` to the public internet.
+
+Frontend (in `web/`, proxies `/ws`, `/healthz` and `/metrics` to the Go server on `:8080`, override with `SKIPBO_BACKEND`):
 
 ```bash
 cd web && npm ci

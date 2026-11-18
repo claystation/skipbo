@@ -74,7 +74,8 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	log := slog.Default()
+	// JSON logs on stdout for log collectors; rooms log their code and seat numbers, never names or tokens.
+	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
 	rooms := room.NewManager(log, set.rooms)
 	defer rooms.Close()

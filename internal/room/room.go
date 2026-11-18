@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -62,6 +63,23 @@ type Manager struct {
 	mu     sync.Mutex
 	rooms  map[string]*Room
 	closed bool
+
+	gamesStarted, gamesFinished atomic.Int64
+}
+
+// Stats is a point-in-time summary for metrics.
+type Stats struct {
+	Rooms         int   // open rooms
+	GamesStarted  int64 // since the process started
+	GamesFinished int64 // games that ended with a winner
+}
+
+// Stats reports how many rooms are open and how many games have run.
+func (m *Manager) Stats() Stats {
+	m.mu.Lock()
+	n := len(m.rooms)
+	m.mu.Unlock()
+	return Stats{Rooms: n, GamesStarted: m.gamesStarted.Load(), GamesFinished: m.gamesFinished.Load()}
 }
 
 // NewManager returns an empty registry.
@@ -182,6 +200,7 @@ type member struct {
 // Room is a lobby and, once started, a game. Its fields are owned by run.
 type Room struct {
 	mgr  *Manager
+	log  *slog.Logger // tagged with the room code
 	code string
 	cmds chan func()
 	quit chan struct{}
@@ -195,7 +214,7 @@ type Room struct {
 
 func newRoom(m *Manager, code string) *Room {
 	return &Room{
-		mgr: m, code: code, phase: protocol.PhaseLobby,
+		mgr: m, log: m.log.With("room", code), code: code, phase: protocol.PhaseLobby,
 		cmds: make(chan func()), quit: make(chan struct{}),
 	}
 }
@@ -227,6 +246,7 @@ func (r *Room) stop() {
 	r.once.Do(func() {
 		close(r.quit)
 		r.mgr.remove(r)
+		r.log.Info("room closed") // not r.phase: stop may run off the room goroutine
 	})
 }
 
@@ -272,6 +292,7 @@ func (r *Room) join(name string, out Sender) (*member, *protocol.Error) {
 	m := &member{name: name, token: newToken(), out: out}
 	r.members = append(r.members, m)
 	r.cancelIdle()
+	r.log.Info("player joined", "seat", len(r.members)-1)
 	out.Send(protocol.Joined{Type: protocol.TypeJoined, Code: r.code, Token: m.token, Seat: len(r.members) - 1})
 	r.broadcastRoom()
 	return m, nil
@@ -288,10 +309,12 @@ func (r *Room) start(m *member) *protocol.Error {
 	}
 	g, err := game.New(game.DefaultConfig(len(r.members)), int64(mrand.Uint64()))
 	if err != nil {
-		r.mgr.log.Error("start game", "err", err)
+		r.log.Error("start game", "err", err)
 		return reject(protocol.ErrServerBusy, "could not start the game")
 	}
 	r.game, r.phase = g, protocol.PhasePlaying
+	r.mgr.gamesStarted.Add(1)
+	r.log.Info("game started", "players", len(r.members))
 	r.broadcastRoom()
 	r.broadcastGame()
 	return nil

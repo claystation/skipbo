@@ -332,3 +332,31 @@ func TestRoomLimit(t *testing.T) {
 		t.Errorf("room after one closed: %v", p.conn.all())
 	}
 }
+
+func TestStatsAndLogsCarryNoPersonalData(t *testing.T) {
+	var buf strings.Builder
+	m := NewManager(slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})), DefaultConfig())
+	t.Cleanup(m.Close)
+	code, ps := newLobby(t, m, "Ada-Secret", "Bo-Secret")
+	if got := m.Stats(); got.Rooms != 1 || got.GamesStarted != 0 {
+		t.Fatalf("before start: %+v", got)
+	}
+	ps[0].do(protocol.StartGame, "", "")
+	if got := m.Stats(); got.Rooms != 1 || got.GamesStarted != 1 || got.GamesFinished != 0 {
+		t.Fatalf("after start: %+v", got)
+	}
+	ps[1].s.Close()
+
+	logs := buf.String()
+	for _, want := range []string{`"room":"` + code + `"`, "room created", "player joined", "game started", "player disconnected"} {
+		if !strings.Contains(logs, want) {
+			t.Errorf("logs missing %q:\n%s", want, logs)
+		}
+	}
+	token := ps[0].conn.all()[0].(protocol.Joined).Token
+	for _, secret := range []string{"Secret", token} {
+		if strings.Contains(logs, secret) {
+			t.Errorf("logs leak %q:\n%s", secret, logs)
+		}
+	}
+}

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/claystation/skipbo/internal/room"
 )
 
 func newStatic(static fs.FS) http.Handler {
@@ -66,5 +68,32 @@ func TestHealthz(t *testing.T) {
 	rec := get(t, newStatic(fstest.MapFS{}), "/healthz")
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"ok"`) {
 		t.Fatalf("got %d %q", rec.Code, rec.Body.String())
+	}
+}
+
+func TestMetrics(t *testing.T) {
+	mgr := room.NewManager(slog.New(slog.DiscardHandler), room.DefaultConfig())
+	t.Cleanup(mgr.Close)
+	h := New(DefaultConfig(), RoomHub(mgr), fstest.MapFS{}, slog.New(slog.DiscardHandler))
+	rec := get(t, h, "/metrics")
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/plain") {
+		t.Fatalf("got %d %q", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	for _, want := range []string{
+		"skipbo_connections_active 0\n",
+		"skipbo_rooms_active 0\n",
+		"# TYPE skipbo_games_started_total counter\n",
+		"skipbo_games_finished_total 0\n",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("metrics missing %q:\n%s", want, body)
+		}
+	}
+
+	post := httptest.NewRecorder()
+	h.ServeHTTP(post, httptest.NewRequest(http.MethodPost, "/metrics", nil))
+	if post.Code != http.StatusMethodNotAllowed {
+		t.Errorf("POST /metrics = %d, want 405", post.Code)
 	}
 }
