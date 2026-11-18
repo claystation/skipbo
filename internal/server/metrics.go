@@ -20,7 +20,7 @@ func (s *Server) serveMetrics(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 	metric := func(name, kind, help string, v any) {
-		fmt.Fprintf(w, "# HELP %s %s\n# TYPE %s %s\n%s %v\n", name, help, name, kind, name, v)
+		_, _ = fmt.Fprintf(w,"# HELP %s %s\n# TYPE %s %s\n%s %v\n", name, help, name, kind, name, v)
 	}
 	metric("skipbo_connections_active", "gauge", "Open WebSocket connections.", conns)
 	if src, ok := s.hub.(StatsSource); ok {
