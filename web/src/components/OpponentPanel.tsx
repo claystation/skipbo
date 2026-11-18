@@ -65,6 +65,9 @@ export function OpponentPanel({
               <Card key={i} value={null} size="xs" />
             ))}
           </div>
+          <span className="sb-opp__mini-back" aria-hidden="true">
+            <Card value={null} size="xs" />
+          </span>
           <div className="sb-meta">
             <b>{view.handCount}</b>
             <span>in hand</span>

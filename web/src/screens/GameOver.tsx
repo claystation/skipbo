@@ -19,13 +19,15 @@ export function GameOver({ view, players, onRematch, onLeave }: GameOverProps) {
   return (
     <main className="sb-screen">
       <section className="sb-panel sb-lobby" aria-label="Game over">
-        <h1 className="sb-wordmark sb-landing__title" role="status">
-          {winner === null
-            ? 'Game over'
-            : youWon
-              ? 'You win!'
-              : `${name(winner)} wins!`}
-        </h1>
+        <div role="status">
+          <h1 className="sb-wordmark sb-landing__title">
+            {winner === null
+              ? 'Game over'
+              : youWon
+                ? 'You win!'
+                : `${name(winner)} wins!`}
+          </h1>
+        </div>
         <p className="sb-help">
           {winner === null
             ? 'The game ended.'

@@ -1350,21 +1350,28 @@ button.sb-pile--selectable:hover > .sb-card,
   gap: var(--space-4);
   padding: var(--space-4) var(--space-5) var(--space-5);
 }
+/* Too short for everything: scroll instead of overlapping or clipping. Not at
+   taller sizes, where the hand's fan bleeds a few px and would add a scrollbar. */
+@container sb (max-height: 700px) {
+  .sb-table {
+    overflow-y: auto;
+  }
+}
 .sb-table--2p {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto minmax(min-content, 1fr) auto;
   grid-template-areas: 'hud' 'top' 'center' 'mine';
 }
 .sb-table--3p {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto minmax(min-content, 1fr) auto;
   grid-template-areas: 'hud hud' 'tl tr' 'center center' 'mine mine';
 }
 .sb-table--4p {
   grid-template-columns: var(--size-panel-side) minmax(0, 1fr) var(
       --size-panel-side
     );
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto minmax(min-content, 1fr) auto;
   grid-template-areas: 'hud hud hud' 'left top right' 'left center right' 'mine mine mine';
 }
 .sb-table--2p .sb-opp--s-top {
@@ -1425,7 +1432,10 @@ button.sb-pile--selectable:hover > .sb-card,
   justify-items: start;
 }
 .sb-build .sb-caption {
+  display: flex;
+  justify-content: center;
   width: var(--cw);
+  white-space: nowrap;
 }
 .sb-mine {
   grid-area: mine;
@@ -1479,11 +1489,17 @@ button.sb-pile--selectable:hover > .sb-card,
    COMPACT (container <= 600px) — mobile portrait, down to ~360px
    ===================================================================== */
 @container sb (max-width: 600px) {
+  /* cq units resolve against the container, so set on a descendant of .sb-app. */
   .sb-table {
-    gap: var(--space-3);
+    --size-card-mobile-build: clamp(36px, 7.4cqh, 64px);
+    --size-card-mobile-hand: clamp(34px, 6.6cqh, 56px);
+    --size-card-mobile-pile: clamp(32px, 6cqh, 52px);
+  }
+  .sb-table {
+    gap: var(--space-2);
     padding: var(--space-3);
     grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto auto 1fr auto !important;
+    grid-template-rows: auto auto minmax(min-content, 1fr) auto !important;
     grid-template-areas: 'hud' 'opps' 'center' 'mine' !important;
   }
   .sb-hud .sb-wordmark,
@@ -1542,16 +1558,18 @@ button.sb-pile--selectable:hover > .sb-card,
     display: inline;
   }
   .sb-opp__body {
-    gap: var(--space-2);
+    gap: var(--space-2) var(--space-3);
   }
   .sb-opp__stock {
-    gap: 6px;
+    gap: 4px;
   }
-  .sb-opp .sb-opp__stock .sb-card {
-    --cw: var(--size-card-xs);
-  }
+  .sb-opp .sb-opp__stock .sb-card,
   .sb-opp .sb-opp__stock .sb-pile {
-    --cw: var(--size-card-xs);
+    --cw: 26px;
+  }
+  /* The pile and the card back say what the counts are; the words cost a row. */
+  .sb-opp .sb-meta span {
+    display: none;
   }
   .sb-meta b {
     font-size: 18px;
@@ -1564,10 +1582,14 @@ button.sb-pile--selectable:hover > .sb-card,
   }
   .sb-opp__mini-back {
     display: block;
-    --cw: 24px;
+    --cw: 18px;
   }
   .sb-opp__hand {
-    gap: 6px;
+    gap: 4px;
+  }
+  /* "Discard 1" does not fit four across; the number alone does. */
+  .sb-caption__word {
+    display: none;
   }
   .sb-opp__discards {
     gap: 3px;
@@ -1594,8 +1616,8 @@ button.sb-pile--selectable:hover > .sb-card,
   .sb-board {
     flex-direction: column;
     align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-4) var(--space-3) var(--space-2);
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-3) var(--space-2);
     width: 100%;
   }
   .sb-board__sep,

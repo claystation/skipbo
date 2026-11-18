@@ -80,7 +80,10 @@ export function GameTable({
     >
       <header className="sb-hud">
         <div className="sb-hud__left">
-          <span className="sb-wordmark">Skip-Bo</span>
+          <h1 className="sb-vh">Skip-Bo</h1>
+          <span className="sb-wordmark" aria-hidden="true">
+            Skip-Bo
+          </span>
           <span className="sb-roomchip">
             <span>Room</span>
             <b>{code}</b>
