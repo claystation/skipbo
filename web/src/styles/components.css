@@ -558,7 +558,7 @@
 }
 /* wordmark: stacked "SKIP- / BO" in the display face (own lettering, brass) */
 .sb-card--skipbo .sb-card__num::after {
-  content: 'SKIP-\\A BO';
+  content: 'SKIP-\A BO';
   white-space: pre;
   text-align: center;
   font-family: var(--font-display);

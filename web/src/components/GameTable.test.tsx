@@ -1,0 +1,47 @@
+import { render, screen } from '@testing-library/react'
+import { fixtures } from '../protocol/fixtures'
+import type { GameView } from '../protocol/types'
+import { GameTable } from './GameTable'
+
+function view(key: string): GameView {
+  const msg = fixtures[key]
+  if (msg.type !== 'game_state') throw new Error(`${key} is not game_state`)
+  return msg.view
+}
+
+const players = ['Ada', 'Bo', 'Cy', 'Dee'].map((name) => ({
+  name,
+  connected: true,
+  away: false,
+}))
+
+describe('GameTable', () => {
+  it('seats every opponent of a 4-player game and announces whose turn it is', () => {
+    render(<GameTable view={view('game4p')} players={players} code="K7QWM" />)
+    for (const name of ['Bo', 'Cy', 'Dee']) {
+      expect(
+        screen.getByRole('region', { name: new RegExp(`^${name},`) }),
+      ).toBeInTheDocument()
+    }
+    expect(screen.getByRole('status')).toHaveTextContent('Bo’s turn')
+    expect(screen.getByText('K7QWM')).toBeInTheDocument()
+  })
+
+  it('shows the winner instead of a turn indicator when the game is over', () => {
+    render(<GameTable view={view('gameOver')} players={players} code="K7QWM" />)
+    expect(screen.getByText('Ada wins!')).toBeInTheDocument()
+    expect(screen.queryByText(/’s turn/)).not.toBeInTheDocument()
+  })
+
+  it('falls back to placeholder names when a seat is missing', () => {
+    render(<GameTable view={view('game3p')} players={[]} code="K7QWM" />)
+    expect(
+      screen.getByRole('region', { name: /^Player 2,/ }),
+    ).toBeInTheDocument()
+  })
+
+  it('does not draw a count badge on a cleared stock pile', () => {
+    render(<GameTable view={view('gameOver')} players={players} code="K7QWM" />)
+    expect(screen.queryByText('0', { selector: '.sb-pile__badge' })).toBeNull()
+  })
+})
