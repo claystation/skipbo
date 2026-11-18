@@ -74,6 +74,7 @@ export class GameClient {
     this.socket = null
     if (s) {
       s.onclose = null
+      s.onmessage = null // a late frame must not reach the store after stop()
       s.close()
     }
   }
