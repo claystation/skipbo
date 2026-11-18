@@ -50,7 +50,10 @@ const SESSION_KEY = 'skipbo.session'
 export function loadSession(storage: Pick<Storage, 'getItem'>): Session | null {
   try {
     const s = JSON.parse(storage.getItem(SESSION_KEY) ?? 'null')
-    return s && typeof s.code === 'string' && typeof s.token === 'string'
+    return s &&
+      typeof s.code === 'string' &&
+      typeof s.token === 'string' &&
+      typeof s.seat === 'number'
       ? (s as Session)
       : null
   } catch {
@@ -113,6 +116,7 @@ export function createGameStore(opts: StoreOptions): GameStore {
     onMessage: (msg) => {
       switch (msg.type) {
         case 'hello':
+          incoming = [] // events from before a drop are not part of the next snapshot
           // A seat is held: resume it before the player sees anything else.
           if (state.session)
             client.send({

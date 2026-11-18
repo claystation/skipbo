@@ -96,6 +96,15 @@ describe('GameClient', () => {
     ])
   })
 
+  it('does not send on a fresh socket after a stop/start cycle', () => {
+    const { client } = make()
+    client.start()
+    last().open()
+    client.stop()
+    client.start()
+    expect(client.send({ type: 'pass' })).toBe(false)
+  })
+
   it('does not send while offline and stops cleanly', () => {
     const { client } = make()
     client.start()

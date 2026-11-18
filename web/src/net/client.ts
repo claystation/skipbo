@@ -68,6 +68,7 @@ export class GameClient {
 
   stop() {
     this.stopped = true
+    this.isOpen = false
     clearTimeout(this.timer)
     const s = this.socket
     this.socket = null
