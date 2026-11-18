@@ -98,6 +98,19 @@ describe('click to play', () => {
     ])
   })
 
+  it('ignores further moves until the server has answered the first', async () => {
+    const sent = renderTable(table())
+    await userEvent.click(screen.getByRole('button', { name: 'Card 3' }))
+    await userEvent.click(screen.getByRole('button', { name: /Build pile 2/ }))
+    // The snapshot has not changed yet, so hand indexes may be stale.
+    await userEvent.click(screen.getByRole('button', { name: 'Card 5' }))
+    expect(screen.getByRole('button', { name: 'Card 5' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+    expect(sent).toHaveLength(1)
+  })
+
   it('explains a move the rules do not allow instead of sending it', async () => {
     const sent = renderTable(table())
     await userEvent.click(screen.getByRole('button', { name: 'Card 7' }))

@@ -53,6 +53,8 @@ function same(a: Selection | null, b: Selection): boolean {
 export function useTableControls(
   view: GameView,
   send: (msg: ClientMessage) => void,
+  /** Changes when the server rejects a message, which ends the wait for a reply. */
+  errorId: number | undefined,
 ): TableControls {
   // A pick belongs to the snapshot it was made on: any new game_state drops it,
   // so a stale hand index can never point at a different card.
@@ -72,30 +74,37 @@ export function useTableControls(
       : null
 
   // Latest values for the window listeners installed during a drag.
-  const latest = useRef({ view, send, disabled })
+  const latest = useRef({ view, send, disabled, errorId })
   useEffect(() => {
-    latest.current = { view, send, disabled }
+    latest.current = { view, send, disabled, errorId }
   })
+  // After a message goes out, hand indexes are stale until the next snapshot
+  // (or an error) arrives: a second move now could play a different card.
+  const inflight = useRef<{ view: GameView; errorId?: number } | null>(null)
+  const waiting = () =>
+    inflight.current?.view === latest.current.view &&
+    inflight.current.errorId === latest.current.errorId
   useEffect(() => () => stop.current?.(), [])
 
   const perform = useCallback((sel: Selection, target: Target) => {
-    const { view, send } = latest.current
+    const { view, send, errorId } = latest.current
     const res = resolveMove(view, sel, target)
     setPicked(null)
     if ('send' in res) {
       setNotice(null)
+      inflight.current = { view, errorId }
       send(res.send)
     } else setNotice(res.notice)
   }, [])
 
   const select = (sel: Selection) => {
-    if (suppressClick.current || disabled) return
+    if (suppressClick.current || disabled || waiting()) return
     setNotice(null)
     setPicked(same(selection, sel) ? null : { sel, view })
   }
 
   const drop = (target: Target) => {
-    if (suppressClick.current || disabled || !selection) return
+    if (suppressClick.current || disabled || !selection || waiting()) return
     perform(selection, target)
   }
 
@@ -108,7 +117,8 @@ export function useTableControls(
   }, [picked])
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (e.button !== 0 || latest.current.disabled || stop.current) return
+    if (e.button !== 0 || latest.current.disabled || stop.current || waiting())
+      return
     const sel = parseSelection(
       (e.target as HTMLElement).closest<HTMLElement>('[data-source]')?.dataset
         .source,
@@ -162,7 +172,11 @@ export function useTableControls(
     disabled,
     select,
     drop,
-    pass: () => send({ type: 'pass' }),
+    pass: () => {
+      if (waiting()) return
+      inflight.current = { view, errorId }
+      send({ type: 'pass' })
+    },
     onPointerDown,
     ghost,
     notice,

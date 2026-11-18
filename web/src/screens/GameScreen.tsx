@@ -15,7 +15,7 @@ export function GameScreen() {
 function LiveTable({ view, room }: { view: GameView; room: Room }) {
   const store = useGameStore()
   const error = useGame((s) => s.error)
-  const controls = useTableControls(view, store.send)
+  const controls = useTableControls(view, store.send, error?.id)
   // A local hint explains an attempt that was never sent; otherwise show the server's reason.
   const problem = controls.notice
     ? { text: controls.notice, onDismiss: controls.clearNotice }
