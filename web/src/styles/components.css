@@ -1914,6 +1914,15 @@ button.sb-pile.is-inert {
 .sb-pile__view:hover {
   background: var(--color-surface-3);
 }
+@container sb (max-width: 600px) {
+  .sb-pile__view {
+    display: block;
+    margin: var(--space-1, 4px) 0 0;
+    padding: 0;
+    min-width: 44px;
+    min-height: 32px;
+  }
+}
 .sb-viewer__backdrop {
   position: fixed;
   inset: 0;
