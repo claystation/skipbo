@@ -9,6 +9,8 @@ export interface OpponentPanelProps {
   current?: boolean
   /** Grid area on the table (`top`, `left`, `right`, `tl`, `tr`). */
   slot?: string
+  /** Opens one of their discard piles in full. */
+  onInspect?: (pile: number) => void
 }
 
 function status(player: OpponentPanelProps['player'], current?: boolean) {
@@ -26,6 +28,7 @@ export function OpponentPanel({
   seat,
   current,
   slot,
+  onInspect,
 }: OpponentPanelProps) {
   const st = status(player, current)
   const classes = ['sb-opp']
@@ -79,7 +82,15 @@ export function OpponentPanel({
           aria-label="Discard piles"
         >
           {view.discard.map((cards, i) => (
-            <DiscardPile key={i} cards={cards} index={i} size="xs" />
+            <DiscardPile
+              key={i}
+              cards={cards}
+              index={i}
+              size="xs"
+              onInspect={
+                cards.length > 1 && onInspect ? () => onInspect(i) : undefined
+              }
+            />
           ))}
         </div>
       </div>

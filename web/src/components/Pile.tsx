@@ -164,12 +164,20 @@ export function DiscardPile({
   cards,
   index,
   size,
+  onInspect,
   ...rest
-}: PileProps & { cards: CardValue[]; index: number; size?: 'xs' }) {
+}: PileProps & {
+  cards: CardValue[]
+  index: number
+  size?: 'xs'
+  /** Opens the full pile. Opponent piles open on click; your own get a button. */
+  onInspect?: () => void
+}) {
   const top = cards.at(-1)
   return (
     <Pile
       {...rest}
+      onSelect={size && onInspect ? onInspect : rest.onSelect}
       kind="discard"
       top={top}
       count={cards.length}
@@ -179,7 +187,7 @@ export function DiscardPile({
         size
           ? top === undefined
             ? 'Empty discard'
-            : `Discard top ${top === 0 ? 'Skip-Bo' : top}, ${cards.length} cards`
+            : `${onInspect ? 'View discard pile. ' : ''}Discard top ${top === 0 ? 'Skip-Bo' : top}, ${cards.length} cards`
           : `Your discard pile ${index + 1}${top === undefined ? ', empty' : `, top card ${top === 0 ? 'Skip-Bo' : top}, ${cards.length} cards`}`
       }
       caption={
@@ -187,6 +195,16 @@ export function DiscardPile({
           <>
             <span className="sb-caption__word">Discard </span>
             {index + 1}
+            {onInspect && cards.length > 1 && (
+              <button
+                type="button"
+                className="sb-pile__view"
+                aria-label={`View all ${cards.length} cards in discard pile ${index + 1}`}
+                onClick={onInspect}
+              >
+                View
+              </button>
+            )}
           </>
         )
       }

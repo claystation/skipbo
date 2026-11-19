@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { fixtures } from '../protocol/fixtures'
 import type { GameView } from '../protocol/types'
 import { GameTable } from './GameTable'
@@ -43,5 +43,25 @@ describe('GameTable', () => {
   it('does not draw a count badge on a cleared stock pile', () => {
     render(<GameTable view={view('gameOver')} players={players} code="K7QWM" />)
     expect(screen.queryByText('0', { selector: '.sb-pile__badge' })).toBeNull()
+  })
+
+  it('opens a discard pile in full, bottom to top', () => {
+    const v = structuredClone(view('game2p'))
+    v.players[v.you].discard[0] = [3, 7, 0]
+    render(<GameTable view={v} players={players} code="K7QWM" />)
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /View all 3 cards in discard pile 1/,
+      }),
+    )
+    const dialog = screen.getByRole('dialog', {
+      name: 'Your discard pile 1',
+    })
+    const items = within(dialog).getAllByRole('listitem')
+    expect(items).toHaveLength(3)
+    expect(items[0]).toHaveTextContent('Bottom')
+    expect(items[2]).toHaveTextContent('Top')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

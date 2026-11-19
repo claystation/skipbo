@@ -1,6 +1,7 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { GameView, RoomPlayer } from '../protocol/types'
 import { Card } from './Card'
+import { DiscardViewer } from './DiscardViewer'
 import { Hand } from './Hand'
 import { OpponentPanel } from './OpponentPanel'
 import { BuildPile, DiscardPile, DrawPile, StockPile } from './Pile'
@@ -58,6 +59,7 @@ export function GameTable({
         )
       : [],
   )
+  const [viewing, setViewing] = useState<{ seat: number; pile: number }>()
   const mine = view.current === view.you
   const over = view.winner !== null
   const opponents = Array.from(
@@ -113,6 +115,7 @@ export function GameTable({
             player={info(seat)}
             view={view.players[seat]}
             current={!over && view.current === seat}
+            onInspect={(pile) => setViewing({ seat, pile })}
           />
         ))}
       </div>
@@ -201,6 +204,7 @@ export function GameTable({
                 index={i}
                 dropId={`discard:${i}`}
                 dragId={cards.length ? `discard:${i}` : undefined}
+                onInspect={() => setViewing({ seat: view.you, pile: i })}
                 legal={controls?.discarding}
                 selected={
                   controls?.selection?.kind === 'discard' &&
@@ -220,6 +224,17 @@ export function GameTable({
           </div>
         </div>
       </section>
+
+      {viewing && (
+        <DiscardViewer
+          owner={
+            viewing.seat === view.you ? 'Your' : `${info(viewing.seat).name}’s`
+          }
+          index={viewing.pile}
+          cards={view.players[viewing.seat].discard[viewing.pile] ?? []}
+          onClose={() => setViewing(undefined)}
+        />
+      )}
 
       {motion ? (
         <TableMotion
