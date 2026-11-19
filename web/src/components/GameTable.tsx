@@ -59,7 +59,7 @@ export function GameTable({
         )
       : [],
   )
-  const [viewing, setViewing] = useState<{ seat: number; pile: number }>()
+  const [viewing, setViewing] = useState<number>()
   const mine = view.current === view.you
   const over = view.winner !== null
   const opponents = Array.from(
@@ -115,7 +115,6 @@ export function GameTable({
             player={info(seat)}
             view={view.players[seat]}
             current={!over && view.current === seat}
-            onInspect={(pile) => setViewing({ seat, pile })}
           />
         ))}
       </div>
@@ -204,7 +203,7 @@ export function GameTable({
                 index={i}
                 dropId={`discard:${i}`}
                 dragId={cards.length ? `discard:${i}` : undefined}
-                onInspect={() => setViewing({ seat: view.you, pile: i })}
+                onInspect={() => setViewing(i)}
                 legal={controls?.discarding}
                 selected={
                   controls?.selection?.kind === 'discard' &&
@@ -225,13 +224,11 @@ export function GameTable({
         </div>
       </section>
 
-      {viewing && (
+      {viewing !== undefined && (
         <DiscardViewer
-          owner={
-            viewing.seat === view.you ? 'Your' : `${info(viewing.seat).name}’s`
-          }
-          index={viewing.pile}
-          cards={view.players[viewing.seat].discard[viewing.pile] ?? []}
+          owner="Your"
+          index={viewing}
+          cards={view.players[view.you].discard[viewing] ?? []}
           onClose={() => setViewing(undefined)}
         />
       )}

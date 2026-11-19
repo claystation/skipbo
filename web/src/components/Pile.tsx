@@ -170,14 +170,13 @@ export function DiscardPile({
   cards: CardValue[]
   index: number
   size?: 'xs'
-  /** Opens the full pile. Opponent piles open on click; your own get a button. */
+  /** Opens the full pile via a View button. */
   onInspect?: () => void
 }) {
   const top = cards.at(-1)
   return (
     <Pile
       {...rest}
-      onSelect={size && onInspect ? onInspect : rest.onSelect}
       kind="discard"
       top={top}
       count={cards.length}
@@ -187,7 +186,7 @@ export function DiscardPile({
         size
           ? top === undefined
             ? 'Empty discard'
-            : `${onInspect ? 'View discard pile. ' : ''}Discard top ${top === 0 ? 'Skip-Bo' : top}, ${cards.length} cards`
+            : `Discard top ${top === 0 ? 'Skip-Bo' : top}, ${cards.length} cards`
           : `Your discard pile ${index + 1}${top === undefined ? ', empty' : `, top card ${top === 0 ? 'Skip-Bo' : top}, ${cards.length} cards`}`
       }
       caption={
