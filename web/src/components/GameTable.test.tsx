@@ -61,7 +61,7 @@ describe('GameTable', () => {
     expect(items).toHaveLength(3)
     expect(items[0]).toHaveTextContent('Bottom')
     expect(items[2]).toHaveTextContent('Top')
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

@@ -19,14 +19,32 @@ export function DiscardViewer({
   onClose,
 }: DiscardViewerProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  // Latest onClose, so the effect below runs once per open rather than on every render.
+  const onCloseRef = useRef(onClose)
   useEffect(() => {
+    onCloseRef.current = onClose
+  })
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
     closeRef.current?.focus()
+    // Capture phase, so Escape closes only the viewer and does not also drop
+    // the selected card (useTableControls) or close other panels beneath it.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        onCloseRef.current()
+      } else if (e.key === 'Tab') {
+        // The only focusable control is Close: keep focus inside the modal.
+        e.preventDefault()
+        closeRef.current?.focus()
+      }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+    document.addEventListener('keydown', onKey, true)
+    return () => {
+      document.removeEventListener('keydown', onKey, true)
+      if (opener?.isConnected) opener.focus()
+    }
+  }, [])
   const title = `${owner} discard pile ${index + 1}`
   return (
     <div className="sb-viewer__backdrop" onClick={onClose}>
