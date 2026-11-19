@@ -55,7 +55,9 @@
     rgba(0, 0, 0, 0.55) 100%
   );
 }
-.sb-app button {
+/* :where() keeps this reset at zero specificity so component classes
+   (.sb-btn--primary etc.) can set their own color and font. */
+.sb-app :where(button) {
   font: inherit;
   color: inherit;
 }
