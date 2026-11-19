@@ -33,6 +33,9 @@ func goConsts(t *testing.T) (groups map[string][]string, version string) {
 		for _, spec := range gd.Specs {
 			vs := spec.(*ast.ValueSpec)
 			for i, n := range vs.Names {
+				if i >= len(vs.Values) {
+					continue // implicit repetition (iota) or fewer values than names
+				}
 				lit, ok := vs.Values[i].(*ast.BasicLit)
 				if !ok {
 					continue
