@@ -414,9 +414,11 @@
   display: grid;
   place-items: center;
   padding-top: 1%;
-  font-weight: var(--font-weight-bold);
+  /* Sturdy sans numerals: Bodoni's hairlines made 1 and 4 hard to tell apart. */
+  font-family: var(--font-body);
+  font-weight: var(--font-weight-black);
   font-size: 1em;
-  letter-spacing: -0.03em;
+  letter-spacing: 0;
   font-variant-numeric: lining-nums;
 }
 .sb-card__idx {
@@ -428,7 +430,8 @@
   align-items: center;
   gap: 0.06em;
   font-size: 0.38em;
-  font-weight: var(--font-weight-bold);
+  font-family: var(--font-body);
+  font-weight: var(--font-weight-black);
   line-height: 1;
 }
 .sb-card__idx--br {
