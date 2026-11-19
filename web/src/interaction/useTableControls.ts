@@ -119,10 +119,10 @@ export function useTableControls(
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 || latest.current.disabled || stop.current || waiting())
       return
-    const sel = parseSelection(
-      (e.target as HTMLElement).closest<HTMLElement>('[data-source]')?.dataset
-        .source,
+    const sourceEl = (e.target as HTMLElement).closest<HTMLElement>(
+      '[data-source]',
     )
+    const sel = parseSelection(sourceEl?.dataset.source)
     if (!sel) return
     const value = cardAt(latest.current.view, sel)
     if (value === null) return
@@ -136,6 +136,7 @@ export function useTableControls(
         Math.hypot(ev.clientX - startX, ev.clientY - startY) < DRAG_THRESHOLD
       )
         return
+      if (!dragging) sourceEl?.setAttribute('data-dragging', '')
       dragging = true
       setGhost({ value, x: ev.clientX, y: ev.clientY })
     }
@@ -155,6 +156,7 @@ export function useTableControls(
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', end)
       window.removeEventListener('pointercancel', end)
+      sourceEl?.removeAttribute('data-dragging')
       setGhost(null)
       stop.current = null
     }
