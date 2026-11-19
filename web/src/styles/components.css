@@ -1816,6 +1816,11 @@ button.sb-pile.is-inert {
   user-select: none;
   -webkit-user-select: none;
 }
+/* The card being dragged leaves a faint placeholder behind. */
+[data-source][data-dragging] {
+  opacity: 0.25;
+  filter: grayscale(0.6);
+}
 .sb-ghost {
   position: fixed;
   z-index: 50;

@@ -164,11 +164,13 @@ describe('drag to play', () => {
     fireEvent.pointerDown(card, { button: 0, clientX: 10, clientY: 10 })
     fireEvent.pointerMove(window, { clientX: 60, clientY: 60 })
     expect(document.querySelector('.sb-ghost')).not.toBeNull()
+    expect(card.hasAttribute('data-dragging')).toBe(true)
     fireEvent.pointerUp(window, { clientX: 60, clientY: 60 })
     expect(sent).toEqual([
       { type: 'play', from: { kind: 'hand', index: 0 }, to: 1 },
     ])
     expect(document.querySelector('.sb-ghost')).toBeNull()
+    expect(card.hasAttribute('data-dragging')).toBe(false)
   })
 
   it('treats a tiny movement as a click, and a drop on nothing as a cancel', () => {
