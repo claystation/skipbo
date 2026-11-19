@@ -1,4 +1,6 @@
-# Skip-Bo Online: Project Plan (draft)
+# Skip-Bo Online: Project Plan
+
+> **Status:** this is the original plan. Milestones M0–M5 are shipped (v1.0.0). Where it differs from the code, [`protocol.md`](protocol.md) and the code win; the sections below are kept as design history and roadmap.
 
 Goal: a browser-based multiplayer Skip-Bo for 2–4 players with live updates and a polished UI.
 
@@ -39,18 +41,15 @@ Decisions I'm making unless you object:
 - **One artifact.** The frontend is built and embedded into the Go binary with `//go:embed`. One Docker image, no separate web server.
 
 Proposed stack (open to your input, see questions):
-- Go 1.23+, stdlib `net/http`, `coder/websocket`, `log/slog`.
+- Go 1.24+, stdlib `net/http`, `coder/websocket`, `log/slog`.
 - Frontend: React + TypeScript + Vite, plain CSS with variables (design tokens). Motion library for card animations.
 - Docker multi-stage build to a distroless image, published to GHCR.
 - CI: GitHub Actions (go vet/test/golangci-lint, frontend lint/typecheck/test, docker build).
 - release-please with Conventional Commits. A release publishes a tagged image.
 
-## 3. Protocol sketch
+## 3. Protocol
 
-Client → server: `create_room`, `join_room`, `rejoin`, `start_game`, `play {from, to}`, `discard {handIndex, pile}`, `leave`.
-Server → client: `room_state`, `game_state` (the player's view), `error {code, msg}`, `event {kind}` (for animations/toasts: "card_played", "pile_cleared", "turn_changed", "player_disconnected").
-
-A written, versioned `docs/protocol.md` plus TypeScript types and JSON fixtures is the **contract between backend and the Claude Design / UI work**.
+The wire protocol is specified in [`protocol.md`](protocol.md) (messages, events, error codes, lifecycle, limits). It is the **contract between backend and the Claude Design / UI work**: a versioned spec plus TypeScript types and JSON fixtures generated from real server output.
 
 ## 4. Working with Claude Design
 
