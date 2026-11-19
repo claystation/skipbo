@@ -55,7 +55,9 @@
     rgba(0, 0, 0, 0.55) 100%
   );
 }
-.sb-app button {
+/* :where() keeps this reset at zero specificity so component classes
+   (.sb-btn--primary etc.) can set their own color and font. */
+.sb-app :where(button) {
   font: inherit;
   color: inherit;
 }
@@ -149,6 +151,15 @@
   cursor: not-allowed;
   transform: none;
   box-shadow: none;
+}
+/* Primary buttons: keep the label readable when disabled by swapping the
+   faded gold for a muted surface instead of dimming the whole button. */
+.sb-btn--primary:disabled,
+.sb-btn--primary.is-disabled {
+  opacity: 1;
+  background: var(--color-surface-3);
+  color: var(--color-text-muted);
+  border-color: var(--color-border-strong);
 }
 
 .sb-field {
