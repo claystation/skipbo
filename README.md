@@ -11,7 +11,7 @@ A browser-based multiplayer Skip-Bo for 2–4 players with live updates. Go serv
 
 ## Development
 
-Requires Go 1.24+ and (once the frontend lands) Node 22+.
+Requires Go 1.24+ and Node 22+ (for the frontend).
 
 ```bash
 make run     # start the server on :8080 (override with PORT)
