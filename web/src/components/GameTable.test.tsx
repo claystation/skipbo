@@ -64,4 +64,18 @@ describe('GameTable', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
+
+  it('closes the discard viewer when the game ends', () => {
+    const v = structuredClone(view('game2p'))
+    v.players[v.you].discard[0] = [3, 7]
+    const { rerender } = render(
+      <GameTable view={v} players={players} code="K7QWM" />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /View all 2 cards/ }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    rerender(
+      <GameTable view={{ ...v, winner: 1 }} players={players} code="K7QWM" />,
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
 })

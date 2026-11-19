@@ -62,6 +62,8 @@ export function GameTable({
   const [viewing, setViewing] = useState<number>()
   const mine = view.current === view.you
   const over = view.winner !== null
+  // The game ending closes the pile viewer (and keeps it closed afterwards).
+  if (over && viewing !== undefined) setViewing(undefined)
   const opponents = Array.from(
     { length: n - 1 },
     (_, k) => (view.you + k + 1) % n,
