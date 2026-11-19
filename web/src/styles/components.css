@@ -55,8 +55,8 @@
     rgba(0, 0, 0, 0.55) 100%
   );
 }
-/* :where() keeps this at zero specificity so it can't override card ink/size. */
-.sb-app :where(button) {
+/* Card buttons are excluded: they set their own ink colour and font size. */
+.sb-app button:not(.sb-card) {
   font: inherit;
   color: inherit;
 }
