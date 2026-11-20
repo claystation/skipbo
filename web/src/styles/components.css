@@ -1915,7 +1915,7 @@ button.sb-pile.is-inert {
   color: var(--color-accent);
   background: none;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 .sb-pile__view:hover {
@@ -1924,7 +1924,7 @@ button.sb-pile.is-inert {
 @container sb (max-width: 600px) {
   .sb-pile__view {
     display: block;
-    margin: var(--space-1, 4px) 0 0;
+    margin: var(--space-1) 0 0;
     padding: 0;
     min-width: 44px;
     min-height: 32px;
@@ -1947,7 +1947,7 @@ button.sb-pile.is-inert {
   color: var(--color-text);
   background: var(--color-surface-solid);
   border: 1px solid var(--color-border-strong);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 .sb-viewer__head {
   display: flex;

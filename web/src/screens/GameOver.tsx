@@ -2,7 +2,7 @@ import type { GameView, RoomPlayer } from '../protocol/types'
 
 export interface GameOverProps {
   view: GameView
-  players: Pick<RoomPlayer, 'name' | 'connected' | 'ready'>[]
+  players: Pick<RoomPlayer, 'name' | 'connected' | 'away' | 'ready'>[]
   /** Seat of the host, who can start the rematch without waiting for everyone. */
   host: number
   onRematch: () => void
@@ -27,19 +27,20 @@ export function GameOver({
   const standings = view.players
     .map((p, seat) => ({ seat, left: p.stockCount }))
     .sort((a, b) => a.left - b.left || a.seat - b.seat)
-  const present = players.filter((p) => p.connected)
+  // Players who dropped a moment ago still hold their seat and are waited for.
+  const present = players.filter((p) => !p.away)
   const readyCount = present.filter((p) => p.ready).length
   const iAmReady = players[view.you]?.ready ?? false
   // With everyone ready the server starts by itself; this is for the host
   // who does not want to wait for the rest.
   const canStartNow =
     view.you === host && readyCount >= 2 && readyCount < present.length
-  const statusOf = (seat: number) =>
-    !players[seat]?.connected
-      ? 'Away'
-      : players[seat].ready
-        ? 'Ready'
-        : 'Waiting'
+  const statusOf = (seat: number) => {
+    const p = players[seat]
+    if (p?.away) return 'Away'
+    if (p?.ready) return 'Ready'
+    return p?.connected ? 'Waiting' : 'Reconnecting…'
+  }
   return (
     <main className="sb-screen">
       <section className="sb-panel sb-lobby" aria-label="Game over">

@@ -3,6 +3,7 @@ package room
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/claystation/skipbo/internal/game"
 	"github.com/claystation/skipbo/internal/protocol"
@@ -242,7 +243,12 @@ func TestStalemateBreakReportsClearedPiles(t *testing.T) {
 // turn, then lets her win at once.
 func finishedThree(t *testing.T) []player {
 	t.Helper()
-	m := newManager(t)
+	return finishedThreeWith(t, DefaultConfig())
+}
+
+func finishedThreeWith(t *testing.T, cfg Config) []player {
+	t.Helper()
+	m := newManagerWith(t, cfg)
 	code, ps := newLobby(t, m, "Ada", "Bo", "Cy")
 	ps[0].do(protocol.StartGame, "", "")
 	r := m.find(code)
@@ -256,6 +262,22 @@ func finishedThree(t *testing.T) []player {
 	return ps
 }
 
+// stillSeated fails if p was told its seat is gone or is shown as disconnected.
+func stillSeated(t *testing.T, name string, p player) {
+	t.Helper()
+	if got := lastError(p.conn); got == protocol.ErrBadToken {
+		t.Errorf("%s was dropped from the rematch", name)
+	}
+	rs := roomOf(t, p)
+	if !rs.Players[rs.You].Connected {
+		t.Errorf("%s is shown as disconnected: %+v", name, rs.Players)
+	}
+	p.do(protocol.Rematch, "", "") // a seated player gets a game_started error, a dropped one not_in_room
+	if got := lastError(p.conn); got == protocol.ErrNotInRoom {
+		t.Errorf("%s no longer has a seat", name)
+	}
+}
+
 func readyFlags(rs protocol.Room) []bool {
 	var out []bool
 	for _, p := range rs.Players {
@@ -265,6 +287,7 @@ func readyFlags(rs protocol.Room) []bool {
 }
 
 func TestRematchStartsOnceEveryoneIsReadyAndRotatesTheStart(t *testing.T) {
+	names := []string{"Ada", "Bo"}
 	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]game.Card{1}, []game.Card{12, 2}, nil))
 	ps := rg.ps
 	r := rg.m.find(rg.code)
@@ -295,6 +318,7 @@ func TestRematchStartsOnceEveryoneIsReadyAndRotatesTheStart(t *testing.T) {
 		if gs.View.Current != 1 { // Ada started, so Bo goes next
 			t.Errorf("player %d: first turn = seat %d, want 1", i, gs.View.Current)
 		}
+		stillSeated(t, names[i], p)
 	}
 }
 
@@ -314,15 +338,51 @@ func TestRematchStartsWithoutPlayersWhoWentAway(t *testing.T) {
 	}
 }
 
-func TestRematchStartsWhenTheLastPlayerToAnswerDisconnects(t *testing.T) {
-	ps := finishedThree(t)
+func TestRematchWaitsForAPlayerWhoseConnectionDropped(t *testing.T) {
+	ps := finishedThreeWith(t, Config{GraceTimeout: time.Minute, IdleTimeout: time.Minute})
+	j, _ := last[protocol.Joined](ps[0].conn)
+	code := j.Code
 	ps[0].do(protocol.Rematch, "", "")
 	ps[1].do(protocol.Rematch, "", "")
 
-	ps[2].s.Close() // Cy never answered and is gone
+	ps[2].s.Close() // Cy reloads: still inside the grace period
 
-	rs := roomOf(t, ps[0])
-	if rs.Phase != protocol.PhasePlaying || len(rs.Players) != 2 {
+	if rs := roomOf(t, ps[0]); rs.Phase != protocol.PhaseFinished || len(rs.Players) != 3 {
+		t.Fatalf("started without Cy: %+v", rs)
+	}
+	back := reconnect(t, ps[0].s.mgr, code, ps[2])
+	back.do(protocol.Rematch, "", "")
+	for i, p := range []player{ps[0], ps[1], back} {
+		if rs := roomOf(t, p); rs.Phase != protocol.PhasePlaying || len(rs.Players) != 3 {
+			t.Errorf("player %d: room = %+v", i, rs)
+		}
+		stillSeated(t, []string{"Ada", "Bo", "Cy"}[i], p)
+	}
+}
+
+func TestRematchStartsOnceAMissingPlayersGraceRunsOut(t *testing.T) {
+	ps := finishedThreeWith(t, fastConfig())
+	ps[0].do(protocol.Rematch, "", "")
+	ps[1].do(protocol.Rematch, "", "")
+
+	ps[2].s.Close() // Cy never comes back
+
+	eventually(t, "the rematch to start without Cy", func() bool {
+		rs, ok := last[protocol.RoomState](ps[0].conn)
+		return ok && rs.Room.Phase == protocol.PhasePlaying && len(rs.Room.Players) == 2
+	})
+}
+
+func TestRefusedHostStartDoesNotMarkTheHostReady(t *testing.T) {
+	ps := finishedThree(t)
+	ps[0].do(protocol.StartGame, "", "") // nobody else is ready
+	if got := lastError(ps[0].conn); got != protocol.ErrNotEnoughPlayers {
+		t.Fatalf("start with one ready: %q", got)
+	}
+	ps[1].do(protocol.Rematch, "", "")
+	ps[2].do(protocol.Rematch, "", "")
+	// Ada never opted in, so the room must still be waiting for her.
+	if rs := roomOf(t, ps[1]); rs.Phase != protocol.PhaseFinished || !slices.Equal(readyFlags(rs), []bool{false, true, true}) {
 		t.Errorf("room = %+v", rs)
 	}
 }
@@ -337,6 +397,8 @@ func TestRematchStartSkipsSeatsThatAreGone(t *testing.T) {
 	if rs := roomOf(t, ps[2]); rs.Phase != protocol.PhasePlaying || rs.You != 1 || gs.View.Current != 1 {
 		t.Errorf("want Cy (now seat 1) to start: room %+v, current %d", rs, gs.View.Current)
 	}
+	stillSeated(t, "Ada", ps[0])
+	stillSeated(t, "Cy", ps[2])
 }
 
 func TestHostStartsTheRematchWithThoseWhoAreReady(t *testing.T) {

@@ -91,6 +91,11 @@ func (r *Room) graceExpired(m *member) {
 		r.emit(seatEvent(protocol.EventPlayerAway, seat))
 		r.afterPresenceChange()
 		r.autoplay()
+	case protocol.PhaseFinished:
+		// No longer waited for: the rest may now all be ready for a rematch.
+		r.log.Info("player away", "seat", r.seatOf(m))
+		m.away = true
+		r.afterPresenceChange()
 	}
 }
 
@@ -108,8 +113,11 @@ func (r *Room) afterPresenceChange() {
 	}
 	// Someone who had not opted in just left: the rest may now all be ready.
 	if r.rematchReady() {
-		_ = r.startRematch() // cannot fail: rematchReady checked the player count
-		return
+		if err := r.startRematch(); err != nil {
+			r.log.Error("rematch", "code", err.Code)
+		} else {
+			return
+		}
 	}
 	r.broadcastRoom()
 	if r.hasConnected() {

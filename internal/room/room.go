@@ -322,8 +322,13 @@ func (r *Room) start(m *member) *protocol.Error {
 		return reject(protocol.ErrGameStarted, "the game has already started")
 	case r.phase == protocol.PhaseFinished:
 		// The host starts the rematch early, with whoever has opted in.
+		wasReady := m.ready
 		m.ready = true
-		return r.startRematch()
+		if err := r.startRematch(); err != nil {
+			m.ready = wasReady // refused: don't leave a ready mark nobody was told about
+			return err
+		}
+		return nil
 	case len(r.members) < game.MinPlayers:
 		return reject(protocol.ErrNotEnoughPlayers, "at least 2 players are needed")
 	}
@@ -358,18 +363,21 @@ func (r *Room) deal(first int) *protocol.Error {
 	return nil
 }
 
-// eligible reports whether m can take part in a rematch: still seated and connected.
-func eligible(m *member) bool { return !m.left && m.out != nil }
+// holdsSeat reports whether m still has a say in a rematch: they have not
+// left and are not past the grace period. A player whose connection dropped a
+// moment ago still holds their seat, so a reload does not cost them the next game.
+func holdsSeat(m *member) bool { return !m.left && !m.away }
 
 // rematchReady reports whether a finished game's rematch can start by itself:
-// at least the minimum number of players are present and all of them opted in.
+// at least the minimum number of players still hold a seat and all of them
+// opted in. Players inside their grace period are waited for.
 func (r *Room) rematchReady() bool {
 	if r.phase != protocol.PhaseFinished {
 		return false
 	}
 	present := 0
 	for _, x := range r.members {
-		if !eligible(x) {
+		if !holdsSeat(x) {
 			continue
 		}
 		if !x.ready {
@@ -401,13 +409,14 @@ func (r *Room) rematch(m *member) *protocol.Error {
 }
 
 // startRematch deals the next game to the players who opted in, in the same
-// seat order. Everyone else is dropped: seats that left or disconnected, and
-// connected players who did not opt in before the host started (they are told
-// their seat is gone). The first turn goes to the next remaining seat clockwise
-// from whoever started the previous game.
+// seat order. Everyone else is dropped: seats that left or went away, and
+// players who did not opt in before the host started (they are told their seat
+// is gone). The first turn goes to the next remaining seat clockwise from
+// whoever started the previous game. Nothing changes if the deal fails.
 func (r *Room) startRematch() *protocol.Error {
-	keep := func(x *member) bool { return eligible(x) && x.ready }
-	if n := len(slices.DeleteFunc(slices.Clone(r.members), func(x *member) bool { return !keep(x) })); n < game.MinPlayers {
+	keep := func(x *member) bool { return holdsSeat(x) && x.ready }
+	next := slices.DeleteFunc(slices.Clone(r.members), func(x *member) bool { return !keep(x) })
+	if len(next) < game.MinPlayers {
 		return reject(protocol.ErrNotEnoughPlayers, "at least 2 players must be ready for a rematch")
 	}
 	var starter *member
@@ -418,18 +427,21 @@ func (r *Room) startRematch() *protocol.Error {
 			break
 		}
 	}
-	r.members = slices.DeleteFunc(r.members, func(x *member) bool {
-		if keep(x) {
-			return false
-		}
+	dropped := slices.DeleteFunc(slices.Clone(r.members), keep) // before deal clears the ready marks
+	old := r.members
+	r.members = next
+	if err := r.deal(slices.Index(next, starter)); err != nil {
+		r.members = old
+		return err
+	}
+	for _, x := range dropped {
 		x.stopGrace()
 		if x.out != nil {
 			x.out.Send(protocol.NewError(protocol.ErrBadToken, "the rematch started without you"))
 		}
 		x.left, x.out = true, nil // a late disconnect or leave from this connection is now a no-op
-		return true
-	})
-	return r.deal(slices.Index(r.members, starter))
+	}
+	return nil
 }
 
 func (r *Room) broadcastRoom() {

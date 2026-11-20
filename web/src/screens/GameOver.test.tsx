@@ -16,9 +16,9 @@ const view3: GameView = {
   players: [...view.players, view.players[1]],
 }
 const players = [
-  { name: 'Ada', connected: true, ready: false },
-  { name: 'Bo', connected: true, ready: false },
-  { name: 'Cy', connected: true, ready: false },
+  { name: 'Ada', connected: true, away: false, ready: false },
+  { name: 'Bo', connected: true, away: false, ready: false },
+  { name: 'Cy', connected: true, away: false, ready: false },
 ]
 
 function renderOver(
@@ -70,9 +70,9 @@ describe('GameOver', () => {
     renderOver({
       view: view3,
       players: [
-        { name: 'Ada', connected: true, ready: true },
-        { name: 'Bo', connected: true, ready: false },
-        { name: 'Cy', connected: false, ready: false },
+        { name: 'Ada', connected: true, away: false, ready: true },
+        { name: 'Bo', connected: true, away: false, ready: false },
+        { name: 'Cy', connected: false, away: true, ready: false },
       ],
     })
     const rows = screen.getAllByRole('listitem')
@@ -82,6 +82,19 @@ describe('GameOver', () => {
     expect(status('Bo')).toContain('Waiting')
     expect(status('Cy')).toContain('Away')
     expect(screen.getByText('1 of 2 ready for another game')).toBeTruthy()
+  })
+
+  it('still waits for a player who dropped but holds their seat', () => {
+    renderOver({
+      view: view3,
+      players: [
+        { name: 'Ada', connected: true, away: false, ready: true },
+        { name: 'Bo', connected: true, away: false, ready: true },
+        { name: 'Cy', connected: false, away: false, ready: false },
+      ],
+    })
+    expect(screen.getByText('2 of 3 ready for another game')).toBeTruthy()
+    expect(screen.getByText('Reconnecting…')).toBeTruthy()
   })
 
   it('disables the button once you are ready', () => {
