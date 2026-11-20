@@ -1804,6 +1804,10 @@ button.sb-pile.is-inert {
   border-radius: var(--radius-md);
   background: var(--color-surface-2);
 }
+.sb-lobby__status {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
 .sb-lobby__name {
   flex: 1;
   min-width: 0;

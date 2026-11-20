@@ -24,11 +24,21 @@ for (const n of [2, 3, 4]) {
   test(`${n} browsers play a seeded game to the end`, async ({ browser }) => {
     const players = await seat(browser, n)
     await playToTheEnd(players)
-    // Anyone can ask for a rematch, which takes the whole room back to its lobby.
-    await players[0].page.getByRole('button', { name: 'Play again' }).click()
+    // Everyone opts in with "Play again"; once the last one does, a new game
+    // starts at once in the same room (no lobby step).
+    const [first, ...rest] = players
+    await first.page.getByRole('button', { name: 'Play again' }).click()
     await expect(
-      players[0].page.getByRole('region', { name: 'Lobby' }),
+      first.page.getByRole('button', { name: 'Waiting for the others…' }),
+    ).toBeDisabled()
+    await expect(
+      first.page.getByText(`1 of ${n} ready for another game`),
     ).toBeVisible()
+    for (const p of rest)
+      await p.page.getByRole('button', { name: 'Play again' }).click()
+    for (const p of players) await expect(table(p)).toBeVisible()
+    // The rematch is a real game, started by the next seat: it can be played out too.
+    if (n === 2) await playToTheEnd(players)
   })
 }
 

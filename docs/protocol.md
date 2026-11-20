@@ -19,7 +19,7 @@ One WebSocket per player at `/ws`. Every frame is a single JSON text message wit
 | `play`        | `from: {kind, index?}`, `to`                         | Play a card onto build pile `to` (0–3).                  |
 | `discard`     | `handIndex`, `pile`                                   | Discard a hand card on own discard pile; ends the turn.  |
 | `pass`        |                                                       | End the turn with an empty hand (only possible when the draw pile is exhausted). |
-| `rematch`     |                                                       | After a game ends: return the room to its lobby with the same players. Any present player may send it; repeating it is harmless. |
+| `rematch`     |                                                       | After a game ends: mark yourself ready for another game. When every connected player is ready (at least 2), the next game starts at once. Repeating it is harmless. |
 | `leave`       |                                                       | Leave the room. In a lobby the seat is freed; in a game the player forfeits the seat to the server (see `player_left`). |
 
 `from.kind` is `hand` (`index` = hand position), `stock` (top card, no `index`) or `discard` (`index` = discard pile, top card). Indexes are zero-based. Clients never send card values: the server looks the card up itself.
@@ -39,7 +39,7 @@ Messages are validated strictly: unknown fields, unknown types, missing fields a
 
 ### `room_state.room`
 
-`code`, `phase` (`lobby` / `playing` / `finished`), `you` (the recipient's seat), `host` (seat), `minPlayers`, `maxPlayers`, and `players[]` of `{seat, name, connected, away}`. `connected: false` with `away: false` is a player inside the reconnect grace period; `away: true` means the grace period expired and the server plays that seat's turns until they return.
+`code`, `phase` (`lobby` / `playing` / `finished`), `you` (the recipient's seat), `host` (seat), `minPlayers`, `maxPlayers`, and `players[]` of `{seat, name, connected, away, ready}`. `ready` is `true` once the player has asked for a rematch after a game ended (always `false` otherwise). `connected: false` with `away: false` is a player inside the reconnect grace period; `away: true` means the grace period expired and the server plays that seat's turns until they return.
 
 ### `game_state.view`
 
@@ -98,7 +98,8 @@ Events describing a transition are sent immediately **before** the `game_state` 
 2. `create_room` / `join_room` → `joined` + `room_state`. Everyone in the room gets a fresh `room_state` on every roster change.
 3. Host sends `start_game` → every player gets `room_state` (phase `playing`) and `game_state`.
 4. Players send `play` / `discard` / `pass`; each accepted move produces events followed by a `game_state` for everyone.
-5. When a game ends (`game_over`, phase `finished`) any player may send `rematch`: everyone gets `room_state` with phase `lobby`, and the host starts the next game with `start_game`. Players who left or are disconnected at that moment lose their seat (their token stops working), so seats can renumber.
+5. When a game ends (`game_over`, phase `finished`) each player may send `rematch` to opt in; every opt-in produces a `room_state` (phase still `finished`) whose `players[].ready` shows who has. Once every *connected* player is ready, and there are at least 2, the room deals a new game straight away: `room_state` with phase `playing`, then `game_state`, with no lobby step. The host may instead send `start_game` while phase is `finished` to start with the players who are ready now (`not_enough_players` if fewer than 2). Seats that left or are disconnected, and connected players who had not opted in when the host started, lose their seat: the latter receive an `error` with code `bad_token` and their token stops working. Remaining players keep their order, so seats can renumber. Reconnect tokens of the remaining players keep working across games.
+   The first turn rotates: the player who took the first turn of the previous game is skipped and the next remaining seat clockwise goes first. (The very first game of a room starts with a random seat.)
 6. On refresh or reconnect, open a new socket and send `rejoin` with the stored `code` and `token`. The server answers `joined`, `room_state` and, in a game, `game_state`.
 
 ## Disconnects and cleanup

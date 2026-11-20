@@ -28,6 +28,7 @@ function names(n: number): RoomPlayer[] {
     name: ['Ada', 'Bo', 'Cy', 'Dee'][seat],
     connected: true,
     away: false,
+    ready: false,
   }))
 }
 

@@ -106,6 +106,11 @@ func (r *Room) afterPresenceChange() {
 		r.stop()
 		return
 	}
+	// Someone who had not opted in just left: the rest may now all be ready.
+	if r.rematchReady() {
+		_ = r.startRematch() // cannot fail: rematchReady checked the player count
+		return
+	}
 	r.broadcastRoom()
 	if r.hasConnected() {
 		r.cancelIdle()

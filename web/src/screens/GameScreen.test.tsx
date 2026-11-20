@@ -19,6 +19,7 @@ function renderGame(view: GameView | null, n: number) {
       name: `P${seat + 1}`,
       connected: true,
       away: false,
+      ready: false,
     })),
   }
   const { store } = fakeStore({ room, view })

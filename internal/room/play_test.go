@@ -238,50 +238,136 @@ func TestStalemateBreakReportsClearedPiles(t *testing.T) {
 	}
 }
 
-func TestRematchReturnsToTheLobbyWithTheSamePlayers(t *testing.T) {
-	ps := startRigged(t, riggedGame([]game.Card{1}, []game.Card{12, 2}, nil))
-	ps[0].s.Handle(playMsg("stock", 0, 0)) // Ada wins
-
-	ps[1].do(protocol.Rematch, "", "")
-
-	for i, p := range ps {
-		r := roomOf(t, p)
-		if r.Phase != protocol.PhaseLobby || len(r.Players) != 2 || r.You != i {
-			t.Errorf("player %d: room = %+v", i, r)
-		}
-	}
-	ps[1].do(protocol.Rematch, "", "") // a second ask is a no-op
-	if got := lastError(ps[1].conn); got == protocol.ErrGameStarted || got == protocol.ErrNotInGame {
-		t.Errorf("repeat rematch: %q", got)
-	}
-	ps[0].do(protocol.StartGame, "", "")
-	if r := roomOf(t, ps[1]); r.Phase != protocol.PhasePlaying {
-		t.Errorf("second game: phase = %q", r.Phase)
-	}
-	gs, _ := last[protocol.GameState](ps[1].conn)
-	if gs.View.Winner != nil || slices.Max(gs.View.Build) != 0 { // the first player is random
-		t.Errorf("second game did not start fresh: %+v", gs.View)
-	}
-}
-
-func TestRematchDropsPlayersWhoAreGone(t *testing.T) {
+// finishedThree starts a three-player game in which Ada (seat 0) took the first
+// turn, then lets her win at once.
+func finishedThree(t *testing.T) []player {
+	t.Helper()
 	m := newManager(t)
 	code, ps := newLobby(t, m, "Ada", "Bo", "Cy")
 	ps[0].do(protocol.StartGame, "", "")
 	r := m.find(code)
 	r.exec(func() {
-		r.game = riggedGame([]game.Card{1}, []game.Card{12}, nil)
-		r.game.Players = append(r.game.Players, game.Player{Stock: []game.Card{4}, Hand: []game.Card{5}, Discard: make([][]game.Card, 4)})
+		g := riggedGame([]game.Card{1}, []game.Card{12}, nil)
+		g.Players = append(g.Players, game.Player{Stock: []game.Card{4}, Hand: []game.Card{5}, Discard: make([][]game.Card, 4)})
+		r.game, r.starter = g, r.members[0]
 		r.broadcastGame()
 	})
-	ps[2].s.Handle(protocol.ClientMessage{Type: protocol.Leave}) // Cy forfeits
-	ps[0].s.Handle(playMsg("stock", 0, 0))                       // Ada wins
+	ps[0].s.Handle(playMsg("stock", 0, 0)) // Ada wins
+	return ps
+}
+
+func readyFlags(rs protocol.Room) []bool {
+	var out []bool
+	for _, p := range rs.Players {
+		out = append(out, p.Ready)
+	}
+	return out
+}
+
+func TestRematchStartsOnceEveryoneIsReadyAndRotatesTheStart(t *testing.T) {
+	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]game.Card{1}, []game.Card{12, 2}, nil))
+	ps := rg.ps
+	r := rg.m.find(rg.code)
+	r.exec(func() { r.starter = r.members[0] }) // Ada started this game
+	ps[0].s.Handle(playMsg("stock", 0, 0))      // Ada wins
 
 	ps[1].do(protocol.Rematch, "", "")
+	ps[1].do(protocol.Rematch, "", "") // asking twice changes nothing
+	rs := roomOf(t, ps[0])
+	if rs.Phase != protocol.PhaseFinished || !slices.Equal(readyFlags(rs), []bool{false, true}) {
+		t.Fatalf("after one ask: %+v", rs)
+	}
+
+	ps[0].do(protocol.Rematch, "", "")
+
+	for i, p := range ps {
+		rs := roomOf(t, p)
+		if rs.Phase != protocol.PhasePlaying || len(rs.Players) != 2 || rs.You != i {
+			t.Errorf("player %d: room = %+v", i, rs)
+		}
+		if slices.Contains(readyFlags(rs), true) {
+			t.Errorf("player %d: ready flags survived the deal: %+v", i, rs.Players)
+		}
+		gs, _ := last[protocol.GameState](p.conn)
+		if gs.View.Winner != nil || slices.Max(gs.View.Build) != 0 {
+			t.Errorf("player %d: second game did not start fresh: %+v", i, gs.View)
+		}
+		if gs.View.Current != 1 { // Ada started, so Bo goes next
+			t.Errorf("player %d: first turn = seat %d, want 1", i, gs.View.Current)
+		}
+	}
+}
+
+func TestRematchStartsWithoutPlayersWhoWentAway(t *testing.T) {
+	ps := finishedThree(t)
+	ps[2].s.Handle(protocol.ClientMessage{Type: protocol.Leave}) // Cy leaves
+	ps[1].do(protocol.Rematch, "", "")
+	if rs := roomOf(t, ps[1]); rs.Phase != protocol.PhaseFinished {
+		t.Fatalf("started before Ada asked: %+v", rs)
+	}
+
+	ps[0].do(protocol.Rematch, "", "")
 
 	rs := roomOf(t, ps[1])
-	if rs.Phase != protocol.PhaseLobby || len(rs.Players) != 2 {
+	if rs.Phase != protocol.PhasePlaying || len(rs.Players) != 2 {
 		t.Errorf("room = %+v", rs)
+	}
+}
+
+func TestRematchStartsWhenTheLastPlayerToAnswerDisconnects(t *testing.T) {
+	ps := finishedThree(t)
+	ps[0].do(protocol.Rematch, "", "")
+	ps[1].do(protocol.Rematch, "", "")
+
+	ps[2].s.Close() // Cy never answered and is gone
+
+	rs := roomOf(t, ps[0])
+	if rs.Phase != protocol.PhasePlaying || len(rs.Players) != 2 {
+		t.Errorf("room = %+v", rs)
+	}
+}
+
+func TestRematchStartSkipsSeatsThatAreGone(t *testing.T) {
+	ps := finishedThree(t)
+	ps[1].s.Handle(protocol.ClientMessage{Type: protocol.Leave}) // Bo, who is next after Ada, leaves
+	ps[0].do(protocol.Rematch, "", "")
+	ps[2].do(protocol.Rematch, "", "")
+
+	gs, _ := last[protocol.GameState](ps[2].conn)
+	if rs := roomOf(t, ps[2]); rs.Phase != protocol.PhasePlaying || rs.You != 1 || gs.View.Current != 1 {
+		t.Errorf("want Cy (now seat 1) to start: room %+v, current %d", rs, gs.View.Current)
+	}
+}
+
+func TestHostStartsTheRematchWithThoseWhoAreReady(t *testing.T) {
+	ps := finishedThree(t)
+	ps[1].do(protocol.StartGame, "", "")
+	if got := lastError(ps[1].conn); got != protocol.ErrNotHost {
+		t.Errorf("non-host start: %q", got)
+	}
+	ps[0].do(protocol.StartGame, "", "") // only the host is ready
+	if got := lastError(ps[0].conn); got != protocol.ErrNotEnoughPlayers {
+		t.Errorf("start with one ready: %q", got)
+	}
+
+	ps[1].do(protocol.Rematch, "", "")
+	ps[0].do(protocol.StartGame, "", "")
+
+	for i, p := range ps[:2] {
+		if rs := roomOf(t, p); rs.Phase != protocol.PhasePlaying || len(rs.Players) != 2 {
+			t.Errorf("player %d: room = %+v", i, rs)
+		}
+	}
+	if got := lastError(ps[2].conn); got != protocol.ErrBadToken {
+		t.Errorf("Cy was not told her seat is gone: %q", got)
+	}
+	ps[2].do(protocol.Rematch, "", "")
+	if got := lastError(ps[2].conn); got != protocol.ErrNotInRoom {
+		t.Errorf("Cy can still act: %q", got)
+	}
+	ps[2].s.Close() // the dropped player's late disconnect must not disturb the room
+	if rs := roomOf(t, ps[0]); rs.Phase != protocol.PhasePlaying || len(rs.Players) != 2 {
+		t.Errorf("room after Cy closed = %+v", rs)
 	}
 }
 

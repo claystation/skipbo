@@ -36,6 +36,8 @@ export interface RoomPlayer {
   connected: boolean
   /** Disconnected for longer than the grace period: the server plays this seat's turns. */
   away: boolean
+  /** After a game ends: the player has asked for a rematch. */
+  ready: boolean
 }
 
 export interface Room {

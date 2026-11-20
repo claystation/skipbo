@@ -228,6 +228,8 @@ type RoomPlayer struct {
 	Name      string `json:"name"`
 	Connected bool   `json:"connected"`
 	Away      bool   `json:"away"`
+	// Ready is set after a game ends once the player has asked for a rematch.
+	Ready bool `json:"ready"`
 }
 
 // GameState carries the recipient's redacted view of the game.

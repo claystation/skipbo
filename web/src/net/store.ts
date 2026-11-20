@@ -131,16 +131,21 @@ export function createGameStore(opts: StoreOptions): GameStore {
           set({ session, error: null })
           break
         }
-        case 'room_state':
-          // Back in the lobby (a rematch): the finished game must not show
-          // while the next one is dealt.
-          if (msg.room.phase === 'lobby') incoming = []
+        case 'room_state': {
+          // Back in the lobby, or straight into the next game of a rematch:
+          // the finished game must not show (or be animated from) while the
+          // next one is dealt.
+          const fresh =
+            msg.room.phase === 'lobby' ||
+            (msg.room.phase === 'playing' && state.room?.phase === 'finished')
+          if (fresh) incoming = []
           set(
-            msg.room.phase === 'lobby'
+            fresh
               ? { room: msg.room, view: null, events: [] }
               : { room: msg.room },
           )
           break
+        }
         case 'game_state':
           set({ view: msg.view, events: incoming, seq: state.seq + 1 })
           incoming = []

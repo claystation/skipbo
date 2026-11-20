@@ -2,13 +2,24 @@ import type { GameView, RoomPlayer } from '../protocol/types'
 
 export interface GameOverProps {
   view: GameView
-  players: Pick<RoomPlayer, 'name'>[]
+  players: Pick<RoomPlayer, 'name' | 'connected' | 'ready'>[]
+  /** Seat of the host, who can start the rematch without waiting for everyone. */
+  host: number
   onRematch: () => void
+  /** Host only: start the rematch with the players who are ready now. */
+  onStartNow: () => void
   onLeave: () => void
 }
 
-/** Winner announcement, final stock counts and the way back to the lobby. */
-export function GameOver({ view, players, onRematch, onLeave }: GameOverProps) {
+/** Winner announcement, final stock counts and who is ready for a rematch. */
+export function GameOver({
+  view,
+  players,
+  host,
+  onRematch,
+  onStartNow,
+  onLeave,
+}: GameOverProps) {
   const name = (seat: number) => players[seat]?.name ?? `Player ${seat + 1}`
   const winner = view.winner
   const youWon = winner === view.you
@@ -16,6 +27,19 @@ export function GameOver({ view, players, onRematch, onLeave }: GameOverProps) {
   const standings = view.players
     .map((p, seat) => ({ seat, left: p.stockCount }))
     .sort((a, b) => a.left - b.left || a.seat - b.seat)
+  const present = players.filter((p) => p.connected)
+  const readyCount = present.filter((p) => p.ready).length
+  const iAmReady = players[view.you]?.ready ?? false
+  // With everyone ready the server starts by itself; this is for the host
+  // who does not want to wait for the rest.
+  const canStartNow =
+    view.you === host && readyCount >= 2 && readyCount < present.length
+  const statusOf = (seat: number) =>
+    !players[seat]?.connected
+      ? 'Away'
+      : players[seat].ready
+        ? 'Ready'
+        : 'Waiting'
   return (
     <main className="sb-screen">
       <section className="sb-panel sb-lobby" aria-label="Game over">
@@ -44,17 +68,31 @@ export function GameOver({ view, players, onRematch, onLeave }: GameOverProps) {
                 {name(seat)}
                 {seat === view.you && ' (you)'}
               </span>
+              <span className="sb-lobby__status">{statusOf(seat)}</span>
               <b>{left}</b>
             </li>
           ))}
         </ol>
+        <p className="sb-help" role="status">
+          {readyCount} of {present.length} ready for another game
+        </p>
         <button
           type="button"
           className="sb-btn sb-btn--primary sb-btn--block"
           onClick={onRematch}
+          disabled={iAmReady}
         >
-          Play again
+          {iAmReady ? 'Waiting for the others…' : 'Play again'}
         </button>
+        {canStartNow && (
+          <button
+            type="button"
+            className="sb-btn sb-btn--block"
+            onClick={onStartNow}
+          >
+            Start without waiting
+          </button>
+        )}
         <button
           type="button"
           className="sb-btn sb-btn--ghost sb-btn--block"

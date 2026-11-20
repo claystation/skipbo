@@ -3,6 +3,7 @@ import { backoffDelay, GameClient, type SocketLike } from './client'
 import { createGameStore, loadSession, type GameStore } from './store'
 import game2p from '../protocol/fixtures/game-2p.json'
 import lobby from '../protocol/fixtures/lobby.json'
+import rematch from '../protocol/fixtures/rematch.json'
 
 class FakeSocket implements SocketLike {
   static all: FakeSocket[] = []
@@ -213,6 +214,23 @@ describe('game store', () => {
     last().recv(game2p)
     expect(store.getState().view).not.toBeNull()
     last().recv(lobby)
+    expect(store.getState().view).toBeNull()
+    expect(store.getState().events).toEqual([])
+  })
+
+  it('keeps the finished game while players opt in, then drops it when the next game is dealt', () => {
+    connect(memoryStorage())
+    last().recv(rematch) // finished room, some players ready
+    last().recv(game2p) // stands in for the finished game's snapshot
+    last().recv({
+      ...rematch,
+      room: {
+        ...rematch.room,
+        players: rematch.room.players.map((p) => ({ ...p, ready: true })),
+      },
+    })
+    expect(store.getState().view).not.toBeNull()
+    last().recv({ ...rematch, room: { ...rematch.room, phase: 'playing' } })
     expect(store.getState().view).toBeNull()
     expect(store.getState().events).toEqual([])
   })

@@ -17,7 +17,9 @@ export function GameScreen() {
       <GameOver
         view={view}
         players={room.players}
+        host={room.host}
         onRematch={() => store.send({ type: 'rematch' })}
+        onStartNow={() => store.send({ type: 'start_game' })}
         onLeave={() => store.leave()}
       />
     )
