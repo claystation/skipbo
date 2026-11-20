@@ -3,6 +3,7 @@ package room
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/claystation/skipbo/internal/game"
 	"github.com/claystation/skipbo/internal/protocol"
@@ -238,50 +239,197 @@ func TestStalemateBreakReportsClearedPiles(t *testing.T) {
 	}
 }
 
-func TestRematchReturnsToTheLobbyWithTheSamePlayers(t *testing.T) {
-	ps := startRigged(t, riggedGame([]game.Card{1}, []game.Card{12, 2}, nil))
-	ps[0].s.Handle(playMsg("stock", 0, 0)) // Ada wins
-
-	ps[1].do(protocol.Rematch, "", "")
-
-	for i, p := range ps {
-		r := roomOf(t, p)
-		if r.Phase != protocol.PhaseLobby || len(r.Players) != 2 || r.You != i {
-			t.Errorf("player %d: room = %+v", i, r)
-		}
-	}
-	ps[1].do(protocol.Rematch, "", "") // a second ask is a no-op
-	if got := lastError(ps[1].conn); got == protocol.ErrGameStarted || got == protocol.ErrNotInGame {
-		t.Errorf("repeat rematch: %q", got)
-	}
-	ps[0].do(protocol.StartGame, "", "")
-	if r := roomOf(t, ps[1]); r.Phase != protocol.PhasePlaying {
-		t.Errorf("second game: phase = %q", r.Phase)
-	}
-	gs, _ := last[protocol.GameState](ps[1].conn)
-	if gs.View.Winner != nil || slices.Max(gs.View.Build) != 0 { // the first player is random
-		t.Errorf("second game did not start fresh: %+v", gs.View)
-	}
+// finishedThree starts a three-player game in which Ada (seat 0) took the first
+// turn, then lets her win at once.
+func finishedThree(t *testing.T) []player {
+	t.Helper()
+	return finishedThreeWith(t, DefaultConfig())
 }
 
-func TestRematchDropsPlayersWhoAreGone(t *testing.T) {
-	m := newManager(t)
+func finishedThreeWith(t *testing.T, cfg Config) []player {
+	t.Helper()
+	m := newManagerWith(t, cfg)
 	code, ps := newLobby(t, m, "Ada", "Bo", "Cy")
 	ps[0].do(protocol.StartGame, "", "")
 	r := m.find(code)
 	r.exec(func() {
-		r.game = riggedGame([]game.Card{1}, []game.Card{12}, nil)
-		r.game.Players = append(r.game.Players, game.Player{Stock: []game.Card{4}, Hand: []game.Card{5}, Discard: make([][]game.Card, 4)})
+		g := riggedGame([]game.Card{1}, []game.Card{12}, nil)
+		g.Players = append(g.Players, game.Player{Stock: []game.Card{4}, Hand: []game.Card{5}, Discard: make([][]game.Card, 4)})
+		r.game, r.starter = g, r.members[0]
 		r.broadcastGame()
 	})
-	ps[2].s.Handle(protocol.ClientMessage{Type: protocol.Leave}) // Cy forfeits
-	ps[0].s.Handle(playMsg("stock", 0, 0))                       // Ada wins
+	ps[0].s.Handle(playMsg("stock", 0, 0)) // Ada wins
+	return ps
+}
+
+// stillSeated fails if p was told its seat is gone or is shown as disconnected.
+func stillSeated(t *testing.T, name string, p player) {
+	t.Helper()
+	if got := lastError(p.conn); got == protocol.ErrBadToken {
+		t.Errorf("%s was dropped from the rematch", name)
+	}
+	rs := roomOf(t, p)
+	if !rs.Players[rs.You].Connected {
+		t.Errorf("%s is shown as disconnected: %+v", name, rs.Players)
+	}
+	p.do(protocol.Rematch, "", "") // a seated player gets a game_started error, a dropped one not_in_room
+	if got := lastError(p.conn); got == protocol.ErrNotInRoom {
+		t.Errorf("%s no longer has a seat", name)
+	}
+}
+
+func readyFlags(rs protocol.Room) []bool {
+	var out []bool
+	for _, p := range rs.Players {
+		out = append(out, p.Ready)
+	}
+	return out
+}
+
+func TestRematchStartsOnceEveryoneIsReadyAndRotatesTheStart(t *testing.T) {
+	names := []string{"Ada", "Bo"}
+	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]game.Card{1}, []game.Card{12, 2}, nil))
+	ps := rg.ps
+	r := rg.m.find(rg.code)
+	r.exec(func() { r.starter = r.members[0] }) // Ada started this game
+	ps[0].s.Handle(playMsg("stock", 0, 0))      // Ada wins
 
 	ps[1].do(protocol.Rematch, "", "")
+	ps[1].do(protocol.Rematch, "", "") // asking twice changes nothing
+	rs := roomOf(t, ps[0])
+	if rs.Phase != protocol.PhaseFinished || !slices.Equal(readyFlags(rs), []bool{false, true}) {
+		t.Fatalf("after one ask: %+v", rs)
+	}
+
+	ps[0].do(protocol.Rematch, "", "")
+
+	for i, p := range ps {
+		rs := roomOf(t, p)
+		if rs.Phase != protocol.PhasePlaying || len(rs.Players) != 2 || rs.You != i {
+			t.Errorf("player %d: room = %+v", i, rs)
+		}
+		if slices.Contains(readyFlags(rs), true) {
+			t.Errorf("player %d: ready flags survived the deal: %+v", i, rs.Players)
+		}
+		gs, _ := last[protocol.GameState](p.conn)
+		if gs.View.Winner != nil || slices.Max(gs.View.Build) != 0 {
+			t.Errorf("player %d: second game did not start fresh: %+v", i, gs.View)
+		}
+		if gs.View.Current != 1 { // Ada started, so Bo goes next
+			t.Errorf("player %d: first turn = seat %d, want 1", i, gs.View.Current)
+		}
+		stillSeated(t, names[i], p)
+	}
+}
+
+func TestRematchStartsWithoutPlayersWhoWentAway(t *testing.T) {
+	ps := finishedThree(t)
+	ps[2].s.Handle(protocol.ClientMessage{Type: protocol.Leave}) // Cy leaves
+	ps[1].do(protocol.Rematch, "", "")
+	if rs := roomOf(t, ps[1]); rs.Phase != protocol.PhaseFinished {
+		t.Fatalf("started before Ada asked: %+v", rs)
+	}
+
+	ps[0].do(protocol.Rematch, "", "")
 
 	rs := roomOf(t, ps[1])
-	if rs.Phase != protocol.PhaseLobby || len(rs.Players) != 2 {
+	if rs.Phase != protocol.PhasePlaying || len(rs.Players) != 2 {
 		t.Errorf("room = %+v", rs)
+	}
+}
+
+func TestRematchWaitsForAPlayerWhoseConnectionDropped(t *testing.T) {
+	ps := finishedThreeWith(t, Config{GraceTimeout: time.Minute, IdleTimeout: time.Minute})
+	j, _ := last[protocol.Joined](ps[0].conn)
+	code := j.Code
+	ps[0].do(protocol.Rematch, "", "")
+	ps[1].do(protocol.Rematch, "", "")
+
+	ps[2].s.Close() // Cy reloads: still inside the grace period
+
+	if rs := roomOf(t, ps[0]); rs.Phase != protocol.PhaseFinished || len(rs.Players) != 3 {
+		t.Fatalf("started without Cy: %+v", rs)
+	}
+	back := reconnect(t, ps[0].s.mgr, code, ps[2])
+	back.do(protocol.Rematch, "", "")
+	for i, p := range []player{ps[0], ps[1], back} {
+		if rs := roomOf(t, p); rs.Phase != protocol.PhasePlaying || len(rs.Players) != 3 {
+			t.Errorf("player %d: room = %+v", i, rs)
+		}
+		stillSeated(t, []string{"Ada", "Bo", "Cy"}[i], p)
+	}
+}
+
+func TestRematchStartsOnceAMissingPlayersGraceRunsOut(t *testing.T) {
+	ps := finishedThreeWith(t, fastConfig())
+	ps[0].do(protocol.Rematch, "", "")
+	ps[1].do(protocol.Rematch, "", "")
+
+	ps[2].s.Close() // Cy never comes back
+
+	eventually(t, "the rematch to start without Cy", func() bool {
+		rs, ok := last[protocol.RoomState](ps[0].conn)
+		return ok && rs.Room.Phase == protocol.PhasePlaying && len(rs.Room.Players) == 2
+	})
+}
+
+func TestRefusedHostStartDoesNotMarkTheHostReady(t *testing.T) {
+	ps := finishedThree(t)
+	ps[0].do(protocol.StartGame, "", "") // nobody else is ready
+	if got := lastError(ps[0].conn); got != protocol.ErrNotEnoughPlayers {
+		t.Fatalf("start with one ready: %q", got)
+	}
+	ps[1].do(protocol.Rematch, "", "")
+	ps[2].do(protocol.Rematch, "", "")
+	// Ada never opted in, so the room must still be waiting for her.
+	if rs := roomOf(t, ps[1]); rs.Phase != protocol.PhaseFinished || !slices.Equal(readyFlags(rs), []bool{false, true, true}) {
+		t.Errorf("room = %+v", rs)
+	}
+}
+
+func TestRematchStartSkipsSeatsThatAreGone(t *testing.T) {
+	ps := finishedThree(t)
+	ps[1].s.Handle(protocol.ClientMessage{Type: protocol.Leave}) // Bo, who is next after Ada, leaves
+	ps[0].do(protocol.Rematch, "", "")
+	ps[2].do(protocol.Rematch, "", "")
+
+	gs, _ := last[protocol.GameState](ps[2].conn)
+	if rs := roomOf(t, ps[2]); rs.Phase != protocol.PhasePlaying || rs.You != 1 || gs.View.Current != 1 {
+		t.Errorf("want Cy (now seat 1) to start: room %+v, current %d", rs, gs.View.Current)
+	}
+	stillSeated(t, "Ada", ps[0])
+	stillSeated(t, "Cy", ps[2])
+}
+
+func TestHostStartsTheRematchWithThoseWhoAreReady(t *testing.T) {
+	ps := finishedThree(t)
+	ps[1].do(protocol.StartGame, "", "")
+	if got := lastError(ps[1].conn); got != protocol.ErrNotHost {
+		t.Errorf("non-host start: %q", got)
+	}
+	ps[0].do(protocol.StartGame, "", "") // only the host is ready
+	if got := lastError(ps[0].conn); got != protocol.ErrNotEnoughPlayers {
+		t.Errorf("start with one ready: %q", got)
+	}
+
+	ps[1].do(protocol.Rematch, "", "")
+	ps[0].do(protocol.StartGame, "", "")
+
+	for i, p := range ps[:2] {
+		if rs := roomOf(t, p); rs.Phase != protocol.PhasePlaying || len(rs.Players) != 2 {
+			t.Errorf("player %d: room = %+v", i, rs)
+		}
+	}
+	if got := lastError(ps[2].conn); got != protocol.ErrBadToken {
+		t.Errorf("Cy was not told her seat is gone: %q", got)
+	}
+	ps[2].do(protocol.Rematch, "", "")
+	if got := lastError(ps[2].conn); got != protocol.ErrNotInRoom {
+		t.Errorf("Cy can still act: %q", got)
+	}
+	ps[2].s.Close() // the dropped player's late disconnect must not disturb the room
+	if rs := roomOf(t, ps[0]); rs.Phase != protocol.PhasePlaying || len(rs.Players) != 2 {
+		t.Errorf("room after Cy closed = %+v", rs)
 	}
 }
 

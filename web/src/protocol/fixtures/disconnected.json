@@ -12,19 +12,22 @@
         "seat": 0,
         "name": "Ada",
         "connected": true,
-        "away": false
+        "away": false,
+        "ready": false
       },
       {
         "seat": 1,
         "name": "Bo",
         "connected": false,
-        "away": false
+        "away": false,
+        "ready": false
       },
       {
         "seat": 2,
         "name": "Cy",
         "connected": false,
-        "away": true
+        "away": true,
+        "ready": false
       }
     ]
   }

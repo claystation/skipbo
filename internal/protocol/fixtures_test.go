@@ -102,6 +102,10 @@ func fixtures(t *testing.T) map[string]any {
 	away[1].Connected = false
 	away[2].Connected, away[2].Away = false, true
 
+	ready := roster(3)
+	ready[0].Ready = true
+	ready[2].Connected = false
+
 	return map[string]any{
 		"hello": NewHello(),
 		"joined": Joined{Type: TypeJoined, Code: "K7QWM", Seat: 1,
@@ -112,6 +116,9 @@ func fixtures(t *testing.T) map[string]any {
 		"disconnected": RoomState{Type: TypeRoomState, Room: Room{
 			Code: "K7QWM", Phase: PhasePlaying, You: 0, Host: 0, MinPlayers: 2, MaxPlayers: 4,
 			Players: away}},
+		"rematch": RoomState{Type: TypeRoomState, Room: Room{
+			Code: "K7QWM", Phase: PhaseFinished, You: 1, Host: 0, MinPlayers: 2, MaxPlayers: 4,
+			Players: ready}},
 		"game-2p":      midGame(t, 2),
 		"game-3p":      midGame(t, 3),
 		"game-4p":      midGame(t, 4),

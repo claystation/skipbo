@@ -35,6 +35,7 @@ function renderTable(view: GameView) {
       name: `P${seat + 1}`,
       connected: true,
       away: false,
+      ready: false,
     })),
   }
   const { store, sent } = fakeStore({ room, view })

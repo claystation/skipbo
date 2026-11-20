@@ -10,19 +10,39 @@ import { GameOver } from './GameOver'
 import { GameScreen } from './GameScreen'
 
 const view = gameOver.view as GameView
-const players = [{ name: 'Ada' }, { name: 'Bo' }, { name: 'Cy' }]
+// The fixture is a two-player game; the roster tests need a third seat.
+const view3: GameView = {
+  ...view,
+  players: [...view.players, view.players[1]],
+}
+const players = [
+  { name: 'Ada', connected: true, away: false, ready: false },
+  { name: 'Bo', connected: true, away: false, ready: false },
+  { name: 'Cy', connected: true, away: false, ready: false },
+]
+
+function renderOver(
+  over: Partial<Parameters<typeof GameOver>[0]> = {},
+  handlers = {},
+) {
+  return render(
+    <GameOver
+      view={view}
+      players={players}
+      host={0}
+      onRematch={() => {}}
+      onStartNow={() => {}}
+      onLeave={() => {}}
+      {...over}
+      {...handlers}
+    />,
+  )
+}
 
 describe('GameOver', () => {
   it('announces the winner and lists final stock counts, closest first', () => {
-    render(
-      <GameOver
-        view={view}
-        players={players}
-        onRematch={() => {}}
-        onLeave={() => {}}
-      />,
-    )
-    expect(screen.getByRole('status')).toHaveTextContent(
+    renderOver()
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent(
       `${players[view.winner!].name} wins!`,
     )
     const rows = screen.getAllByRole('listitem')
@@ -32,32 +52,87 @@ describe('GameOver', () => {
   })
 
   it('says "You win!" to the winner', () => {
-    render(
-      <GameOver
-        view={{ ...view, you: view.winner! }}
-        players={players}
-        onRematch={() => {}}
-        onLeave={() => {}}
-      />,
-    )
-    expect(screen.getByRole('status')).toHaveTextContent('You win!')
+    renderOver({ view: { ...view, you: view.winner! } })
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent('You win!')
   })
 
   it('asks for a rematch or leaves', async () => {
     const onRematch = vi.fn()
     const onLeave = vi.fn()
-    render(
-      <GameOver
-        view={view}
-        players={players}
-        onRematch={onRematch}
-        onLeave={onLeave}
-      />,
-    )
+    renderOver({}, { onRematch, onLeave })
     await userEvent.click(screen.getByRole('button', { name: 'Play again' }))
     await userEvent.click(screen.getByRole('button', { name: 'Leave room' }))
     expect(onRematch).toHaveBeenCalled()
     expect(onLeave).toHaveBeenCalled()
+  })
+
+  it('shows who is ready, waiting or away', () => {
+    renderOver({
+      view: view3,
+      players: [
+        { name: 'Ada', connected: true, away: false, ready: true },
+        { name: 'Bo', connected: true, away: false, ready: false },
+        { name: 'Cy', connected: false, away: true, ready: false },
+      ],
+    })
+    const rows = screen.getAllByRole('listitem')
+    const status = (name: string) =>
+      rows.find((r) => r.textContent?.includes(name))!.textContent
+    expect(status('Ada')).toContain('Ready')
+    expect(status('Bo')).toContain('Waiting')
+    expect(status('Cy')).toContain('Away')
+    expect(screen.getByText('1 of 2 ready for another game')).toBeTruthy()
+  })
+
+  it('still waits for a player who dropped but holds their seat', () => {
+    renderOver({
+      view: view3,
+      players: [
+        { name: 'Ada', connected: true, away: false, ready: true },
+        { name: 'Bo', connected: true, away: false, ready: true },
+        { name: 'Cy', connected: false, away: false, ready: false },
+      ],
+    })
+    expect(screen.getByText('2 of 3 ready for another game')).toBeTruthy()
+    expect(screen.getByText('Reconnecting…')).toBeTruthy()
+  })
+
+  it('disables the button once you are ready', () => {
+    renderOver({
+      view: { ...view3, you: 1 },
+      players: players.map((p, i) => ({ ...p, ready: i === 1 })),
+    })
+    expect(
+      screen.getByRole('button', { name: 'Waiting for the others…' }),
+    ).toBeDisabled()
+  })
+
+  it('lets only the host start without waiting, and only with 2 ready', async () => {
+    const onStartNow = vi.fn()
+    const two = players.map((p, i) => ({ ...p, ready: i < 2 }))
+    const { unmount } = renderOver(
+      { players: two, view: { ...view3, you: 1 } },
+      { onStartNow },
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Start without waiting' }),
+    ).toBeNull()
+    unmount()
+
+    const { unmount: u2 } = renderOver(
+      { players: [players[0], ...two.slice(1)] },
+      { onStartNow },
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Start without waiting' }),
+    ).toBeNull() // only one ready
+    u2()
+
+    renderOver({ players: two, view: { ...view3, you: 0 } }, { onStartNow })
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Start without waiting' }),
+    )
+    expect(onStartNow).toHaveBeenCalled()
   })
 })
 

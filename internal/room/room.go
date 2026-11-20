@@ -208,6 +208,7 @@ type member struct {
 	away  bool // gone for good or past the grace period: the server plays this seat's turns
 	left  bool // left the game on purpose: the token no longer works
 	gen   int  // bumped on every disconnect, reconnect and leave, to ignore stale grace timers
+	ready bool // opted in to a rematch; cleared whenever a game is dealt
 	grace *time.Timer
 }
 
@@ -223,6 +224,7 @@ type Room struct {
 	members []*member // index is the seat; see hostSeat
 	phase   string
 	game    *game.Game
+	starter *member     // who took the first turn of the current game; the next game starts clockwise from here
 	idle    *time.Timer // set while nobody is connected
 }
 
@@ -316,11 +318,26 @@ func (r *Room) start(m *member) *protocol.Error {
 	switch {
 	case !r.isHost(m):
 		return reject(protocol.ErrNotHost, "only the host can start the game")
-	case r.phase != protocol.PhaseLobby:
+	case r.phase == protocol.PhasePlaying:
 		return reject(protocol.ErrGameStarted, "the game has already started")
+	case r.phase == protocol.PhaseFinished:
+		// The host starts the rematch early, with whoever has opted in.
+		wasReady := m.ready
+		m.ready = true
+		if err := r.startRematch(); err != nil {
+			m.ready = wasReady // refused: don't leave a ready mark nobody was told about
+			return err
+		}
+		return nil
 	case len(r.members) < game.MinPlayers:
 		return reject(protocol.ErrNotEnoughPlayers, "at least 2 players are needed")
 	}
+	return r.deal(-1)
+}
+
+// deal starts a fresh game for the current members and tells everyone. first is
+// the seat that moves first; negative leaves it to the shuffle's seed.
+func (r *Room) deal(first int) *protocol.Error {
 	cfg := r.mgr.cfg.GameConfig(len(r.members))
 	seed := r.mgr.cfg.Seed
 	if seed == 0 {
@@ -331,42 +348,106 @@ func (r *Room) start(m *member) *protocol.Error {
 		r.log.Error("start game", "err", err)
 		return reject(protocol.ErrServerBusy, "could not start the game")
 	}
+	if first >= 0 {
+		g.Current = first // after New, so the shuffle is the same as for a random start
+	}
 	r.game, r.phase = g, protocol.PhasePlaying
+	r.starter = r.members[g.Current]
+	for _, x := range r.members {
+		x.ready = false
+	}
 	r.mgr.gamesStarted.Add(1)
-	r.log.Info("game started", "players", len(r.members))
+	r.log.Info("game started", "players", len(r.members), "first", g.Current)
 	r.broadcastRoom()
 	r.broadcastGame()
 	return nil
 }
 
-// rematch returns a finished room to its lobby so the same players can start
-// another game. Seats that left or are not connected are dropped (their tokens
-// stop working). Any present player may ask; asking twice is harmless.
+// holdsSeat reports whether m still has a say in a rematch: they have not
+// left and are not past the grace period. A player whose connection dropped a
+// moment ago still holds their seat, so a reload does not cost them the next game.
+func holdsSeat(m *member) bool { return !m.left && !m.away }
+
+// rematchReady reports whether a finished game's rematch can start by itself:
+// at least the minimum number of players still hold a seat and all of them
+// opted in. Players inside their grace period are waited for.
+func (r *Room) rematchReady() bool {
+	if r.phase != protocol.PhaseFinished {
+		return false
+	}
+	present := 0
+	for _, x := range r.members {
+		if !holdsSeat(x) {
+			continue
+		}
+		if !x.ready {
+			return false
+		}
+		present++
+	}
+	return present >= game.MinPlayers
+}
+
+// rematch records that m wants another game. Once every connected player has
+// asked, the next game starts at once; until then the room shows who is ready.
+// Asking twice is harmless.
 func (r *Room) rematch(m *member) *protocol.Error {
 	switch {
 	case r.seatOf(m) < 0:
 		return reject(protocol.ErrNotInRoom, "not in this room")
 	case r.phase == protocol.PhaseLobby:
-		return nil // someone already asked
+		return nil // no game has been played yet
 	case r.phase != protocol.PhaseFinished:
 		return reject(protocol.ErrGameStarted, "the game is still running")
 	}
-	r.members = slices.DeleteFunc(r.members, func(x *member) bool {
-		gone := x.left || x.out == nil
-		if gone {
-			x.stopGrace()
-		}
-		return gone
-	})
-	r.game, r.phase = nil, protocol.PhaseLobby
+	m.ready = true
+	if r.rematchReady() {
+		return r.startRematch()
+	}
 	r.broadcastRoom()
+	return nil
+}
+
+// startRematch deals the next game to the players who opted in, in the same
+// seat order. Everyone else is dropped: seats that left or went away, and
+// players who did not opt in before the host started (they are told their seat
+// is gone). The first turn goes to the next remaining seat clockwise from
+// whoever started the previous game. Nothing changes if the deal fails.
+func (r *Room) startRematch() *protocol.Error {
+	keep := func(x *member) bool { return holdsSeat(x) && x.ready }
+	next := slices.DeleteFunc(slices.Clone(r.members), func(x *member) bool { return !keep(x) })
+	if len(next) < game.MinPlayers {
+		return reject(protocol.ErrNotEnoughPlayers, "at least 2 players must be ready for a rematch")
+	}
+	var starter *member
+	from := slices.Index(r.members, r.starter)
+	for i := 1; i <= len(r.members); i++ {
+		if x := r.members[(from+i)%len(r.members)]; keep(x) {
+			starter = x
+			break
+		}
+	}
+	dropped := slices.DeleteFunc(slices.Clone(r.members), keep) // before deal clears the ready marks
+	old := r.members
+	r.members = next
+	if err := r.deal(slices.Index(next, starter)); err != nil {
+		r.members = old
+		return err
+	}
+	for _, x := range dropped {
+		x.stopGrace()
+		if x.out != nil {
+			x.out.Send(protocol.NewError(protocol.ErrBadToken, "the rematch started without you"))
+		}
+		x.left, x.out = true, nil // a late disconnect or leave from this connection is now a no-op
+	}
 	return nil
 }
 
 func (r *Room) broadcastRoom() {
 	players := make([]protocol.RoomPlayer, len(r.members))
 	for i, m := range r.members {
-		players[i] = protocol.RoomPlayer{Seat: i, Name: m.name, Connected: m.out != nil, Away: m.away}
+		players[i] = protocol.RoomPlayer{Seat: i, Name: m.name, Connected: m.out != nil, Away: m.away, Ready: m.ready}
 	}
 	for i, m := range r.members {
 		if m.out != nil {

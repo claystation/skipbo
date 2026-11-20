@@ -25,6 +25,7 @@ const names = ['Ada', 'Bo', 'Cy', 'Dee'].map((name) => ({
   name,
   connected: true,
   away: false,
+  ready: false,
 }))
 
 describe('accessibility (axe)', () => {
@@ -69,8 +70,10 @@ describe('accessibility (axe)', () => {
     const { container } = render(
       <GameOver
         view={gameOver.view as GameView}
-        players={names}
+        players={names.map((n, i) => ({ ...n, ready: i === 0 }))}
+        host={0}
         onRematch={() => {}}
+        onStartNow={() => {}}
         onLeave={() => {}}
       />,
     )
