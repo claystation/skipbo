@@ -46,32 +46,55 @@ function browserStorage(): Storage | null {
 
 export interface SettingsStore {
   get(): Settings
-  set(patch: Partial<Settings>): void
+  /** Applies a patch; `persist: false` keeps it in memory until the next `flush()` (e.g. mid slider drag). */
+  set(patch: Partial<Settings>, persist?: boolean): void
+  /** Writes pending in-memory changes (from `set(..., false)`) to storage. */
+  flush(): void
+  /** Re-reads storage (another tab changed it) and notifies if anything differs. */
+  reload(): void
   subscribe(fn: () => void): () => void
 }
+
+const same = (a: Settings, b: Settings) =>
+  (Object.keys(a) as (keyof Settings)[]).every((k) => a[k] === b[k])
 
 export function createSettingsStore(
   storage: Pick<Storage, 'getItem' | 'setItem'> | null = browserStorage(),
 ): SettingsStore {
   let state = storage ? loadSettings(storage) : { ...defaultSettings }
   const listeners = new Set<() => void>()
+  const notify = () => listeners.forEach((fn) => fn())
+  let dirty = false // changed in memory (mid-drag) but not yet written
+  const write = () => {
+    dirty = false
+    try {
+      storage?.setItem(KEY, JSON.stringify(state))
+    } catch {
+      // quota or blocked: the setting still applies for this session
+    }
+  }
+  const flush = () => {
+    if (dirty) write()
+  }
   return {
     get: () => state,
-    set(patch) {
+    set(patch, persist = true) {
       const next = { ...state, ...patch }
-      if (
-        (Object.keys(next) as (keyof Settings)[]).every(
-          (k) => next[k] === state[k],
-        )
-      )
-        return
+      if (same(next, state)) return
       state = next
-      try {
-        storage?.setItem(KEY, JSON.stringify(state))
-      } catch {
-        // quota or blocked: the setting still applies for this session
-      }
-      listeners.forEach((fn) => fn())
+      if (persist) write()
+      else dirty = true
+      notify()
+    },
+    flush,
+    reload() {
+      if (!storage) return
+      const stored = loadSettings(storage)
+      // Adopt the other tab's changes but keep a pending (unsaved) volume drag.
+      const next = dirty ? { ...stored, volume: state.volume } : stored
+      if (same(next, state)) return
+      state = next
+      notify()
     },
     subscribe(fn) {
       listeners.add(fn)
@@ -81,6 +104,15 @@ export function createSettingsStore(
 }
 
 export const settingsStore = createSettingsStore()
+
+// Another tab changed the settings: adopt them so our next set() doesn't overwrite them.
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => settingsStore.flush())
+  window.addEventListener('storage', (e) => {
+    if (e.storageArea !== null && e.storageArea !== window.localStorage) return
+    if (e.key === null || e.key === KEY) settingsStore.reload()
+  })
+}
 
 /** One setting; re-renders only when that value changes (a volume drag leaves the table alone). */
 export function useSetting<K extends keyof Settings>(key: K): Settings[K] {

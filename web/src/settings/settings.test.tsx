@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -20,7 +20,10 @@ const memory = (initial?: string) => {
   }
 }
 
-afterEach(() => settingsStore.set(defaultSettings))
+afterEach(() => {
+  settingsStore.set(defaultSettings)
+  localStorage.clear()
+})
 
 describe('settings store', () => {
   it('starts from defaults and persists changes', () => {
@@ -51,6 +54,58 @@ describe('settings store', () => {
     expect(store.get().sound).toBe(false)
   })
 
+  it('adopts changes made by another tab', () => {
+    const storage = memory()
+    const a = createSettingsStore(storage)
+    const b = createSettingsStore(storage)
+    const fn = vi.fn()
+    a.subscribe(fn)
+    b.set({ sound: false })
+    a.reload()
+    expect(a.get().sound).toBe(false)
+    expect(fn).toHaveBeenCalledOnce()
+    a.reload()
+    expect(fn).toHaveBeenCalledOnce()
+  })
+
+  it('keeps a pending volume drag when another tab changes storage', () => {
+    const storage = memory()
+    const a = createSettingsStore(storage)
+    a.set({ volume: 0.1 }, false)
+    createSettingsStore(storage).set({ sound: false })
+    a.reload()
+    expect(a.get().volume).toBe(0.1)
+    expect(a.get().sound).toBe(false)
+    a.flush()
+    expect(loadSettings(storage)).toMatchObject({ volume: 0.1, sound: false })
+  })
+
+  it('flush without pending changes writes nothing', () => {
+    const storage = memory()
+    createSettingsStore(storage).flush()
+    expect(storage.getItem('skipbo.settings')).toBeNull()
+  })
+
+  it('syncs the shared store from window storage events', () => {
+    localStorage.setItem('skipbo.settings', JSON.stringify({ sound: false }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'other' }))
+    expect(settingsStore.get().sound).toBe(true)
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'skipbo.settings' }),
+    )
+    expect(settingsStore.get().sound).toBe(false)
+  })
+
+  it('defers persistence until flush when asked', () => {
+    const storage = memory()
+    const store = createSettingsStore(storage)
+    store.set({ volume: 0.1 }, false)
+    expect(store.get().volume).toBe(0.1)
+    expect(loadSettings(storage).volume).toBe(defaultSettings.volume)
+    store.flush()
+    expect(loadSettings(storage).volume).toBe(0.1)
+  })
+
   it('notifies subscribers', () => {
     const store = createSettingsStore(memory())
     const fn = vi.fn()
@@ -61,6 +116,31 @@ describe('settings store', () => {
 })
 
 describe('settings panel', () => {
+  it('persists a volume drag on release and on unmount, not on every tick', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<SettingsButton />)
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
+    const volume = screen.getByRole('slider', { name: 'Volume' })
+    fireEvent.change(volume, { target: { value: '20' } })
+    expect(settingsStore.get().volume).toBe(0.2)
+    expect(localStorage.getItem('skipbo.settings')).toBeNull()
+    fireEvent.pointerUp(volume)
+    expect(loadSettings(localStorage).volume).toBe(0.2)
+    fireEvent.change(volume, { target: { value: '30' } })
+    unmount()
+    expect(loadSettings(localStorage).volume).toBe(0.3)
+  })
+
+  it('closes on an outside click but not on a click inside', async () => {
+    const user = userEvent.setup()
+    render(<SettingsButton />)
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
+    await user.click(screen.getByRole('heading', { name: 'Settings' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await user.click(document.body)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('toggles sound, which disables the volume slider', async () => {
     const user = userEvent.setup()
     render(<SettingsButton />)
