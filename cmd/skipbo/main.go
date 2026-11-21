@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -21,7 +20,7 @@ import (
 	"github.com/claystation/skipbo/web"
 )
 
-// settings are the command-line options; each defaults from an environment variable.
+// settings are the command-line options; some default from an environment variable.
 type settings struct {
 	addr   string
 	rooms  room.Config
@@ -47,16 +46,10 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 		"how long a disconnected player keeps their seat before the server plays for them")
 	fs.DurationVar(&rooms.IdleTimeout, "idle", rooms.IdleTimeout,
 		"how long a room with nobody connected is kept")
-	envSeed, err := envInt(getenv, "SKIPBO_SEED")
-	if err != nil {
-		return settings{}, err
-	}
-	envStock, err := envInt(getenv, "SKIPBO_STOCK_SIZE")
-	if err != nil {
-		return settings{}, err
-	}
-	fs.Int64Var(&rooms.Seed, "seed", envSeed, "testing: fixed shuffle seed for every game (0 = random)")
-	fs.IntVar(&rooms.StockSize, "stock-size", int(envStock), "testing: stock pile size (0 = official 30)")
+	// Test knobs are flags only: an environment variable could leak into a
+	// production deployment (shared env file, copied compose file) unnoticed.
+	fs.Int64Var(&rooms.Seed, "seed", 0, "testing only: fixed shuffle seed for every game (0 = random)")
+	fs.IntVar(&rooms.StockSize, "stock-size", 0, "testing only: stock pile size (0 = official 30)")
 	if err := fs.Parse(args); err != nil {
 		return settings{}, err
 	}
@@ -88,17 +81,16 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	return settings{addr: *addr, rooms: rooms, server: srv}, nil
 }
 
-// envInt reads an integer environment variable; unset means 0.
-func envInt(getenv func(string) string, key string) (int64, error) {
-	v := getenv(key)
-	if v == "" {
-		return 0, nil
+// ignoredEnv lists removed test-knob variables that are still set, so a stale
+// deployment or test harness learns why its games are no longer deterministic.
+func ignoredEnv(getenv func(string) string) []string {
+	var set []string
+	for _, k := range []string{"SKIPBO_SEED", "SKIPBO_STOCK_SIZE"} {
+		if getenv(k) != "" {
+			set = append(set, k)
+		}
 	}
-	n, err := strconv.ParseInt(v, 10, 64)
-	if err != nil {
-		return 0, fmt.Errorf("%s must be an integer: %w", key, err)
-	}
-	return n, nil
+	return set
 }
 
 func main() {
@@ -116,6 +108,9 @@ func main() {
 	if set.rooms.Seed != 0 || set.rooms.StockSize != 0 {
 		log.Warn("test settings active: games use a fixed shuffle seed and/or a non-standard stock size",
 			"seed", set.rooms.Seed, "stockSize", set.rooms.StockSize)
+	}
+	for _, name := range ignoredEnv(os.Getenv) {
+		log.Warn("ignoring removed environment variable; use the -seed / -stock-size flags (testing only)", "name", name)
 	}
 	rooms := room.NewManager(log, set.rooms)
 	defer rooms.Close()

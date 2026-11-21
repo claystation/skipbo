@@ -39,7 +39,7 @@ Every option is a command-line flag; `PORT` and `SKIPBO_ALLOWED_ORIGINS` also ha
 | `-max-rooms`                          | `1000`  | Cap on open rooms (`0` = unlimited).                                                                                                |
 | `-max-conns`                          | `2000`  | Cap on open WebSockets (`0` = unlimited).                                                                                           |
 
-Logs are JSON on stdout. `GET /metrics` serves Prometheus-format gauges and counters (names in the README). `SKIPBO_SEED` / `SKIPBO_STOCK_SIZE` exist for the end-to-end tests only; never set them in production.
+Logs are JSON on stdout. `GET /metrics` serves Prometheus-format gauges and counters (names in the README). The `-seed` / `-stock-size` flags exist for the end-to-end tests only (they are flags, not environment variables, so a stray env file cannot enable them); never pass them in production. The server logs a warning at startup if either is set.
 
 ## Behind a reverse proxy (TLS and WebSockets)
 

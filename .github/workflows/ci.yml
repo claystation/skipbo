@@ -70,7 +70,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       # A fixed seed and a 3-card stock make every game short and repeatable.
-      - run: docker run -d --name skipbo -p 8080:8080 -e SKIPBO_SEED=1 -e SKIPBO_STOCK_SIZE=3 skipbo:e2e
+      - run: docker run -d --name skipbo -p 8080:8080 skipbo:e2e -seed 1 -stock-size 3
       - uses: actions/setup-node@v4
         with:
           node-version: 22
