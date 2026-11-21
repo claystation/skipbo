@@ -24,12 +24,30 @@ export function SettingsButton() {
       >
         <Icon name="gear" />
       </button>
-      {open && <SettingsPanel id={panelId} onClose={close} />}
+      {open && (
+        <SettingsPanel
+          id={panelId}
+          onClose={close}
+          toggle={button}
+          onDismiss={() => setOpen(false)}
+        />
+      )}
     </>
   )
 }
 
-function SettingsPanel({ id, onClose }: { id: string; onClose: () => void }) {
+function SettingsPanel({
+  id,
+  onClose,
+  onDismiss,
+  toggle,
+}: {
+  id: string
+  onClose: () => void
+  /** Pointer dismissal: closes without pulling focus to the gear button. */
+  onDismiss: () => void
+  toggle: React.RefObject<HTMLElement | null>
+}) {
   const settings = useSettings()
   const root = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -43,6 +61,18 @@ function SettingsPanel({ id, onClose }: { id: string; onClose: () => void }) {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
+  // Clicking elsewhere dismisses; the gear button handles its own toggle.
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node | null
+      if (!t || root.current?.contains(t) || toggle.current?.contains(t)) return
+      onDismiss()
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [onDismiss, toggle])
+  // Volume drags update memory only; persist once on release / unmount.
+  useEffect(() => () => settingsStore.flush(), [])
   return (
     <section
       ref={root}
@@ -69,8 +99,12 @@ function SettingsPanel({ id, onClose }: { id: string; onClose: () => void }) {
           value={Math.round(settings.volume * 100)}
           disabled={!settings.sound}
           onChange={(e) =>
-            settingsStore.set({ volume: Number(e.target.value) / 100 })
+            settingsStore.set({ volume: Number(e.target.value) / 100 }, false)
           }
+          onPointerUp={() => settingsStore.flush()}
+          onPointerCancel={() => settingsStore.flush()}
+          onKeyUp={() => settingsStore.flush()}
+          onBlur={() => settingsStore.flush()}
         />
       </label>
       <label className="sb-settings__row">

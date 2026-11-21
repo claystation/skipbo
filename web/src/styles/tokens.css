@@ -167,6 +167,18 @@
   --motion-duration-pulse: 0.01ms;
 }
 
+/* Same collapse for the OS preference where no AppRoot is involved (portals, error boundaries). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-instant: 0.01ms;
+    --motion-duration-fast: 0.01ms;
+    --motion-duration-base: 0.01ms;
+    --motion-duration-slow: 0.01ms;
+    --motion-duration-slower: 0.01ms;
+    --motion-duration-pulse: 0.01ms;
+  }
+}
+
 /* Light theme (optional, not yet designed screen-by-screen) */
 [data-theme='light'] {
   color-scheme: light;
