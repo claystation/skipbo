@@ -41,6 +41,11 @@ func TestParseSettings(t *testing.T) {
 		{"limits", []string{"-max-rooms", "7", "-max-conns", "9"}, nil, want(func(s *settings) {
 			s.rooms.MaxRooms, s.server.MaxConns = 7, 9
 		})},
+		{"metrics off by default", nil, nil, want(nil)},
+		{"metrics flag", []string{"-metrics-addr", "127.0.0.1:9090"}, nil,
+			want(func(s *settings) { s.metricsAddr = "127.0.0.1:9090" })},
+		{"metrics env", nil, map[string]string{"SKIPBO_METRICS_ADDR": "127.0.0.1:9091"},
+			want(func(s *settings) { s.metricsAddr = "127.0.0.1:9091" })},
 		{"test knobs", []string{"-seed", "42", "-stock-size", "3"}, nil, want(func(s *settings) {
 			s.rooms.Seed, s.rooms.StockSize = 42, 3
 		})},
@@ -53,7 +58,7 @@ func TestParseSettings(t *testing.T) {
 			t.Errorf("%s: got %+v, %v; want %+v", tc.name, got, err, tc.want)
 		}
 	}
-	for _, args := range [][]string{{"extra"}, {"-grace", "0s"}, {"-idle", "-1m"}, {"-stock-size", "-1"}, {"-stock-size", "999"}, {"-stock-size", "40"}} {
+	for _, args := range [][]string{{"extra"}, {"-grace", "0s"}, {"-idle", "-1m"}, {"-stock-size", "-1"}, {"-stock-size", "999"}, {"-stock-size", "40"}, {"-addr", ":8080", "-metrics-addr", ":8080"}} {
 		if _, err := parseSettings(args, env(nil)); err == nil {
 			t.Errorf("%v: want error", args)
 		}

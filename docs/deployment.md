@@ -28,18 +28,19 @@ services:
 
 ## Configuration
 
-Every option is a command-line flag; `PORT` and `SKIPBO_ALLOWED_ORIGINS` also have an environment variable that sets the flag's default (an explicit flag wins). Pass flags after the image name: `docker run ... ghcr.io/claystation/skipbo:latest -max-rooms 200`.
+Every option is a command-line flag; `PORT`, `SKIPBO_ALLOWED_ORIGINS` and `SKIPBO_METRICS_ADDR` also have an environment variable that sets the flag's default (an explicit flag wins). Pass flags after the image name: `docker run ... ghcr.io/claystation/skipbo:latest -max-rooms 200`.
 
-| Variable / flag                       | Default | Meaning                                                                                                                             |
-| ------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT` / `-addr`                      | `:8080` | Listen address. `PORT=9000` means `:9000`; in Docker also change the `-p` mapping (the image only exposes 8080).                    |
-| `SKIPBO_ALLOWED_ORIGINS` / `-origins` | none    | Comma-separated extra origin hosts allowed to open WebSockets (`play.example.com,*.example.org`). The site's own host always works. |
-| `-grace`                              | `1m`    | How long a disconnected player keeps their seat before the server plays their turns.                                                |
-| `-idle`                               | `10m`   | How long a room with nobody connected is kept.                                                                                      |
-| `-max-rooms`                          | `1000`  | Cap on open rooms (`0` = unlimited).                                                                                                |
-| `-max-conns`                          | `2000`  | Cap on open WebSockets (`0` = unlimited).                                                                                           |
+| Variable / flag                         | Default | Meaning                                                                                                                             |
+| --------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT` / `-addr`                        | `:8080` | Listen address. `PORT=9000` means `:9000`; in Docker also change the `-p` mapping (the image only exposes 8080).                    |
+| `SKIPBO_ALLOWED_ORIGINS` / `-origins`   | none    | Comma-separated extra origin hosts allowed to open WebSockets (`play.example.com,*.example.org`). The site's own host always works. |
+| `SKIPBO_METRICS_ADDR` / `-metrics-addr` | off     | Serve `/metrics` on this separate address, e.g. `127.0.0.1:9090`. Never on the public port; bind to loopback or a private network.  |
+| `-grace`                                | `1m`    | How long a disconnected player keeps their seat before the server plays their turns.                                                |
+| `-idle`                                 | `10m`   | How long a room with nobody connected is kept.                                                                                      |
+| `-max-rooms`                            | `1000`  | Cap on open rooms (`0` = unlimited).                                                                                                |
+| `-max-conns`                            | `2000`  | Cap on open WebSockets (`0` = unlimited).                                                                                           |
 
-Logs are JSON on stdout. `GET /metrics` serves Prometheus-format gauges and counters (names in the README). The `-seed` / `-stock-size` flags exist for the end-to-end tests only (they are flags, not environment variables, so a stray env file cannot enable them); never pass them in production. The server logs a warning at startup if either is set.
+Logs are JSON on stdout. `/metrics` is off by default; set `-metrics-addr` (or `SKIPBO_METRICS_ADDR`) to serve Prometheus-format gauges and counters (names in the README) on a separate listener. The `-seed` / `-stock-size` flags exist for the end-to-end tests only (they are flags, not environment variables, so a stray env file cannot enable them); never pass them in production. The server logs a warning at startup if either is set.
 
 ## Behind a reverse proxy (TLS and WebSockets)
 
@@ -53,10 +54,6 @@ Caddy upgrades WebSockets automatically and obtains certificates for you:
 
 ```caddyfile
 play.example.com {
-	# Keep /metrics private.
-	@metrics path /metrics
-	respond @metrics 404
-
 	reverse_proxy localhost:8080
 }
 ```
@@ -74,9 +71,6 @@ server {
     server_name play.example.com;
     # ssl_certificate / ssl_certificate_key (for example from certbot)
 
-    # Keep /metrics private.
-    location = /metrics { return 404; }
-
     location / {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
@@ -88,7 +82,7 @@ server {
 }
 ```
 
-`/metrics` and `/healthz` are unauthenticated. Scrape `/metrics` over a private network (or from the proxy host at `localhost:8080`) and do not expose it publicly.
+`/healthz` is unauthenticated. `/metrics` is not served on the public port at all; it exists only when `-metrics-addr` is set. Bind it to loopback (`127.0.0.1:9090`) or a private interface. In Docker a loopback bind inside the container is unreachable through a published port, so use `-metrics-addr :9090` together with `-p 127.0.0.1:9090:9090`, which keeps it off the public interfaces. Upgrading from a version that served `/metrics` on the public port: point your scraper at the new listener; the public port now answers 404.
 
 ## Releases
 

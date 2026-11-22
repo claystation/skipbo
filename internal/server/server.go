@@ -35,7 +35,8 @@ type StatsSource interface {
 	Stats() room.Stats
 }
 
-// Server serves the WebSocket endpoint, /healthz, /metrics and the embedded frontend.
+// Server serves the WebSocket endpoint, /healthz and the embedded frontend.
+// /metrics is not on this handler; see MetricsHandler.
 type Server struct {
 	cfg     Config
 	hub     Hub
@@ -58,9 +59,20 @@ func New(cfg Config, hub Hub, static fs.FS, log *slog.Logger) *Server {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
-	s.mux.HandleFunc("/metrics", s.serveMetrics)
+	// Not served here (see MetricsHandler); a 404 beats the SPA fallback's 200 HTML,
+	// so a scraper still pointed at the public port fails loudly.
+	s.mux.HandleFunc("/metrics", http.NotFound)
 	s.mux.Handle("/", spa(staticOrPlaceholder(static)))
 	return s
+}
+
+// MetricsHandler returns the handler for /metrics. It is deliberately not part
+// of ServeHTTP, so the public listener never exposes it; serve it on a separate,
+// private listener (the -metrics-addr flag).
+func (s *Server) MetricsHandler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/metrics", s.serveMetrics)
+	return mux
 }
 
 // ServeHTTP implements http.Handler.

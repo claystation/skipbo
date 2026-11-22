@@ -24,7 +24,7 @@ Serves the embedded SPA. Extensionless paths fall back to `index.html` so client
 
 ## Observability
 
-`/healthz` and `/metrics` are unauthenticated; don't put anything sensitive on `/metrics`. Logs are JSON `slog` with room codes and seat numbers only, **never nicknames or tokens**. Metrics come from the hub's optional `StatsSource`.
+`/healthz` is unauthenticated. `/metrics` is served only by `Server.MetricsHandler()` on the separate `-metrics-addr` listener (off by default), never by `ServeHTTP`; don't put anything sensitive on it. Logs are JSON `slog` with room codes and seat numbers only, **never nicknames or tokens**. Metrics come from the hub's optional `StatsSource`.
 
 ## Testing
 
