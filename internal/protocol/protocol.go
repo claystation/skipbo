@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 
 	"github.com/claystation/skipbo/internal/game"
 )
@@ -27,6 +28,7 @@ const (
 	Discard    = "discard"
 	Pass       = "pass"
 	Rematch    = "rematch"
+	React      = "react"
 	Leave      = "leave"
 )
 
@@ -58,7 +60,12 @@ const (
 	EventPlayerReconnected  = "player_reconnected"
 	EventPlayerLeft         = "player_left"
 	EventPlayerAway         = "player_away"
+	EventReaction           = "reaction"
 )
+
+// Reactions lists the quick reactions a player can send during a game. The
+// client sends one of these IDs, never free text; clients map them to emoji or labels.
+var Reactions = []string{"clap", "wow", "upside_down", "nice_one", "hurry_up"}
 
 // Card sources for play messages.
 const (
@@ -111,6 +118,7 @@ type ClientMessage struct {
 	To        *int       `json:"to,omitempty"`        // play: build pile
 	HandIndex *int       `json:"handIndex,omitempty"` // discard
 	Pile      *int       `json:"pile,omitempty"`      // discard: discard pile
+	Reaction  string     `json:"reaction,omitempty"`  // react: one of Reactions
 }
 
 // ParseClient decodes and validates one client message. It rejects unknown
@@ -129,7 +137,7 @@ func ParseClient(data []byte) (ClientMessage, error) {
 }
 
 func (m *ClientMessage) validate() error {
-	if len(m.Name) > maxFieldBytes || len(m.Code) > maxFieldBytes || len(m.Token) > maxFieldBytes {
+	if len(m.Name) > maxFieldBytes || len(m.Code) > maxFieldBytes || len(m.Token) > maxFieldBytes || len(m.Reaction) > maxFieldBytes {
 		return errors.New("field too long")
 	}
 	switch m.Type {
@@ -167,6 +175,10 @@ func (m *ClientMessage) validate() error {
 		}
 		if !inRange(*m.HandIndex) || !inRange(*m.Pile) {
 			return errors.New("index out of range")
+		}
+	case React:
+		if !slices.Contains(Reactions, m.Reaction) {
+			return errors.New("unknown reaction")
 		}
 	case StartGame, Pass, Rematch, Leave:
 	default:
@@ -246,6 +258,8 @@ type Event struct {
 	Seat *int   `json:"seat,omitempty"`
 	Pile *int   `json:"pile,omitempty"` // build pile for card_played/pile_cleared, discard pile for card_discarded
 	Card *int   `json:"card,omitempty"` // 0 is a Skip-Bo wild
+	// Reaction is one of Reactions, set for kind "reaction" (Seat is the sender).
+	Reaction string `json:"reaction,omitempty"`
 }
 
 // Error reports a rejected message to its sender only.

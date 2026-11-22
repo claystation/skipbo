@@ -4,7 +4,7 @@ Real browsers play real games against the real binary. Tests live in `tests/game
 
 ## What runs
 
-Five tests: 2, 3 and 4 browsers each play a seeded game to the end and then start a rematch (the 2-browser one plays the rematch out too), one player reloads mid-game and gets their seat back, and a phone-sized viewport finishes a game.
+Six tests: 2, 3 and 4 browsers each play a seeded game to the end and then start a rematch (the 2-browser one plays the rematch out too), one player reloads mid-game and gets their seat back, a phone-sized viewport finishes a game, and a reaction sent by one player reaches the other.
 
 ## Running
 

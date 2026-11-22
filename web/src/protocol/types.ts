@@ -24,7 +24,18 @@ export type ClientMessage =
   | { type: 'discard'; handIndex: number; pile: number }
   | { type: 'pass' }
   | { type: 'rematch' }
+  | { type: 'react'; reaction: ReactionId }
   | { type: 'leave' }
+
+/** Quick reactions a player can send during a game; see docs/protocol.md. */
+export const REACTION_IDS = [
+  'clap',
+  'wow',
+  'upside_down',
+  'nice_one',
+  'hurry_up',
+] as const
+export type ReactionId = (typeof REACTION_IDS)[number]
 
 // ---- server → client ----
 
@@ -86,6 +97,7 @@ export type EventKind =
   | 'player_reconnected'
   | 'player_away'
   | 'player_left'
+  | 'reaction'
 
 export type ErrorCode =
   | 'bad_request'
@@ -117,5 +129,7 @@ export type ServerMessage =
       /** Build pile for card_played/pile_cleared, discard pile for card_discarded. */
       pile?: number
       card?: Card
+      /** For kind 'reaction'; `seat` is the sender. */
+      reaction?: ReactionId
     }
   | { type: 'error'; code: ErrorCode; msg: string }

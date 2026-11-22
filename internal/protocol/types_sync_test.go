@@ -134,6 +134,11 @@ func TestTypesMirrorProtocol(t *testing.T) {
 		}
 	}
 
+	reactions := tsMatches(tsBlock(t, src, "REACTION_IDS"), `'(\w+)'`)
+	if g, w := strings.Join(sorted(reactions), ","), strings.Join(sorted(Reactions), ","); g != w {
+		t.Errorf("reactions differ between protocol.go and types.ts\n go: %s\n ts: %s", w, g)
+	}
+
 	m := regexp.MustCompile(`export const PROTOCOL_VERSION = (\d+)`).FindStringSubmatch(src)
 	if m == nil {
 		t.Fatal("types.ts: PROTOCOL_VERSION not found")

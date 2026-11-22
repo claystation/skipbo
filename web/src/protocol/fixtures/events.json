@@ -47,5 +47,11 @@
     "type": "event",
     "kind": "player_left",
     "seat": 2
+  },
+  {
+    "type": "event",
+    "kind": "reaction",
+    "seat": 1,
+    "reaction": "clap"
   }
 ]

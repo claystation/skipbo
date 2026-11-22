@@ -41,6 +41,13 @@ describe('settings store', () => {
     ).toEqual(defaultSettings)
   })
 
+  it('defaults reactions on and reads a stored choice', () => {
+    expect(loadSettings(memory()).showReactions).toBe(true)
+    expect(loadSettings(memory('{"showReactions":false}')).showReactions).toBe(
+      false,
+    )
+  })
+
   it('still works when storage throws', () => {
     const store = createSettingsStore({
       getItem: () => {

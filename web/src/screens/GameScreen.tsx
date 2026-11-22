@@ -3,6 +3,7 @@ import { GameOver } from './GameOver'
 import { useTableControls } from '../interaction/useTableControls'
 import { useGame, useGameStore } from '../net/context'
 import { errorText } from '../net/errors'
+import { useSettings } from '../settings/settings'
 import { useEventSounds } from '../sound/useEventSounds'
 import type { GameView, Room } from '../protocol/types'
 
@@ -31,6 +32,8 @@ function LiveTable({ view, room }: { view: GameView; room: Room }) {
   const error = useGame((s) => s.error)
   const events = useGame((s) => s.events)
   const seq = useGame((s) => s.seq)
+  const reactions = useGame((s) => s.reactions)
+  const { showReactions } = useSettings()
   useEventSounds(events, seq, view.you)
   const controls = useTableControls(view, store.send, error?.id)
   // A local hint explains an attempt that was never sent; otherwise show the server's reason.
@@ -49,6 +52,11 @@ function LiveTable({ view, room }: { view: GameView; room: Room }) {
       code={room.code}
       controls={controls}
       motion={{ events, seq }}
+      reactions={{
+        items: reactions,
+        show: showReactions,
+        onSend: (reaction) => store.send({ type: 'react', reaction }),
+      }}
       problem={problem}
     />
   )

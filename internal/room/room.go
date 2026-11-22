@@ -78,6 +78,8 @@ type Manager struct {
 	rooms  map[string]*Room
 	closed bool
 
+	now func() time.Time // replaced in tests
+
 	gamesStarted, gamesFinished atomic.Int64
 }
 
@@ -98,7 +100,7 @@ func (m *Manager) Stats() Stats {
 
 // NewManager returns an empty registry.
 func NewManager(log *slog.Logger, cfg Config) *Manager {
-	return &Manager{log: log, cfg: cfg, rooms: map[string]*Room{}}
+	return &Manager{log: log, cfg: cfg, rooms: map[string]*Room{}, now: time.Now}
 }
 
 // Close stops every room. New rooms are refused afterwards.
@@ -210,6 +212,9 @@ type member struct {
 	gen   int  // bumped on every disconnect, reconnect and leave, to ignore stale grace timers
 	ready bool // opted in to a rematch; cleared whenever a game is dealt
 	grace *time.Timer
+
+	reactTokens float64   // reaction rate limit: a token bucket, see react
+	reactAt     time.Time // when reactTokens was last refilled
 }
 
 // Room is a lobby and, once started, a game. Its fields are owned by run.

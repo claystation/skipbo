@@ -118,6 +118,16 @@ function SettingsPanel({
         />
       </label>
       <label className="sb-settings__row">
+        <span>Show reactions</span>
+        <input
+          type="checkbox"
+          checked={settings.showReactions}
+          onChange={(e) =>
+            settingsStore.set({ showReactions: e.target.checked })
+          }
+        />
+      </label>
+      <label className="sb-settings__row">
         <span>Theme</span>
         <select
           value={settings.theme}
