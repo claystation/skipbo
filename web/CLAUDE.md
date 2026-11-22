@@ -19,7 +19,7 @@ Vite SPA, plain CSS with design tokens, no state library. It is built to `web/di
 
 - All colours, fonts, spacing, radii, shadows and motion durations come from `src/styles/tokens.css` variables. Don't hard-code values in component CSS.
 - Responsive layout uses a **container query** on the `.sb-app` root (name `sb`, breakpoint 600px), not viewport media queries. `AppRoot` needs an explicit width and height (the gallery sets them).
-- Dark theme is complete; the light theme exists only as tokens and is not designed screen by screen.
+- Dark theme is complete; the light theme exists only as tokens, is not designed screen by screen, and is hidden from the settings panel (stored `light` loads as dark; #82).
 - Never convey a card value by colour alone: each value group pairs colour with a glyph shape and a band pattern. Seat colours always appear with a name and initial.
 - Reduced motion collapses the `--motion-duration-*` tokens; respect it for any new animation.
 
