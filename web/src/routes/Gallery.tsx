@@ -107,7 +107,7 @@ export function Gallery() {
           className="sb-btn"
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
         >
-          Theme: {theme} (light is untested)
+          Theme: {theme} (light is unfinished and hidden in settings, #82)
         </button>
       </div>
 

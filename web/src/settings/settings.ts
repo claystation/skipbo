@@ -28,7 +28,9 @@ export function loadSettings(storage: Pick<Storage, 'getItem'>): Settings {
     if (typeof s.sound === 'boolean') out.sound = s.sound
     if (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1)
       out.volume = s.volume
-    if (s.theme === 'dark' || s.theme === 'light') out.theme = s.theme
+    // A stored 'light' is ignored while the Light theme is hidden (#82); restore
+    // `|| s.theme === 'light'` here when the picker comes back.
+    if (s.theme === 'dark') out.theme = s.theme
     if (typeof s.reduceMotion === 'boolean') out.reduceMotion = s.reduceMotion
   } catch {
     // unavailable or corrupt storage: fall back to the defaults
