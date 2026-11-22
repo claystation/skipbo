@@ -60,7 +60,7 @@ CI (`.github/workflows/ci.yml`) runs: `make test`, golangci-lint, the web checks
 - **Build order matters for e2e.** `bin/skipbo` embeds `web/dist` at compile time. If you `make build` before `cd web && npm run build`, the binary serves a placeholder page and e2e tests time out after 2 minutes. `make e2e` does it in the right order.
 - `npm run build` empties `web/dist`, which deletes the tracked `web/dist/.gitkeep`. Restore it with `git checkout web/dist/.gitkeep` before committing.
 - The Makefile uses an explicit package list (`./cmd/... ./internal/... ./web`) because `./...` would pick up Go files in `web/node_modules`.
-- E2E is deterministic by design: the server runs with `-seed 1 -stock-size 3` (or `SKIPBO_SEED` / `SKIPBO_STOCK_SIZE`), Playwright runs 1 worker with reduced motion. Set `E2E_BASE_URL` to test an already running server.
+- E2E is deterministic by design: the server runs with `-seed 1 -stock-size 3`, Playwright runs 1 worker with reduced motion. Set `E2E_BASE_URL` to test an already running server.
 - The dev gallery at `/dev/gallery` renders every component from the fixtures without a backend.
 - `/metrics` and `/healthz` are unauthenticated; don't expose `/metrics` publicly.
 

@@ -44,9 +44,8 @@ func TestParseSettings(t *testing.T) {
 		{"test knobs", []string{"-seed", "42", "-stock-size", "3"}, nil, want(func(s *settings) {
 			s.rooms.Seed, s.rooms.StockSize = 42, 3
 		})},
-		{"test knobs from env", nil, map[string]string{"SKIPBO_SEED": "7", "SKIPBO_STOCK_SIZE": "2"}, want(func(s *settings) {
-			s.rooms.Seed, s.rooms.StockSize = 7, 2
-		})},
+		{"test knobs ignore env", nil, map[string]string{"SKIPBO_SEED": "7", "SKIPBO_STOCK_SIZE": "2"}, want(nil)},
+		{"malformed test env is ignored", nil, map[string]string{"SKIPBO_SEED": "abc"}, want(nil)},
 	}
 	for _, tc := range tests {
 		got, err := parseSettings(tc.args, env(tc.env))
@@ -54,12 +53,19 @@ func TestParseSettings(t *testing.T) {
 			t.Errorf("%s: got %+v, %v; want %+v", tc.name, got, err, tc.want)
 		}
 	}
-	if _, err := parseSettings(nil, env(map[string]string{"SKIPBO_SEED": "abc"})); err == nil {
-		t.Error("malformed SKIPBO_SEED: want error")
-	}
 	for _, args := range [][]string{{"extra"}, {"-grace", "0s"}, {"-idle", "-1m"}, {"-stock-size", "-1"}, {"-stock-size", "999"}, {"-stock-size", "40"}} {
 		if _, err := parseSettings(args, env(nil)); err == nil {
 			t.Errorf("%v: want error", args)
 		}
+	}
+}
+
+func TestIgnoredEnv(t *testing.T) {
+	if got := ignoredEnv(env(nil)); len(got) != 0 {
+		t.Errorf("unset: got %v", got)
+	}
+	got := ignoredEnv(env(map[string]string{"SKIPBO_SEED": "1", "SKIPBO_STOCK_SIZE": "3", "PORT": "1"}))
+	if !reflect.DeepEqual(got, []string{"SKIPBO_SEED", "SKIPBO_STOCK_SIZE"}) {
+		t.Errorf("got %v", got)
 	}
 }

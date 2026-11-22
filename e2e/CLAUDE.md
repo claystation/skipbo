@@ -10,7 +10,7 @@ Five tests: 2, 3 and 4 browsers each play a seeded game to the end and then star
 
 - Everything: `make e2e` from the repo root (builds `web/dist`, then the binary, then runs the suite). First time: `cd e2e && npm ci && npx playwright install chromium`.
 - One test: `cd e2e && npx playwright test -g "2 browsers"`.
-- Against an already running server: set `E2E_BASE_URL`, and start that server with `-seed 1 -stock-size 3` (or `SKIPBO_SEED=1 SKIPBO_STOCK_SIZE=3`). CI does this against the Docker image.
+- Against an already running server: set `E2E_BASE_URL`, and start that server with `-seed 1 -stock-size 3`. CI does this against the Docker image.
 - Type check: `npm run typecheck`. CI runs it before the tests.
 
 ## Build order (the usual cause of failures)
