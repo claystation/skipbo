@@ -28,7 +28,7 @@ services:
 
 ## Configuration
 
-Every option is a command-line flag; `PORT`, `SKIPBO_ALLOWED_ORIGINS` and `SKIPBO_METRICS_ADDR` also have an environment variable that sets the flag's default (an explicit flag wins). Pass flags after the image name: `docker run ... ghcr.io/claystation/skipbo:latest -max-rooms 200`.
+Every option is a command-line flag; `PORT`, `SKIPBO_ALLOWED_ORIGINS`, `SKIPBO_LOG_LEVEL` and `SKIPBO_METRICS_ADDR` also have an environment variable that sets the flag's default (an explicit flag wins). Pass flags after the image name: `docker run ... ghcr.io/claystation/skipbo:latest -max-rooms 200`.
 
 | Variable / flag                         | Default | Meaning                                                                                                                             |
 | --------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
