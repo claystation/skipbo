@@ -35,6 +35,8 @@ func (s *Session) Handle(msg protocol.ClientMessage) {
 		s.move((*Room).pass)
 	case protocol.Rematch:
 		s.move((*Room).rematch)
+	case protocol.React:
+		s.move(func(r *Room, m *member) *protocol.Error { return r.react(m, msg.Reaction) })
 	case protocol.Rejoin:
 		s.rejoin(msg)
 	case protocol.Leave:
@@ -70,7 +72,6 @@ func (s *Session) enter(msg protocol.ClientMessage) {
 			s.fail(err.Code, err.Msg)
 			return
 		}
-		r.log.Info("room created") // after create released the manager lock
 	} else if r = s.mgr.find(msg.Code); r == nil {
 		s.fail(protocol.ErrRoomNotFound, "no room with that code")
 		return

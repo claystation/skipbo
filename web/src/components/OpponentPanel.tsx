@@ -1,6 +1,7 @@
-import type { PlayerView, RoomPlayer } from '../protocol/types'
+import type { PlayerView, ReactionId, RoomPlayer } from '../protocol/types'
 import { Card } from './Card'
 import { DiscardPile, StockPile } from './Pile'
+import { ReactionBubble } from './ReactionBubble'
 
 export interface OpponentPanelProps {
   player: Pick<RoomPlayer, 'name' | 'connected' | 'away'>
@@ -9,6 +10,8 @@ export interface OpponentPanelProps {
   current?: boolean
   /** Grid area on the table (`top`, `left`, `right`, `tl`, `tr`). */
   slot?: string
+  /** A reaction this player is showing right now. */
+  bubble?: ReactionId
 }
 
 function status(player: OpponentPanelProps['player'], current?: boolean) {
@@ -26,6 +29,7 @@ export function OpponentPanel({
   seat,
   current,
   slot,
+  bubble,
 }: OpponentPanelProps) {
   const st = status(player, current)
   const classes = ['sb-opp']
@@ -39,6 +43,7 @@ export function OpponentPanel({
       data-seat={seat}
       aria-label={`${player.name}, ${st.long}, ${view.stockCount} cards in stock, ${view.handCount} in hand`}
     >
+      {bubble && <ReactionBubble reaction={bubble} />}
       <header className="sb-opp__head">
         <span className={`sb-avatar sb-seat-${seat}`} aria-hidden="true">
           {Array.from(player.name)[0]}

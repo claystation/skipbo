@@ -9,5 +9,5 @@ type roomHub struct{ m *room.Manager }
 
 func (h roomHub) Connect(s Sender) Session { return h.m.Connect(s) }
 
-// Stats implements StatsSource.
+// Stats implements Hub.
 func (h roomHub) Stats() room.Stats { return h.m.Stats() }

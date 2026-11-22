@@ -1,6 +1,6 @@
 /* =====================================================================
    tokens.css — Skip-Bo Online design tokens
-   Dark theme first (default). Light theme is an untested override block.
+   Dark theme first (default). Light theme is an unfinished override block, hidden from the settings panel (#82).
    Every colour, font, space, radius, shadow and motion value lives here.
    ===================================================================== */
 
@@ -179,7 +179,8 @@
   }
 }
 
-/* Light theme (optional, not yet designed screen-by-screen) */
+/* Light theme: not finished and not offered in the settings panel (#82); only
+   the dev gallery can force it. */
 [data-theme='light'] {
   color-scheme: light;
   --color-bg-0: #e4ddc9;

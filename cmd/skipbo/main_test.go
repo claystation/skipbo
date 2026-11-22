@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log/slog"
 	"reflect"
 	"testing"
 	"time"
@@ -46,6 +47,8 @@ func TestParseSettings(t *testing.T) {
 			want(func(s *settings) { s.metricsAddr = "127.0.0.1:9090" })},
 		{"metrics env", nil, map[string]string{"SKIPBO_METRICS_ADDR": "127.0.0.1:9091"},
 			want(func(s *settings) { s.metricsAddr = "127.0.0.1:9091" })},
+		{"log level flag", []string{"-log-level", "debug"}, nil, want(func(s *settings) { s.logLevel = slog.LevelDebug })},
+		{"log level env", nil, map[string]string{"SKIPBO_LOG_LEVEL": "warn"}, want(func(s *settings) { s.logLevel = slog.LevelWarn })},
 		{"test knobs", []string{"-seed", "42", "-stock-size", "3"}, nil, want(func(s *settings) {
 			s.rooms.Seed, s.rooms.StockSize = 42, 3
 		})},
@@ -58,7 +61,7 @@ func TestParseSettings(t *testing.T) {
 			t.Errorf("%s: got %+v, %v; want %+v", tc.name, got, err, tc.want)
 		}
 	}
-	for _, args := range [][]string{{"extra"}, {"-grace", "0s"}, {"-idle", "-1m"}, {"-stock-size", "-1"}, {"-stock-size", "999"}, {"-stock-size", "40"}, {"-addr", ":8080", "-metrics-addr", ":8080"}} {
+	for _, args := range [][]string{{"extra"}, {"-log-level", "loud"}, {"-grace", "0s"}, {"-idle", "-1m"}, {"-stock-size", "-1"}, {"-stock-size", "999"}, {"-stock-size", "40"}, {"-addr", ":8080", "-metrics-addr", ":8080"}} {
 		if _, err := parseSettings(args, env(nil)); err == nil {
 			t.Errorf("%v: want error", args)
 		}

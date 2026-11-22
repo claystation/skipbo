@@ -4,7 +4,7 @@ Real browsers play real games against the real binary. Tests live in `tests/game
 
 ## What runs
 
-Five tests: 2, 3 and 4 browsers each play a seeded game to the end and then start a rematch (the 2-browser one plays the rematch out too), one player reloads mid-game and gets their seat back, and a phone-sized viewport finishes a game.
+Six tests: 2, 3 and 4 browsers each play a seeded game to the end and then start a rematch (the 2-browser one plays the rematch out too), one player reloads mid-game and gets their seat back, a phone-sized viewport finishes a game, and a reaction sent by one player reaches the other.
 
 ## Running
 
@@ -22,7 +22,8 @@ Without `E2E_BASE_URL`, `playwright.config.ts` launches `../bin/skipbo` itself. 
 - **Deterministic by construction.** The server runs with a fixed seed and a 3-card stock so games are short and repeatable. Don't add assertions that depend on a different seed or stock size without changing the config and CI together.
 - **One worker, reduced motion.** Tests run serially (several pages share the CPU and the seeded server) and use `reducedMotion: 'reduce'` so flights and toasts don't slow the bots. `reuseExistingServer` is false so a stale server with other flags can't be picked up.
 - **Each player is an isolated browser context** (`openPlayer`), with its own `localStorage`, like a different person's browser.
-- **Bots read only what a user could.** They use roles, accessible names and the `data-source` / `data-target` / `.is-turn` / `.is-legal` hooks, and make one `page.evaluate` round trip per decision. Prefer that over text selectors tied to UI copy. If you rename a label or a hook in `web/`, update `helpers.ts` in the same change.
+- **Bots read structured hooks, not copy.** Cards and piles expose `data-source` / `data-target` (where a card can be picked up or dropped), `data-value` (card number, 0 = Skip-Bo; an empty build pile has none), `data-legal` (valid drop target), and the table has `data-testid="my-cards"` / `data-my-turn`; the lobby's room code is `data-testid="room-code"`. Aria labels stay for accessibility assertions only, so a copy tweak cannot silently stop the bots. One `page.evaluate` round trip per decision. If you rename a hook in `web/`, update `helpers.ts` in the same change.
+- **A stuck bot fails fast.** Each bot gives up after 60 s without progress (the deadline moves on every turn and every wake-up), with a message naming the player and their state, and stops the other bots. The server port is random per run (`E2E_PORT` pins it).
 - Wait with `expect(...)` or `expect.poll`, never fixed sleeps.
 
 ## Debugging a failure

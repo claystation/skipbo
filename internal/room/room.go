@@ -78,7 +78,10 @@ type Manager struct {
 	rooms  map[string]*Room
 	closed bool
 
+	now func() time.Time // replaced in tests
+
 	gamesStarted, gamesFinished atomic.Int64
+	gamesActive                 atomic.Int64 // dealt and not yet finished or abandoned
 }
 
 // Stats is a point-in-time summary for metrics.
@@ -86,6 +89,7 @@ type Stats struct {
 	Rooms         int   // open rooms
 	GamesStarted  int64 // since the process started
 	GamesFinished int64 // games that ended with a winner
+	GamesActive   int   // games in progress right now
 }
 
 // Stats reports how many rooms are open and how many games have run.
@@ -93,12 +97,12 @@ func (m *Manager) Stats() Stats {
 	m.mu.Lock()
 	n := len(m.rooms)
 	m.mu.Unlock()
-	return Stats{Rooms: n, GamesStarted: m.gamesStarted.Load(), GamesFinished: m.gamesFinished.Load()}
+	return Stats{Rooms: n, GamesStarted: m.gamesStarted.Load(), GamesFinished: m.gamesFinished.Load(), GamesActive: int(m.gamesActive.Load())}
 }
 
 // NewManager returns an empty registry.
 func NewManager(log *slog.Logger, cfg Config) *Manager {
-	return &Manager{log: log, cfg: cfg, rooms: map[string]*Room{}}
+	return &Manager{log: log, cfg: cfg, rooms: map[string]*Room{}, now: time.Now}
 }
 
 // Close stops every room. New rooms are refused afterwards.
@@ -111,7 +115,7 @@ func (m *Manager) Close() {
 	}
 	m.mu.Unlock()
 	for _, r := range rooms {
-		r.stop()
+		r.stop("shutdown")
 	}
 }
 
@@ -133,6 +137,9 @@ func (m *Manager) create() (*Room, *protocol.Error) {
 		r := newRoom(m, code)
 		m.rooms[code] = r
 		go r.run()
+		// Logged under the lock so "room created" always precedes any "room closed"
+		// (Close collects rooms under the same lock).
+		r.log.Info("room created")
 		return r, nil
 	}
 }
@@ -210,6 +217,9 @@ type member struct {
 	gen   int  // bumped on every disconnect, reconnect and leave, to ignore stale grace timers
 	ready bool // opted in to a rematch; cleared whenever a game is dealt
 	grace *time.Timer
+
+	reactTokens float64   // reaction rate limit: a token bucket, see react
+	reactAt     time.Time // when reactTokens was last refilled
 }
 
 // Room is a lobby and, once started, a game. Its fields are owned by run.
@@ -220,6 +230,9 @@ type Room struct {
 	cmds chan func()
 	quit chan struct{}
 	once sync.Once
+	// inGame is true while a dealt game is unfinished. Atomic because stop may
+	// run off the room goroutine.
+	inGame atomic.Bool
 
 	members []*member // index is the seat; see hostSeat
 	phase   string
@@ -242,6 +255,7 @@ func (r *Room) run() {
 			fn()
 		case <-r.quit:
 			r.releaseTimers()
+			r.endGame() // also here: a deal queued before an off-goroutine stop may have run after stop's own call
 			return
 		}
 	}
@@ -256,14 +270,23 @@ func (r *Room) releaseTimers() {
 	}
 }
 
-// stop shuts the room down and removes it from the registry. Safe to call from
+// stop shuts the room down and removes it from the registry. reason ("empty",
+// "idle", "finished" or "shutdown") is logged. Safe to call from
 // any goroutine, including the room's own.
-func (r *Room) stop() {
+func (r *Room) stop(reason string) {
 	r.once.Do(func() {
 		close(r.quit)
 		r.mgr.remove(r)
-		r.log.Info("room closed") // not r.phase: stop may run off the room goroutine
+		r.endGame()                                 // a game still running is abandoned
+		r.log.Info("room closed", "reason", reason) // not r.phase: stop may run off the room goroutine
 	})
+}
+
+// endGame marks the current game as no longer in progress (finished or abandoned).
+func (r *Room) endGame() {
+	if r.inGame.CompareAndSwap(true, false) {
+		r.mgr.gamesActive.Add(-1)
+	}
 }
 
 // exec runs fn on the room goroutine and waits for it. It reports false if the
@@ -357,6 +380,9 @@ func (r *Room) deal(first int) *protocol.Error {
 		x.ready = false
 	}
 	r.mgr.gamesStarted.Add(1)
+	if r.inGame.CompareAndSwap(false, true) {
+		r.mgr.gamesActive.Add(1)
+	}
 	r.log.Info("game started", "players", len(r.members), "first", g.Current)
 	r.broadcastRoom()
 	r.broadcastGame()
@@ -428,12 +454,22 @@ func (r *Room) startRematch() *protocol.Error {
 		}
 	}
 	dropped := slices.DeleteFunc(slices.Clone(r.members), keep) // before deal clears the ready marks
+	var keptSeats, droppedSeats []int                           // seat numbers in the previous game
+	for i, x := range r.members {
+		if keep(x) {
+			keptSeats = append(keptSeats, i)
+		} else {
+			droppedSeats = append(droppedSeats, i)
+		}
+	}
 	old := r.members
 	r.members = next
 	if err := r.deal(slices.Index(next, starter)); err != nil {
 		r.members = old
 		return err
 	}
+	// New seat i was previous seat keptSeats[i]; seat numbers shift when someone drops out.
+	r.log.Info("rematch", "previousSeats", keptSeats, "dropped", droppedSeats)
 	for _, x := range dropped {
 		x.stopGrace()
 		if x.out != nil {

@@ -118,17 +118,17 @@ function SettingsPanel({
         />
       </label>
       <label className="sb-settings__row">
-        <span>Theme</span>
-        <select
-          value={settings.theme}
+        <span>Show reactions</span>
+        <input
+          type="checkbox"
+          checked={settings.showReactions}
           onChange={(e) =>
-            settingsStore.set({ theme: e.target.value as 'dark' | 'light' })
+            settingsStore.set({ showReactions: e.target.checked })
           }
-        >
-          <option value="dark">Dark</option>
-          <option value="light">Light</option>
-        </select>
+        />
       </label>
+      {/* No theme picker: the Light theme is not finished (#82). Re-add it once
+          Light is designed and contrast-checked on every screen. */}
       <button type="button" className="sb-btn" onClick={onClose}>
         Close
       </button>

@@ -69,6 +69,7 @@ export function Card({
     className: classes.join(' '),
     'aria-label': cardLabel(value),
     'data-source': dragId,
+    'data-value': typeof value === 'number' ? value : undefined, // 0 = Skip-Bo; read by the e2e bot
   }
   const style = fan
     ? ({ '--rot': `${fan.rot}deg`, '--dy': `${fan.dy}px` } as CSSProperties)

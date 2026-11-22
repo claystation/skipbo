@@ -27,6 +27,7 @@ func (r *Room) play(m *member, from protocol.SourceRef, build int) *protocol.Err
 	if g.Winner != game.NoWinner {
 		r.phase = protocol.PhaseFinished
 		r.mgr.gamesFinished.Add(1)
+		r.endGame()
 		r.log.Info("game finished", "winner", seat)
 		events = append(events, protocol.Event{Type: protocol.TypeEvent, Kind: protocol.EventGameOver, Seat: &seat})
 	}

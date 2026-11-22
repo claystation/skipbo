@@ -34,13 +34,14 @@ Every option is a command-line flag; `PORT`, `SKIPBO_ALLOWED_ORIGINS` and `SKIPB
 | --------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `PORT` / `-addr`                        | `:8080` | Listen address. `PORT=9000` means `:9000`; in Docker also change the `-p` mapping (the image only exposes 8080).                    |
 | `SKIPBO_ALLOWED_ORIGINS` / `-origins`   | none    | Comma-separated extra origin hosts allowed to open WebSockets (`play.example.com,*.example.org`). The site's own host always works. |
+| `SKIPBO_LOG_LEVEL` / `-log-level`       | `info`  | Log level: `debug`, `info`, `warn` or `error`. `debug` adds per-connection lines such as failed pings.                              |
 | `SKIPBO_METRICS_ADDR` / `-metrics-addr` | off     | Serve `/metrics` on this separate address, e.g. `127.0.0.1:9090`. Never on the public port; bind to loopback or a private network.  |
 | `-grace`                                | `1m`    | How long a disconnected player keeps their seat before the server plays their turns.                                                |
 | `-idle`                                 | `10m`   | How long a room with nobody connected is kept.                                                                                      |
 | `-max-rooms`                            | `1000`  | Cap on open rooms (`0` = unlimited).                                                                                                |
 | `-max-conns`                            | `2000`  | Cap on open WebSockets (`0` = unlimited).                                                                                           |
 
-Logs are JSON on stdout. `/metrics` is off by default; set `-metrics-addr` (or `SKIPBO_METRICS_ADDR`) to serve Prometheus-format gauges and counters (names in the README) on a separate listener. The `-seed` / `-stock-size` flags exist for the end-to-end tests only (they are flags, not environment variables, so a stray env file cannot enable them); never pass them in production. The server logs a warning at startup if either is set.
+Logs are JSON on stdout. `/metrics` is off by default; set `-metrics-addr` (or `SKIPBO_METRICS_ADDR`) to serve Prometheus-format gauges and counters (names in the README, including `skipbo_games_active`) on a separate listener. The `-seed` / `-stock-size` flags exist for the end-to-end tests only (they are flags, not environment variables, so a stray env file cannot enable them); never pass them in production. The server logs a warning at startup if either is set.
 
 ## Behind a reverse proxy (TLS and WebSockets)
 

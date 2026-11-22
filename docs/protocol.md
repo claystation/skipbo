@@ -20,6 +20,7 @@ One WebSocket per player at `/ws`. Every frame is a single JSON text message wit
 | `discard`     | `handIndex`, `pile`                                   | Discard a hand card on own discard pile; ends the turn.  |
 | `pass`        |                                                       | End the turn with an empty hand (only possible when the draw pile is exhausted). |
 | `rematch`     |                                                       | After a game ends: mark yourself ready for another game. When every connected player is ready (at least 2), the next game starts at once. Repeating it is harmless. |
+| `react`       | `reaction`                                            | During a running game: show a quick reaction to everyone. `reaction` is one of `clap`, `wow`, `upside_down`, `nice_one`, `hurry_up` (clients choose the emoji or label). Rate limited per seat (burst of 3, then 1 per second, else `rate_limited`); refused with `not_in_game` outside a running game and `illegal_move` for an away seat. Never stored or logged. |
 | `leave`       |                                                       | Leave the room. In a lobby the seat is freed; in a game the player forfeits the seat to the server (see `player_left`). |
 
 `from.kind` is `hand` (`index` = hand position), `stock` (top card, no `index`) or `discard` (`index` = discard pile, top card). Indexes are zero-based. Clients never send card values: the server looks the card up itself.
@@ -34,7 +35,7 @@ Messages are validated strictly: unknown fields, unknown types, missing fields a
 | `joined`     | `code`, `token`, `seat`                      | After `create_room`, `join_room` and `rejoin`. **Store the token** (e.g. in `localStorage`); it is the only way to get the seat back. |
 | `room_state` | `room`                                       | Whenever the roster or any player's connection state changes. Sent per recipient. |
 | `game_state` | `view`                                       | After every state change in a running game, per recipient.    |
-| `event`      | `kind`, optional `seat`, `pile`, `card`      | Hints for animations and toasts; see below.                   |
+| `event`      | `kind`, optional `seat`, `pile`, `card`, `reaction` | Hints for animations and toasts; see below.                   |
 | `error`      | `code`, `msg`                                | A message was rejected. Sent to the sender only; never changes state. |
 
 ### `room_state.room`
@@ -70,6 +71,7 @@ Events describing a transition are sent immediately **before** the `game_state` 
 | `player_reconnected`  | `seat`          | The seat is connected again.                                    |
 | `player_away`         | `seat`          | The grace period expired; the server now plays this seat's turns. |
 | `player_left`         | `seat`          | The player left the game for good.                              |
+| `reaction`            | `seat`, `reaction` | `seat` sent a quick reaction (see `react`). Sent to everyone including the sender, on its own: no `game_state` follows, so clients must not treat it as part of a snapshot. |
 
 ### Error codes
 

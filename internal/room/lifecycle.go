@@ -108,7 +108,7 @@ func (r *Room) removeFromLobby(m *member) {
 // nobody is left connected.
 func (r *Room) afterPresenceChange() {
 	if len(r.members) == 0 {
-		r.stop()
+		r.stop("empty")
 		return
 	}
 	// Someone who had not opted in just left: the rest may now all be ready.
@@ -125,14 +125,14 @@ func (r *Room) afterPresenceChange() {
 		return
 	}
 	if r.phase == protocol.PhaseFinished {
-		r.stop()
+		r.stop("finished")
 		return
 	}
 	if r.idle == nil {
 		r.idle = time.AfterFunc(r.mgr.cfg.IdleTimeout, func() {
 			r.post(func() {
 				if !r.hasConnected() {
-					r.stop()
+					r.stop("idle")
 				}
 			})
 		})

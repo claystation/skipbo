@@ -3,7 +3,11 @@ import { defineConfig, devices } from '@playwright/test'
 // Against a running server (e.g. the Docker image in CI) set E2E_BASE_URL.
 // Otherwise the config starts the binary built by `make build` itself.
 const external = process.env.E2E_BASE_URL
-const port = 18080
+// A random high port per run, shared with the worker processes through the
+// environment (they load this file again). Set E2E_PORT to pin it.
+// Below Linux's ephemeral range (32768+), so outgoing connections don't collide.
+process.env.E2E_PORT ||= String(10_000 + Math.floor(Math.random() * 20_000))
+const port = Number(process.env.E2E_PORT)
 
 export default defineConfig({
   testDir: 'tests',
