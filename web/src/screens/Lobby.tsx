@@ -44,7 +44,7 @@ export function LobbyView({ room, onStart, onLeave, error }: LobbyProps) {
         <h1 className="sb-wordmark sb-landing__title">Lobby</h1>
         <p className="sb-roomchip">
           <span>Room</span>
-          <b>{room.code}</b>
+          <b data-testid="room-code">{room.code}</b>
         </p>
 
         <div className="sb-field">

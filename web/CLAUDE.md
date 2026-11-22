@@ -38,4 +38,4 @@ Vite SPA, plain CSS with design tokens, no state library. It is built to `web/di
 
 - TypeScript is `strict` with `noUnusedLocals` / `noUnusedParameters`; CI also runs `format:check` (Prettier: no semicolons, single quotes, trailing commas). Run `npm run format` before pushing. Prettier checks every file under `web/`, this one included.
 - `npm run build` runs `tsc` first and **empties `dist/`, deleting the tracked `dist/.gitkeep`**. Restore it with `git checkout web/dist/.gitkeep`.
-- The e2e bots drive the UI through accessible names and the `data-source` / `data-target` / `.is-turn` / `.is-legal` hooks plus button labels such as "Create room", "Start game" and "Pass turn". Renaming any of these breaks `e2e/`; update both together.
+- The e2e bots drive the UI through the `data-source` / `data-target` / `data-value` / `data-legal` / `data-my-turn` / `data-testid` hooks (not CSS classes or aria copy) plus button labels such as "Create room", "Start game" and "Pass turn". Renaming any of these breaks `e2e/`; update both together.
