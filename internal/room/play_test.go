@@ -164,7 +164,7 @@ func TestWinEndsGame(t *testing.T) {
 
 	ps[0].s.Handle(playMsg("stock", 0, 0))
 
-	if st := rg.m.Stats(); st.GamesStarted != 1 || st.GamesFinished != 1 {
+	if st := rg.m.Stats(); st.GamesStarted != 1 || st.GamesFinished != 1 || st.GamesActive != 0 {
 		t.Errorf("stats after win: %+v", st)
 	}
 	want := []string{"event:card_played", "event:game_over", protocol.TypeRoomState, protocol.TypeGameState}

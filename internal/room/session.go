@@ -70,7 +70,6 @@ func (s *Session) enter(msg protocol.ClientMessage) {
 			s.fail(err.Code, err.Msg)
 			return
 		}
-		r.log.Info("room created") // after create released the manager lock
 	} else if r = s.mgr.find(msg.Code); r == nil {
 		s.fail(protocol.ErrRoomNotFound, "no room with that code")
 		return

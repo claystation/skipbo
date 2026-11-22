@@ -14,12 +14,15 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/claystation/skipbo/internal/protocol"
+	"github.com/claystation/skipbo/internal/room"
 )
 
 // echoHub answers every message with an error carrying the message type.
 type echoHub struct{ closed chan struct{} }
 
 func newEchoHub() *echoHub { return &echoHub{closed: make(chan struct{}, 8)} }
+
+func (h *echoHub) Stats() room.Stats { return room.Stats{} }
 
 func (h *echoHub) Connect(s Sender) Session { return echoSession{s, h} }
 

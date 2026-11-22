@@ -83,6 +83,7 @@ func TestMetrics(t *testing.T) {
 	for _, want := range []string{
 		"skipbo_connections_active 0\n",
 		"skipbo_rooms_active 0\n",
+		"skipbo_games_active 0\n",
 		"# TYPE skipbo_games_started_total counter\n",
 		"skipbo_games_finished_total 0\n",
 	} {
