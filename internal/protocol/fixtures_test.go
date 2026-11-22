@@ -134,6 +134,7 @@ func fixtures(t *testing.T) map[string]any {
 			{Type: TypeEvent, Kind: EventPlayerReconnected, Seat: intp(2)},
 			{Type: TypeEvent, Kind: EventPlayerAway, Seat: intp(2)},
 			{Type: TypeEvent, Kind: EventPlayerLeft, Seat: intp(2)},
+			{Type: TypeEvent, Kind: EventReaction, Seat: intp(1), Reaction: "clap"},
 		},
 		"error": NewError(ErrIllegalMove, "card does not continue the build pile"),
 	}
@@ -227,6 +228,8 @@ func TestParseClient(t *testing.T) {
 		`{"type":"discard","handIndex":0,"pile":0}`,
 		`{"type":"pass"}`,
 		`{"type":"rematch"}`,
+		`{"type":"react","reaction":"clap"}`,
+		`{"type":"react","reaction":"hurry_up"}`,
 		`{"type":"leave"}`,
 	}
 	for _, s := range good {
@@ -257,6 +260,10 @@ func TestParseClient(t *testing.T) {
 		`{"type":"play","from":null,"to":null}`,
 		`{"type":"create_room","name":"` + strings.Repeat("x", 300) + `"}`,
 		`{"type":"discard","handIndex":"0","pile":"0"}`,
+		`{"type":"react"}`,
+		`{"type":"react","reaction":"hello world"}`,
+		`{"type":"react","reaction":"CLAP"}`,
+		`{"type":"react","reaction":""}`,
 	}
 	for _, s := range bad {
 		if _, err := ParseClient([]byte(s)); err == nil {

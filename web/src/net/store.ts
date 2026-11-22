@@ -3,6 +3,7 @@ import type {
   ClientMessage,
   ErrorCode,
   GameView,
+  ReactionId,
   Room,
   ServerMessage,
 } from '../protocol/types'
@@ -23,6 +24,21 @@ export interface ClientError {
   msg: string
 }
 
+/** A quick reaction from a seat. Not part of any snapshot; `id` increases per reaction. */
+export interface ShownReaction {
+  id: number
+  seat: number
+  reaction: ReactionId
+}
+
+const MAX_REACTIONS = 20
+
+// Mirrors the server's per-seat reaction limit (internal/room/react.go), so a
+// burst of taps is dropped here instead of coming back as an error that would
+// look like a refused move.
+const REACT_BURST = 3
+const REACT_PER_SECOND = 1
+
 export interface State {
   status: ConnectionStatus
   session: Session | null
@@ -32,6 +48,8 @@ export interface State {
   events: GameEvent[]
   /** Increments with every game_state, so consumers can tell a new snapshot. */
   seq: number
+  /** Recent reactions, oldest first (capped). */
+  reactions: ShownReaction[]
   error: ClientError | null
 }
 
@@ -42,6 +60,7 @@ export const initialState: State = {
   view: null,
   events: [],
   seq: 0,
+  reactions: [],
   error: null,
 }
 
@@ -97,6 +116,20 @@ export function createGameStore(opts: StoreOptions): GameStore {
   let state: State = { ...initialState, session: loadSession(storage) }
   let incoming: GameEvent[] = []
   let errorId = 0
+  let reactionId = 0
+  let reactTokens = REACT_BURST
+  let reactAt = Date.now()
+  const reactAllowed = () => {
+    const now = Date.now()
+    reactTokens = Math.min(
+      REACT_BURST,
+      reactTokens + ((now - reactAt) / 1000) * REACT_PER_SECOND,
+    )
+    reactAt = now
+    if (reactTokens < 1) return false
+    reactTokens--
+    return true
+  }
   const listeners = new Set<() => void>()
 
   const set = (patch: Partial<State>) => {
@@ -107,7 +140,14 @@ export function createGameStore(opts: StoreOptions): GameStore {
   const forget = (patch: Partial<State> = {}) => {
     saveSession(storage, null)
     incoming = []
-    set({ session: null, room: null, view: null, events: [], ...patch })
+    set({
+      session: null,
+      room: null,
+      view: null,
+      events: [],
+      reactions: [],
+      ...patch,
+    })
   }
 
   const client = (opts.createClient ?? ((o) => new GameClient(o)))({
@@ -151,7 +191,17 @@ export function createGameStore(opts: StoreOptions): GameStore {
           incoming = []
           break
         case 'event':
-          incoming.push(msg)
+          // A reaction stands alone: no game_state follows it, so it must not
+          // wait in `incoming` and be replayed with the next snapshot.
+          if (msg.kind === 'reaction') {
+            if (msg.seat !== undefined && msg.reaction)
+              set({
+                reactions: [
+                  ...state.reactions,
+                  { id: ++reactionId, seat: msg.seat, reaction: msg.reaction },
+                ].slice(-MAX_REACTIONS),
+              })
+          } else incoming.push(msg)
           break
         case 'error':
           // The seat is gone for good (room deleted, token expired).
@@ -171,6 +221,7 @@ export function createGameStore(opts: StoreOptions): GameStore {
     connect: () => client.start(),
     disconnect: () => client.stop(),
     send: (msg) => {
+      if (msg.type === 'react' && !reactAllowed()) return
       client.send(msg)
     },
     leave() {

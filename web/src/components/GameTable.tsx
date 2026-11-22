@@ -1,5 +1,10 @@
 import { useState, type CSSProperties } from 'react'
-import type { GameView, RoomPlayer } from '../protocol/types'
+import type { GameView, ReactionId, RoomPlayer } from '../protocol/types'
+import type { ShownReaction } from '../net/store'
+import { ReactionBubble } from './ReactionBubble'
+import { ReactionPicker } from './ReactionPicker'
+import { REACTIONS } from './reactions'
+import { useReactionBubbles } from './useReactionBubbles'
 import { Card } from './Card'
 import { DiscardViewer } from './DiscardViewer'
 import { Hand } from './Hand'
@@ -22,6 +27,12 @@ export interface GameTableProps {
   controls?: TableControls
   /** Events behind this snapshot, for animation; omit for a static table. */
   motion?: Motion
+  /** Quick reactions: the recent ones to show, and how to send one. Omit for a static table. */
+  reactions?: {
+    items: ShownReaction[]
+    show: boolean
+    onSend: (reaction: ReactionId) => void
+  }
   /** Why the last move was refused. */
   problem?: { text: string; onDismiss: () => void }
 }
@@ -40,8 +51,10 @@ export function GameTable({
   code,
   controls,
   motion,
+  reactions,
   problem,
 }: GameTableProps) {
+  const bubbles = useReactionBubbles(reactions?.items ?? [], !!reactions?.show)
   const n = view.players.length
   const info = (seat: number): PlayerInfo =>
     players[seat] ?? {
@@ -106,7 +119,24 @@ export function GameTable({
             away={info(view.current).away}
           />
         )}
+        <div className="sb-hud__right">
+          {bubbles.get(view.you) && (
+            <ReactionBubble reaction={bubbles.get(view.you)!.reaction} />
+          )}
+          {reactions?.show && !over && (
+            <ReactionPicker onSend={reactions.onSend} />
+          )}
+        </div>
       </header>
+      {/* Spoken for screen readers; the bubbles themselves are visual only. */}
+      <div className="sb-vh" aria-live="polite">
+        {[...bubbles.values()].map((b) => (
+          <span key={b.id}>
+            {b.seat === view.you ? 'You' : info(b.seat).name}:{' '}
+            {REACTIONS[b.reaction].label}
+          </span>
+        ))}
+      </div>
 
       <div className="sb-opps" style={{ '--n': n - 1 } as CSSProperties}>
         {opponents.map((seat, k) => (
@@ -117,6 +147,7 @@ export function GameTable({
             player={info(seat)}
             view={view.players[seat]}
             current={!over && view.current === seat}
+            bubble={bubbles.get(seat)?.reaction}
           />
         ))}
       </div>

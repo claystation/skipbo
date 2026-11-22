@@ -30,6 +30,8 @@ export function describeEvent(
       return `${who} is away; the server plays their turns`
     case 'player_left':
       return `${who} left the game`
+    case 'reaction':
+      return null // shown and announced by the reaction bubbles, not the event toasts
     default:
       return null // unknown kinds are ignored (additive protocol changes)
   }

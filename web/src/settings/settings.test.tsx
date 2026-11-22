@@ -41,6 +41,13 @@ describe('settings store', () => {
     ).toEqual(defaultSettings)
   })
 
+  it('defaults reactions on and reads a stored choice', () => {
+    expect(loadSettings(memory()).showReactions).toBe(true)
+    expect(loadSettings(memory('{"showReactions":false}')).showReactions).toBe(
+      false,
+    )
+  })
+
   it('falls back to Dark for a stored Light theme while Light is hidden', () => {
     expect(loadSettings(memory('{"theme":"light"}')).theme).toBe('dark')
   })

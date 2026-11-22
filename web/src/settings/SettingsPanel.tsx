@@ -117,6 +117,16 @@ function SettingsPanel({
           }
         />
       </label>
+      <label className="sb-settings__row">
+        <span>Show reactions</span>
+        <input
+          type="checkbox"
+          checked={settings.showReactions}
+          onChange={(e) =>
+            settingsStore.set({ showReactions: e.target.checked })
+          }
+        />
+      </label>
       {/* No theme picker: the Light theme is not finished (#82). Re-add it once
           Light is designed and contrast-checked on every screen. */}
       <button type="button" className="sb-btn" onClick={onClose}>

@@ -81,3 +81,16 @@ test('a phone-sized viewport fits the table and can finish a game', async ({
 
   await playToTheEnd([ada, bo])
 })
+
+test('a reaction from one player shows up for the other', async ({
+  browser,
+}) => {
+  const [ada, bo] = await seat(browser, 2)
+  await ada.page.getByRole('button', { name: 'Send a reaction' }).click()
+  await ada.page.getByRole('button', { name: 'Nice one!' }).click()
+  // The sender's picker closes, and Bo gets the spoken announcement for Ada's reaction.
+  await expect(ada.page.getByRole('group', { name: 'Reactions' })).toHaveCount(
+    0,
+  )
+  await expect(bo.page.getByText('Ada: Nice one!')).toBeAttached()
+})

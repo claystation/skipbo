@@ -160,6 +160,26 @@ describe('game store', () => {
     ])
   })
 
+  it('keeps a reaction out of the events of the next snapshot', () => {
+    connect(memoryStorage())
+    last().recv({ type: 'event', kind: 'reaction', seat: 1, reaction: 'clap' })
+    last().recv({ type: 'event', kind: 'turn_changed', seat: 1 })
+    last().recv(game2p)
+    expect(store.getState().events.map((e) => e.kind)).toEqual(['turn_changed'])
+    expect(store.getState().reactions).toEqual([
+      { id: 1, seat: 1, reaction: 'clap' },
+    ])
+  })
+
+  it('drops reactions beyond the burst instead of provoking a rate-limit error', () => {
+    connect(memoryStorage())
+    for (let i = 0; i < 5; i++) store.send({ type: 'react', reaction: 'clap' })
+    expect(last().sent).toHaveLength(3)
+    vi.advanceTimersByTime(1100)
+    store.send({ type: 'react', reaction: 'clap' })
+    expect(last().sent).toHaveLength(4)
+  })
+
   it('rejoins from localStorage after a page refresh', () => {
     const s = memoryStorage({
       'skipbo.session': JSON.stringify({
