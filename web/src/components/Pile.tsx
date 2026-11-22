@@ -93,6 +93,8 @@ function Pile({
       onClick={disabled ? undefined : onSelect}
       data-source={dragId}
       data-target={dropId}
+      data-value={typeof top === 'number' ? top : undefined}
+      data-legal={legal ? 'true' : undefined}
     >
       {inner}
     </button>
@@ -102,6 +104,8 @@ function Pile({
       role="img"
       aria-label={aria}
       data-target={dropId}
+      data-value={typeof top === 'number' ? top : undefined}
+      data-legal={legal ? 'true' : undefined}
     >
       {inner}
     </span>

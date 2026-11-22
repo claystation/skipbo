@@ -33,9 +33,7 @@ async function enter(p: Player, code?: string) {
 export async function createRoomAndJoin(players: Player[]): Promise<string> {
   const [host, ...guests] = players
   await enter(host)
-  const code = (
-    await host.page.locator('[aria-label="Lobby"] b').first().innerText()
-  ).trim()
+  const code = (await host.page.getByTestId('room-code').innerText()).trim()
   expect(code).toMatch(/^[A-Z0-9]{5}$/)
   for (const guest of guests) await enter(guest, code)
   return code
@@ -54,16 +52,19 @@ const boardKey = (page: Page) =>
   page.evaluate(() =>
     [
       ...document.querySelectorAll(
-        '[data-target^="build:"], .sb-mine [data-source]',
+        '[data-target^="build:"], [data-testid="my-cards"] [data-source]',
       ),
     ]
-      .map((e) => e.getAttribute('aria-label'))
+      .map(
+        (e) =>
+          `${e.getAttribute('data-source') ?? e.getAttribute('data-target')}=${e.getAttribute('data-value')}`,
+      )
       .join('|'),
   )
 
-const mineTurn = (page: Page) => page.locator('.sb-mine.is-turn')
+const mineTurn = (page: Page) => page.locator('[data-my-turn="true"]')
 const mine = (page: Page, source: string) =>
-  page.locator(`.sb-mine [data-source="${source}"]`)
+  page.locator(`[data-testid="my-cards"] [data-source="${source}"]`)
 
 /**
  * Looks for a card (stock first, then discard tops, then the hand) that fits a
@@ -71,21 +72,21 @@ const mine = (page: Page, source: string) =>
  */
 const findPlay = (page: Page) =>
   page.evaluate(() => {
-    const value = (label: string | null) => {
-      const m = label?.match(/Skip-Bo|(?:Card|top card) (\d+)/)
-      return m ? (m[0] === 'Skip-Bo' ? 0 : Number(m[1])) : null
+    // data-value is the card number (0 = Skip-Bo); absent on empty or face-down cards.
+    const value = (el: Element | null) => {
+      const v = el?.getAttribute('data-value')
+      return v == null ? null : Number(v)
     }
     const builds = [
       ...document.querySelectorAll('[data-target^="build:"]'),
-    ].map((e) => {
-      const m = e.getAttribute('aria-label')?.match(/top card (\d+)/)
-      return m ? Number(m[1]) : 0
-    })
+    ].map((e) => value(e) ?? 0)
     const order = ['stock', 'discard:0', 'discard:1', 'discard:2', 'discard:3']
     for (let i = 0; i < 5; i++) order.push(`hand:${i}`)
     for (const source of order) {
-      const el = document.querySelector(`.sb-mine [data-source="${source}"]`)
-      const v = el ? value(el.getAttribute('aria-label')) : null
+      const el = document.querySelector(
+        `[data-testid="my-cards"] [data-source="${source}"]`,
+      )
+      const v = value(el)
       if (v === null) continue
       const build = builds.findIndex((h) => v === 0 || v === h + 1)
       if (build >= 0) return { source, build }
@@ -99,7 +100,9 @@ async function tryPlay(page: Page): Promise<boolean> {
   if (!play) return false
   const before = await boardKey(page)
   await mine(page, play.source).first().click()
-  await page.locator(`[data-target="build:${play.build}"].is-legal`).click()
+  await page
+    .locator(`[data-target="build:${play.build}"][data-legal="true"]`)
+    .click()
   await expect
     .poll(() => boardKey(page), { intervals: [25, 50, 100] })
     .not.toBe(before)
@@ -124,18 +127,56 @@ async function takeTurn(page: Page) {
   }
 }
 
-/** Plays this player's turns until the game ends. */
-export async function playUntilOver(p: Player) {
+/** A bot gives up after this long without the game moving on, so a stuck game fails with a useful message. */
+const STALL_TIMEOUT_MS = 60_000
+
+/** Shared by the bots of one game: when one fails, the others stop instead of playing on. */
+interface Run {
+  stopped: boolean
+}
+
+async function describeState(p: Player): Promise<string> {
   const { page } = p
-  while ((await gameOver(page).count()) === 0) {
-    if ((await mineTurn(page).count()) > 0) await takeTurn(page)
-    else {
-      // Sleep until it is my turn or the game ends instead of polling.
-      await page
-        .locator('.sb-mine.is-turn, [aria-label="Game over"]')
-        .first()
-        .waitFor()
+  const [turn, over, hand] = await Promise.all([
+    mineTurn(page).count(),
+    gameOver(page).count(),
+    mine(page, 'hand:0').count(),
+  ]).catch(() => [-1, -1, -1])
+  return `myTurn=${turn > 0} gameOver=${over > 0} hasHand=${hand > 0} url=${page.url()}`
+}
+
+/** Plays this player's turns until the game ends. */
+export async function playUntilOver(p: Player, run: Run = { stopped: false }) {
+  const { page } = p
+  let deadline = Date.now() + STALL_TIMEOUT_MS // pushed back whenever this bot makes progress
+  try {
+    while ((await gameOver(page).count()) === 0) {
+      if (run.stopped) return
+      if (Date.now() > deadline) throw new Error('no progress')
+      if ((await mineTurn(page).count()) > 0) {
+        await takeTurn(page)
+        deadline = Date.now() + STALL_TIMEOUT_MS
+      } else {
+        // Sleep until it is my turn or the game ends. Short slices so a failed
+        // bot elsewhere (run.stopped) and the deadline are noticed.
+        await mineTurn(page)
+          .or(gameOver(page))
+          .first()
+          .waitFor({ timeout: 1_000 })
+          .then(() => (deadline = Date.now() + STALL_TIMEOUT_MS))
+          .catch((e: Error) => {
+            if (e.name !== 'TimeoutError') throw e
+          })
+      }
     }
+  } catch (err) {
+    run.stopped = true
+    if (page.isClosed()) return // the test is already over
+    const cause = err instanceof Error ? err.message : String(err)
+    throw new Error(
+      `${p.name}'s bot is stuck (${cause}); ${await describeState(p)}`,
+      { cause: err },
+    )
   }
 }
 
@@ -144,7 +185,8 @@ export async function playUntilOver(p: Player) {
  * winner's name, after checking that everyone agrees on who it is.
  */
 export async function playToTheEnd(players: Player[]): Promise<string> {
-  await Promise.all(players.map(playUntilOver))
+  const run: Run = { stopped: false }
+  await Promise.all(players.map((p) => playUntilOver(p, run)))
   const headings = await Promise.all(
     players.map((p) =>
       gameOver(p.page).getByRole('heading', { level: 1 }).innerText(),
