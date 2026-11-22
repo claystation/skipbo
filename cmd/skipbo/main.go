@@ -22,9 +22,10 @@ import (
 
 // settings are the command-line options; some default from an environment variable.
 type settings struct {
-	addr   string
-	rooms  room.Config
-	server server.Config // includes the allowed origins
+	addr     string
+	logLevel slog.Level
+	rooms    room.Config
+	server   server.Config // includes the allowed origins
 }
 
 // parseSettings reads flags, falling back to PORT and SKIPBO_ALLOWED_ORIGINS
@@ -38,6 +39,7 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	addr := fs.String("addr", defAddr, "listen address (default from PORT)")
 	origins := fs.String("origins", getenv("SKIPBO_ALLOWED_ORIGINS"),
 		"comma-separated extra origin hosts allowed to open WebSockets, e.g. play.example.com,*.example.org")
+	logLevel := fs.String("log-level", getenv("SKIPBO_LOG_LEVEL"), "log level: debug, info, warn or error (default info)")
 	rooms := room.DefaultConfig()
 	srv := server.DefaultConfig()
 	fs.IntVar(&rooms.MaxRooms, "max-rooms", rooms.MaxRooms, "maximum number of open rooms")
@@ -70,6 +72,12 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	if rooms.MaxRooms < 0 || srv.MaxConns < 0 {
 		return settings{}, errors.New("-max-rooms and -max-conns must not be negative (0 means unlimited)")
 	}
+	var level slog.Level
+	if *logLevel != "" {
+		if err := level.UnmarshalText([]byte(*logLevel)); err != nil {
+			return settings{}, fmt.Errorf("-log-level: %w", err)
+		}
+	}
 	if fs.NArg() > 0 {
 		return settings{}, fmt.Errorf("unexpected argument %q", fs.Arg(0))
 	}
@@ -78,7 +86,7 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 			srv.AllowedOrigins = append(srv.AllowedOrigins, o)
 		}
 	}
-	return settings{addr: *addr, rooms: rooms, server: srv}, nil
+	return settings{addr: *addr, logLevel: level, rooms: rooms, server: srv}, nil
 }
 
 // ignoredEnv lists removed test-knob variables that are still set, so a stale
@@ -103,7 +111,8 @@ func main() {
 		os.Exit(2)
 	}
 	// JSON logs on stdout for log collectors; rooms log their code and seat numbers, never names or tokens.
-	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: set.logLevel}))
+	slog.SetDefault(log)
 
 	if set.rooms.Seed != 0 || set.rooms.StockSize != 0 {
 		log.Warn("test settings active: games use a fixed shuffle seed and/or a non-standard stock size",

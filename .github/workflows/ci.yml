@@ -53,22 +53,29 @@ jobs:
         with:
           context: .
           push: false
+          tags: skipbo:e2e
+          outputs: type=docker,dest=${{ runner.temp }}/skipbo-image.tar
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # The e2e job loads this tar and runs it as skipbo:e2e (keep the tag in sync).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skipbo-image
+          path: ${{ runner.temp }}/skipbo-image.tar
+          retention-days: 3
 
   e2e:
     # Plays real games in 2-4 browsers against the Docker image.
+    # Runs after `docker`, which builds the image once and hands it over as an artifact.
+    needs: docker
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: actions/download-artifact@v4
         with:
-          context: .
-          load: true
-          tags: skipbo:e2e
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          name: skipbo-image
+          path: ${{ runner.temp }}
+      - run: docker load --input "$RUNNER_TEMP/skipbo-image.tar"
       # A fixed seed and a 3-card stock make every game short and repeatable.
       - run: docker run -d --name skipbo -p 8080:8080 skipbo:e2e -seed 1 -stock-size 3
       - uses: actions/setup-node@v4
@@ -80,6 +87,12 @@ jobs:
         working-directory: e2e
       - run: npm run typecheck
         working-directory: e2e
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
+      # With the browsers restored from the cache this only installs system libraries.
       - run: npx playwright install --with-deps chromium
         working-directory: e2e
       - run: |

@@ -182,6 +182,8 @@ export function GameTable({
 
       <section
         className={`sb-mine${mine && !over ? ' is-turn' : ''}`}
+        data-testid="my-cards"
+        data-my-turn={mine && !over ? 'true' : undefined}
         aria-label="Your cards"
       >
         <div className="sb-mine__stock sb-ctx-md">

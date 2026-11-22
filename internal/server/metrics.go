@@ -20,13 +20,12 @@ func (s *Server) serveMetrics(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 	metric := func(name, kind, help string, v any) {
-		_, _ = fmt.Fprintf(w,"# HELP %s %s\n# TYPE %s %s\n%s %v\n", name, help, name, kind, name, v)
+		_, _ = fmt.Fprintf(w, "# HELP %s %s\n# TYPE %s %s\n%s %v\n", name, help, name, kind, name, v)
 	}
 	metric("skipbo_connections_active", "gauge", "Open WebSocket connections.", conns)
-	if src, ok := s.hub.(StatsSource); ok {
-		st := src.Stats()
-		metric("skipbo_rooms_active", "gauge", "Open rooms.", st.Rooms)
-		metric("skipbo_games_started_total", "counter", "Games started since the process began.", st.GamesStarted)
-		metric("skipbo_games_finished_total", "counter", "Games that ended with a winner since the process began.", st.GamesFinished)
-	}
+	st := s.hub.Stats()
+	metric("skipbo_rooms_active", "gauge", "Open rooms.", st.Rooms)
+	metric("skipbo_games_active", "gauge", "Games in progress (dealt, not finished or abandoned).", st.GamesActive)
+	metric("skipbo_games_started_total", "counter", "Games started since the process began.", st.GamesStarted)
+	metric("skipbo_games_finished_total", "counter", "Games that ended with a winner since the process began.", st.GamesFinished)
 }
