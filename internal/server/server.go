@@ -24,14 +24,10 @@ type Session interface {
 	Close()
 }
 
-// Hub creates a Session for each new connection.
+// Hub creates a Session for each new connection and reports the statistics
+// that /metrics exposes.
 type Hub interface {
 	Connect(Sender) Session
-}
-
-// StatsSource is implemented by hubs that can report game statistics; the
-// server adds them to /metrics.
-type StatsSource interface {
 	Stats() room.Stats
 }
 
