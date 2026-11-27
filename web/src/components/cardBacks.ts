@@ -11,7 +11,10 @@ let loading: Promise<void> | undefined
 /** Fetches the image list once; failures leave the built-in design in place. */
 export function loadCardBacks(fetcher: typeof fetch = fetch): Promise<void> {
   loading ??= fetcher('/card-backs/index.json')
-    .then((r) => (r.ok ? r.json() : []))
+    .then((r) => {
+      if (!r.ok) throw new Error(String(r.status))
+      return r.json()
+    })
     .then((names: unknown) => {
       images = Array.isArray(names)
         ? names
@@ -20,7 +23,9 @@ export function loadCardBacks(fetcher: typeof fetch = fetch): Promise<void> {
         : []
       listeners.forEach((l) => l())
     })
-    .catch(() => {})
+    .catch(() => {
+      loading = undefined // a later call may retry; the built-in back stays meanwhile
+    })
   return loading
 }
 

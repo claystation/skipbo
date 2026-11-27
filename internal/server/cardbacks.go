@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
+	"time"
 )
 
 // cardBackPrefix is where the operator's own card-back images are served.
@@ -21,12 +23,32 @@ var cardBackExts = map[string]bool{
 
 // cardBacks serves images from dir as card backs: GET /card-backs/index.json
 // lists the file names and GET /card-backs/<name> returns one. The directory
-// is read on every request, so images can be added or removed without a
-// restart. Only direct, regular image files are exposed.
-type cardBacks struct{ dir string }
+// is rescanned at most every cardBackListTTL, so images can be added or removed
+// without a restart. Only files directly in the directory are exposed; a
+// symlink inside it is followed (volumes often use them), so link only to files
+// you are happy to publish.
+type cardBacks struct {
+	dir    string
+	mu     sync.Mutex
+	at     time.Time
+	cached []string
+}
+
+// cardBackListTTL bounds how often unauthenticated requests rescan the volume.
+const cardBackListTTL = 2 * time.Second
 
 // list returns the sorted image file names in the directory (never nil).
-func (c cardBacks) list() []string {
+func (c *cardBacks) list() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.cached != nil && time.Since(c.at) < cardBackListTTL {
+		return c.cached
+	}
+	c.cached, c.at = c.scan(), time.Now()
+	return c.cached
+}
+
+func (c *cardBacks) scan() []string {
 	names := []string{}
 	entries, err := os.ReadDir(c.dir)
 	if err != nil {
@@ -43,7 +65,7 @@ func (c cardBacks) list() []string {
 
 // allowed reports whether name is a direct, regular, readable image file in the
 // directory. It stats only that one file, so serving does not scan the volume.
-func (c cardBacks) allowed(name string) bool {
+func (c *cardBacks) allowed(name string) bool {
 	if name == "" || name != path.Base(name) || strings.HasPrefix(name, ".") ||
 		!cardBackExts[strings.ToLower(filepath.Ext(name))] {
 		return false
@@ -63,7 +85,7 @@ func (c cardBacks) allowed(name string) bool {
 	return true
 }
 
-func (c cardBacks) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+func (c *cardBacks) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -87,7 +109,7 @@ func (c cardBacks) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	info, err := f.Stat()
 	if err != nil {
 		http.NotFound(w, r)

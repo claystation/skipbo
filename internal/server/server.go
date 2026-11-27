@@ -59,7 +59,7 @@ func New(cfg Config, hub Hub, static fs.FS, log *slog.Logger) *Server {
 	// so a scraper still pointed at the public port fails loudly.
 	s.mux.HandleFunc("/metrics", http.NotFound)
 	if cfg.CardBacksDir != "" {
-		s.mux.Handle(cardBackPrefix, cardBacks{dir: cfg.CardBacksDir})
+		s.mux.Handle(cardBackPrefix, &cardBacks{dir: cfg.CardBacksDir})
 	}
 	s.mux.Handle("/", spa(staticOrPlaceholder(static)))
 	return s

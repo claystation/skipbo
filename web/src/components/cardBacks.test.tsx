@@ -55,4 +55,18 @@ describe('custom card backs', () => {
       (backs(container)[0] as HTMLElement).style.getPropertyValue('--back-img'),
     ).toBe('url("/card-backs/my%20back.png")')
   })
+
+  it('retries after a failed load', async () => {
+    const bad = vi
+      .fn()
+      .mockResolvedValue({ ok: false }) as unknown as typeof fetch
+    await loadCardBacks(bad)
+    const good = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ['a.png'],
+    }) as unknown as typeof fetch
+    const { container } = render(<Card value={null} />)
+    await act(() => loadCardBacks(good))
+    expect(backs(container)).toHaveLength(1)
+  })
 })
