@@ -392,3 +392,14 @@ func TestResumeOutsideAGameIsHarmless(t *testing.T) {
 		t.Errorf("resume in a lobby: error %q", got)
 	}
 }
+
+func TestSettingsChangeOneRuleAtATime(t *testing.T) {
+	m := newManager(t)
+	_, ps := newLobby(t, m, "Ada", "Bo")
+	// Two quick clicks, each built from a stale view of the room: neither may undo the other.
+	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.SetSettings, Settings: &protocol.Settings{Stock: protocol.StockQuick}})
+	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.SetSettings, Settings: &protocol.Settings{Timer: protocol.Timer30}})
+	if rs := roomOf(t, ps[1]).Settings; rs.Stock != protocol.StockQuick || rs.Timer != protocol.Timer30 {
+		t.Errorf("settings = %+v, want quick with the timer on", rs)
+	}
+}

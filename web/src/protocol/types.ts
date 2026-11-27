@@ -25,7 +25,7 @@ export type ClientMessage =
   | { type: 'pass' }
   | { type: 'rematch' }
   | { type: 'react'; reaction: ReactionId }
-  | { type: 'set_settings'; settings: RoomSettings }
+  | { type: 'set_settings'; settings: Partial<RoomSettings> }
   | { type: 'resume' }
   | { type: 'leave' }
 

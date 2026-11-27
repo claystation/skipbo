@@ -43,8 +43,10 @@ type Config struct {
 	// they are removed from a lobby, or marked away in a game (when the server
 	// plays their turns until they return).
 	GraceTimeout time.Duration
-	// IdleTimeout is how long a room with no connected players is kept before
-	// it is deleted. A finished room with nobody connected is deleted at once.
+	// IdleTimeout is how long a room with nobody present is kept before it is
+	// deleted: no connected player, or during a game none the server is not
+	// playing for (see Room.occupied). A finished room with nobody connected is
+	// deleted at once.
 	IdleTimeout time.Duration
 	// MaxRooms caps open rooms (0 = unlimited); creating more fails with too_many_rooms.
 	MaxRooms int
@@ -240,6 +242,11 @@ type Room struct {
 	inGame atomic.Bool
 
 	members []*member // index is the seat; see hostSeat
+	phase   string
+	game    *game.Game
+	starter *member     // who took the first turn of the current game; the next game starts clockwise from here
+	idle    *time.Timer // set while nobody is present (see occupied)
+
 	// settings are the host's rules; changed only in the lobby, kept across rematches.
 	settings protocol.Settings
 
@@ -247,10 +254,6 @@ type Room struct {
 	turnTimer    *time.Timer
 	turnGen      int       // bumped on every restart, to ignore a stale timer that already fired
 	turnDeadline time.Time // zero when no turn is being timed
-	phase        string
-	game         *game.Game
-	starter      *member     // who took the first turn of the current game; the next game starts clockwise from here
-	idle         *time.Timer // set while nobody is connected
 }
 
 func newRoom(m *Manager, code string) *Room {

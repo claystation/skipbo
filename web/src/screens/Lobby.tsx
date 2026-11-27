@@ -24,7 +24,7 @@ export interface LobbyProps {
   onStart: () => void
   onLeave: () => void
   /** Host only: choose the rules. Omit for a read-only lobby. */
-  onSettings?: (settings: RoomSettings) => void
+  onSettings?: (settings: Partial<RoomSettings>) => void
   error?: string
 }
 
@@ -88,7 +88,7 @@ export function LobbyView({
                   name="stock"
                   value={id}
                   checked={room.settings.stock === id}
-                  onChange={() => onSettings({ ...room.settings, stock: id })}
+                  onChange={() => onSettings({ stock: id })}
                 />
                 <span>
                   {STOCK_PRESETS[id].label}
@@ -104,10 +104,7 @@ export function LobbyView({
                 type="checkbox"
                 checked={room.settings.timer === '30s'}
                 onChange={(e) =>
-                  onSettings({
-                    ...room.settings,
-                    timer: e.target.checked ? '30s' : 'off',
-                  })
+                  onSettings({ timer: e.target.checked ? '30s' : 'off' })
                 }
               />
               <span>

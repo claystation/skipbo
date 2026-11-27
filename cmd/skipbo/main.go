@@ -51,7 +51,7 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	fs.DurationVar(&rooms.GraceTimeout, "grace", rooms.GraceTimeout,
 		"how long a disconnected player keeps their seat before the server plays for them")
 	fs.DurationVar(&rooms.IdleTimeout, "idle", rooms.IdleTimeout,
-		"how long a room with nobody connected is kept")
+		"how long a room with nobody present is kept (a connected player counts only while the server is not playing for them)")
 	// Test knobs are flags only: an environment variable could leak into a
 	// production deployment (shared env file, copied compose file) unnoticed.
 	fs.Int64Var(&rooms.Seed, "seed", 0, "testing only: fixed shuffle seed for every game (0 = random)")

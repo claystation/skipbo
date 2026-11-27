@@ -94,12 +94,9 @@ describe('LobbyView', () => {
     expect(screen.getByRole('radio', { name: /Quick/ })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: /Turn timer/ })).toBeChecked()
     await userEvent.click(screen.getByRole('checkbox', { name: /Turn timer/ }))
-    expect(onSettings).toHaveBeenCalledWith({ ...host.settings, timer: 'off' })
+    expect(onSettings).toHaveBeenCalledWith({ timer: 'off' })
     await userEvent.click(screen.getByRole('radio', { name: /Classic/ }))
-    expect(onSettings).toHaveBeenCalledWith({
-      ...host.settings,
-      stock: 'classic',
-    })
+    expect(onSettings).toHaveBeenCalledWith({ stock: 'classic' })
 
     rerender(
       <LobbyView

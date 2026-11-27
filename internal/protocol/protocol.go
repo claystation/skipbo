@@ -200,11 +200,14 @@ func (m *ClientMessage) validate() error {
 			return errors.New("index out of range")
 		}
 	case SetSettings:
-		if m.Settings == nil || !slices.Contains(StockPresets, m.Settings.Stock) {
+		// Every field is optional and an omitted one keeps the room's current value,
+		// so a client changes one rule without resending (and racing on) the others.
+		if m.Settings == nil {
+			return errors.New("settings required")
+		}
+		if m.Settings.Stock != "" && !slices.Contains(StockPresets, m.Settings.Stock) {
 			return errors.New("settings.stock must be one of the stock presets")
 		}
-		// A missing timer keeps the room's current one, so a client that predates
-		// the timer can still change the stock preset.
 		if m.Settings.Timer != "" && !slices.Contains(TimerPresets, m.Settings.Timer) {
 			return errors.New("settings.timer must be one of the timer presets")
 		}

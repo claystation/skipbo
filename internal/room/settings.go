@@ -37,8 +37,12 @@ func (r *Room) setSettings(m *member, s protocol.Settings) *protocol.Error {
 	case r.phase != protocol.PhaseLobby:
 		return reject(protocol.ErrGameStarted, "the rules can only be changed before the game starts")
 	}
+	// An omitted field keeps the room's current value.
+	if s.Stock == "" {
+		s.Stock = r.settings.Stock
+	}
 	if s.Timer == "" {
-		s.Timer = r.settings.Timer // omitted: keep the current timer
+		s.Timer = r.settings.Timer
 	}
 	if !slices.Contains(protocol.StockPresets, s.Stock) || !slices.Contains(protocol.TimerPresets, s.Timer) {
 		return reject(protocol.ErrBadRequest, "unknown stock or timer preset")
