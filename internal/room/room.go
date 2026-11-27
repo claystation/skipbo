@@ -43,8 +43,10 @@ type Config struct {
 	// they are removed from a lobby, or marked away in a game (when the server
 	// plays their turns until they return).
 	GraceTimeout time.Duration
-	// IdleTimeout is how long a room with no connected players is kept before
-	// it is deleted. A finished room with nobody connected is deleted at once.
+	// IdleTimeout is how long a room with nobody present is kept before it is
+	// deleted: no connected player, or during a game none the server is not
+	// playing for (see Room.occupied). A finished room with nobody connected is
+	// deleted at once.
 	IdleTimeout time.Duration
 	// MaxRooms caps open rooms (0 = unlimited); creating more fails with too_many_rooms.
 	MaxRooms int
@@ -53,6 +55,9 @@ type Config struct {
 	Seed int64
 	// StockSize overrides the stock pile size when positive (tests use a short game).
 	StockSize int
+	// TurnTimeout is the length of a turn in rooms with the turn timer on
+	// (zero means the default of 30 seconds). Tests shorten it.
+	TurnTimeout time.Duration
 }
 
 // GameConfig returns the rules for a game of the given size, applying the StockSize override.
@@ -218,6 +223,8 @@ type member struct {
 	ready bool // opted in to a rematch; cleared whenever a game is dealt
 	grace *time.Timer
 
+	timeouts int // turns in a row that ran out of time; two make the seat away
+
 	reactTokens float64   // reaction rate limit: a token bucket, see react
 	reactAt     time.Time // when reactTokens was last refilled
 }
@@ -235,12 +242,19 @@ type Room struct {
 	inGame atomic.Bool
 
 	members []*member // index is the seat; see hostSeat
+	phase   string
+	game    *game.Game
+	starter *member     // who took the first turn of the current game; the next game starts clockwise from here
+	idle    *time.Timer // set while nobody is present (see occupied)
+
 	// settings are the host's rules; changed only in the lobby, kept across rematches.
 	settings protocol.Settings
-	phase    string
-	game     *game.Game
-	starter  *member     // who took the first turn of the current game; the next game starts clockwise from here
-	idle     *time.Timer // set while nobody is connected
+
+	// Turn timer (see timer.go).
+	turnTimer    *time.Timer
+	turnGen      int       // bumped on every restart, to ignore a stale timer that already fired
+	turnDeadline time.Time // zero when no turn is being timed
+	mover        *member   // whose move is being applied; counts as present when it restarts the clock
 }
 
 func newRoom(m *Manager, code string) *Room {
@@ -270,6 +284,7 @@ func (r *Room) releaseTimers() {
 	for _, m := range r.members {
 		m.stopGrace()
 	}
+	r.stopTurnTimer()
 }
 
 // stop shuts the room down and removes it from the registry. reason ("empty",
@@ -379,9 +394,13 @@ func (r *Room) deal(first int) *protocol.Error {
 	r.game, r.phase = g, protocol.PhasePlaying
 	r.starter = r.members[g.Current]
 	for _, x := range r.members {
-		x.ready = false
+		x.ready, x.timeouts = false, 0
+		if x.out != nil || x.grace != nil { // a seat the server played for after timeouts is theirs again in a fresh game, also while its owner reconnects
+			x.away = false
+		}
 	}
 	r.mgr.gamesStarted.Add(1)
+	r.resetTurnTimer()
 	if r.inGame.CompareAndSwap(false, true) {
 		r.mgr.gamesActive.Add(1)
 	}
@@ -393,8 +412,10 @@ func (r *Room) deal(first int) *protocol.Error {
 
 // holdsSeat reports whether m still has a say in a rematch: they have not
 // left and are not past the grace period. A player whose connection dropped a
-// moment ago still holds their seat, so a reload does not cost them the next game.
-func holdsSeat(m *member) bool { return !m.left && !m.away }
+// moment ago still holds their seat, so a reload does not cost them the next
+// game. That includes a seat the server was playing for after timeouts (away
+// but connected, or inside the grace period after a disconnect).
+func holdsSeat(m *member) bool { return !m.left && (!m.away || m.out != nil || m.grace != nil) }
 
 // rematchReady reports whether a finished game's rematch can start by itself:
 // at least the minimum number of players still hold a seat and all of them
@@ -428,6 +449,7 @@ func (r *Room) rematch(m *member) *protocol.Error {
 	case r.phase != protocol.PhaseFinished:
 		return reject(protocol.ErrGameStarted, "the game is still running")
 	}
+	r.touch(m, r.seatOf(m), false) // asking for a rematch shows the player is there
 	m.ready = true
 	if r.rematchReady() {
 		return r.startRematch()
@@ -500,7 +522,7 @@ func (r *Room) broadcastRoom() {
 func (r *Room) broadcastGame() {
 	for i, m := range r.members {
 		if m.out != nil {
-			m.out.Send(protocol.GameState{Type: protocol.TypeGameState, View: r.game.ViewFor(i)})
+			m.out.Send(r.gameMsg(i))
 		}
 	}
 }

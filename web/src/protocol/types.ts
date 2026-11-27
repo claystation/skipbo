@@ -25,7 +25,8 @@ export type ClientMessage =
   | { type: 'pass' }
   | { type: 'rematch' }
   | { type: 'react'; reaction: ReactionId }
-  | { type: 'set_settings'; settings: RoomSettings }
+  | { type: 'set_settings'; settings: Partial<RoomSettings> }
+  | { type: 'resume' }
   | { type: 'leave' }
 
 /** Quick reactions a player can send during a game; see docs/protocol.md. */
@@ -41,9 +42,13 @@ export type ReactionId = (typeof REACTION_IDS)[number]
 /** The stock-size presets a host can pick: classic = 30 stock cards, quick = 15. */
 export type StockPreset = 'classic' | 'quick'
 
+/** Turn timer: off, or 30 seconds per turn, restarted after every card. */
+export type TimerPreset = 'off' | '30s'
+
 /** The rules the host chose; they apply to every game in the room, rematches included. */
 export interface RoomSettings {
   stock: StockPreset
+  timer: TimerPreset
 }
 
 // ---- server → client ----
@@ -108,6 +113,7 @@ export type EventKind =
   | 'player_away'
   | 'player_left'
   | 'reaction'
+  | 'turn_timeout'
 
 export type ErrorCode =
   | 'bad_request'
@@ -131,7 +137,12 @@ export type ServerMessage =
   | { type: 'hello'; version: number }
   | { type: 'joined'; code: string; token: string; seat: number }
   | { type: 'room_state'; room: Room }
-  | { type: 'game_state'; view: GameView }
+  | {
+      type: 'game_state'
+      view: GameView
+      /** Milliseconds left in the current turn; absent without a turn timer. */
+      turnMs?: number
+    }
   | {
       type: 'event'
       kind: EventKind

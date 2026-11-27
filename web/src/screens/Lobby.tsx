@@ -6,7 +6,7 @@ import type { Room, RoomPlayer, RoomSettings } from '../protocol/types'
 import {
   STOCK_PRESET_IDS,
   STOCK_PRESETS,
-  describeStock,
+  describeRules,
 } from '../components/rules'
 
 function inviteLink(code: string, origin = location.origin): string {
@@ -24,7 +24,7 @@ export interface LobbyProps {
   onStart: () => void
   onLeave: () => void
   /** Host only: choose the rules. Omit for a read-only lobby. */
-  onSettings?: (settings: RoomSettings) => void
+  onSettings?: (settings: Partial<RoomSettings>) => void
   error?: string
 }
 
@@ -80,7 +80,7 @@ export function LobbyView({
 
         {isHost && onSettings ? (
           <fieldset className="sb-field sb-rules">
-            <legend className="sb-label">Game length</legend>
+            <legend className="sb-label">Rules</legend>
             {STOCK_PRESET_IDS.map((id) => (
               <label key={id} className="sb-rules__option">
                 <input
@@ -99,9 +99,25 @@ export function LobbyView({
                 </span>
               </label>
             ))}
+            <label className="sb-rules__option">
+              <input
+                type="checkbox"
+                checked={room.settings.timer === '30s'}
+                onChange={(e) =>
+                  onSettings({ timer: e.target.checked ? '30s' : 'off' })
+                }
+              />
+              <span>
+                Turn timer
+                <span className="sb-meta">
+                  {' '}
+                  · 30 seconds, restarts after every card
+                </span>
+              </span>
+            </label>
           </fieldset>
         ) : (
-          <p className="sb-help">Rules: {describeStock(room.settings.stock)}</p>
+          <p className="sb-help">Rules: {describeRules(room.settings)}</p>
         )}
 
         <h2 className="sb-label">

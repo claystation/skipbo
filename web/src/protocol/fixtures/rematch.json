@@ -31,7 +31,8 @@
       }
     ],
     "settings": {
-      "stock": "classic"
+      "stock": "classic",
+      "timer": "off"
     }
   }
 }

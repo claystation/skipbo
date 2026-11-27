@@ -74,6 +74,8 @@ function Row({ children, ctx = 'lg' }: { children: ReactNode; ctx?: string }) {
 export function Gallery() {
   const [viewport, setViewport] = useState<Viewport>('desktop')
   const [theme, setTheme] = useState<Theme>('dark')
+  // Fixed once per visit: the demo clocks count down from here instead of restarting on every render.
+  const [mountedAt] = useState(() => Date.now())
   const size = viewports[viewport]
   const g2 = view('game2p')
   const opponent = g2.players[1]
@@ -202,7 +204,40 @@ export function Gallery() {
       {table('Table: 4 players', view('game4p'), names(4))}
       {table('Table: pile cleared', view('pileCleared'), names(2))}
       {table('Table: game over', view('gameOver'), names(2))}
-      {table('Table: Quick rules badge', g2, names(2), { stock: 'quick' })}
+      {stage(
+        'Table: turn timer',
+        <GameTable
+          view={g2}
+          players={names(2)}
+          code={code}
+          rules={{ stock: 'classic', timer: '30s' }}
+          turnEndsAt={mountedAt + 24_000}
+        />,
+      )}
+      {stage(
+        'Table: turn timer, last ten seconds',
+        <GameTable
+          view={g2}
+          players={names(2)}
+          code={code}
+          rules={{ stock: 'classic', timer: '30s' }}
+          turnEndsAt={mountedAt + 8_000}
+        />,
+      )}
+      {stage(
+        'Table: you are away after two timeouts',
+        <GameTable
+          view={g2}
+          players={names(2).map((p, i) => (i === 0 ? { ...p, away: true } : p))}
+          code={code}
+          rules={{ stock: 'classic', timer: '30s' }}
+          onResume={() => {}}
+        />,
+      )}
+      {table('Table: Quick rules badge', g2, names(2), {
+        stock: 'quick',
+        timer: 'off',
+      })}
       {stage(
         'Lobby: host picks the rules',
         <LobbyView

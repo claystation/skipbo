@@ -53,8 +53,8 @@ func TestParseSettings(t *testing.T) {
 			want(func(s *settings) { s.server.CardBacksDir = "/card-backs" })},
 		{"card backs flag", []string{"-card-backs", "/x"}, map[string]string{"SKIPBO_CARD_BACKS_DIR": "/card-backs"},
 			want(func(s *settings) { s.server.CardBacksDir = "/x" })},
-		{"test knobs", []string{"-seed", "42", "-stock-size", "3"}, nil, want(func(s *settings) {
-			s.rooms.Seed, s.rooms.StockSize = 42, 3
+		{"test knobs", []string{"-seed", "42", "-stock-size", "3", "-turn-timeout", "2s"}, nil, want(func(s *settings) {
+			s.rooms.Seed, s.rooms.StockSize, s.rooms.TurnTimeout = 42, 3, 2*time.Second
 		})},
 		{"test knobs ignore env", nil, map[string]string{"SKIPBO_SEED": "7", "SKIPBO_STOCK_SIZE": "2"}, want(nil)},
 		{"malformed test env is ignored", nil, map[string]string{"SKIPBO_SEED": "abc"}, want(nil)},
@@ -65,7 +65,7 @@ func TestParseSettings(t *testing.T) {
 			t.Errorf("%s: got %+v, %v; want %+v", tc.name, got, err, tc.want)
 		}
 	}
-	for _, args := range [][]string{{"extra"}, {"-log-level", "loud"}, {"-grace", "0s"}, {"-idle", "-1m"}, {"-stock-size", "-1"}, {"-stock-size", "999"}, {"-stock-size", "40"}, {"-addr", ":8080", "-metrics-addr", ":8080"}} {
+	for _, args := range [][]string{{"extra"}, {"-log-level", "loud"}, {"-grace", "0s"}, {"-idle", "-1m"}, {"-stock-size", "-1"}, {"-turn-timeout", "-1s"}, {"-stock-size", "999"}, {"-stock-size", "40"}, {"-addr", ":8080", "-metrics-addr", ":8080"}} {
 		if _, err := parseSettings(args, env(nil)); err == nil {
 			t.Errorf("%v: want error", args)
 		}

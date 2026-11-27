@@ -1,5 +1,5 @@
 import type { GameView, RoomPlayer, RoomSettings } from '../protocol/types'
-import { describeStock } from '../components/rules'
+import { describeRules, rulesBadge } from '../components/rules'
 
 export interface GameOverProps {
   view: GameView
@@ -62,9 +62,9 @@ export function GameOver({
             ? 'The game ended.'
             : `${youWon ? 'You emptied' : `${name(winner)} emptied`} the stock pile first.`}
         </p>
-        {rules && rules.stock !== 'classic' && (
+        {rules && rulesBadge(rules) && (
           <p className="sb-help">
-            Rules: {describeStock(rules.stock)}. A rematch keeps them.
+            Rules: {describeRules(rules)}. A rematch keeps them.
           </p>
         )}
         <h2 className="sb-label">Cards left in stock</h2>

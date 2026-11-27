@@ -48,6 +48,8 @@ export interface State {
   events: GameEvent[]
   /** Increments with every game_state, so consumers can tell a new snapshot. */
   seq: number
+  /** When the current turn ends, on this device's clock; null without a turn timer. */
+  turnEndsAt: number | null
   /** Recent reactions, oldest first (capped). */
   reactions: ShownReaction[]
   error: ClientError | null
@@ -60,6 +62,7 @@ export const initialState: State = {
   view: null,
   events: [],
   seq: 0,
+  turnEndsAt: null,
   reactions: [],
   error: null,
 }
@@ -145,6 +148,7 @@ export function createGameStore(opts: StoreOptions): GameStore {
       room: null,
       view: null,
       events: [],
+      turnEndsAt: null,
       reactions: [],
       ...patch,
     })
@@ -181,13 +185,20 @@ export function createGameStore(opts: StoreOptions): GameStore {
           if (fresh) incoming = []
           set(
             fresh
-              ? { room: msg.room, view: null, events: [] }
+              ? { room: msg.room, view: null, events: [], turnEndsAt: null }
               : { room: msg.room },
           )
           break
         }
         case 'game_state':
-          set({ view: msg.view, events: incoming, seq: state.seq + 1 })
+          set({
+            view: msg.view,
+            events: incoming,
+            seq: state.seq + 1,
+            // Counted from now, not from the server's clock, so device clocks need not agree.
+            turnEndsAt:
+              msg.turnMs === undefined ? null : Date.now() + msg.turnMs,
+          })
           incoming = []
           break
         case 'event':

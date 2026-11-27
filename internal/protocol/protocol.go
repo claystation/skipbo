@@ -30,6 +30,7 @@ const (
 	Rematch     = "rematch"
 	React       = "react"
 	SetSettings = "set_settings"
+	Resume      = "resume"
 	Leave       = "leave"
 )
 
@@ -62,6 +63,7 @@ const (
 	EventPlayerLeft         = "player_left"
 	EventPlayerAway         = "player_away"
 	EventReaction           = "reaction"
+	EventTurnTimeout        = "turn_timeout"
 )
 
 // Reactions lists the quick reactions a player can send during a game. The
@@ -74,6 +76,15 @@ const (
 	StockClassic = "classic" // official rules: 30 stock cards
 	StockQuick   = "quick"   // short game: 15 stock cards
 )
+
+// Turn timer choices for Settings.Timer.
+const (
+	TimerOff = "off"
+	Timer30  = "30s" // 30 seconds per turn, restarted after every card
+)
+
+// TimerPresets lists the valid values of Settings.Timer.
+var TimerPresets = []string{TimerOff, Timer30}
 
 // StockPresets lists the valid values of Settings.Stock.
 var StockPresets = []string{StockClassic, StockQuick}
@@ -189,14 +200,22 @@ func (m *ClientMessage) validate() error {
 			return errors.New("index out of range")
 		}
 	case SetSettings:
-		if m.Settings == nil || !slices.Contains(StockPresets, m.Settings.Stock) {
+		// Every field is optional and an omitted one keeps the room's current value,
+		// so a client changes one rule without resending (and racing on) the others.
+		if m.Settings == nil {
+			return errors.New("settings required")
+		}
+		if m.Settings.Stock != "" && !slices.Contains(StockPresets, m.Settings.Stock) {
 			return errors.New("settings.stock must be one of the stock presets")
+		}
+		if m.Settings.Timer != "" && !slices.Contains(TimerPresets, m.Settings.Timer) {
+			return errors.New("settings.timer must be one of the timer presets")
 		}
 	case React:
 		if !slices.Contains(Reactions, m.Reaction) {
 			return errors.New("unknown reaction")
 		}
-	case StartGame, Pass, Rematch, Leave:
+	case StartGame, Pass, Rematch, Resume, Leave:
 	default:
 		return fmt.Errorf("unknown message type %q", m.Type)
 	}
@@ -254,6 +273,7 @@ type Room struct {
 // in the room, rematches included.
 type Settings struct {
 	Stock string `json:"stock"` // one of StockPresets
+	Timer string `json:"timer"` // one of TimerPresets
 }
 
 // RoomPlayer is one seat in a room. Away means the connection has been gone
@@ -271,6 +291,10 @@ type RoomPlayer struct {
 type GameState struct {
 	Type string    `json:"type"`
 	View game.View `json:"view"`
+	// TurnMs is the time left in the current turn, in milliseconds, when the room
+	// has a turn timer; absent otherwise. Clients count down from the moment they
+	// receive it, so device clocks need not agree.
+	TurnMs *int `json:"turnMs,omitempty"`
 }
 
 // Event is a hint for animations and toasts. Seat, Pile and Card are set only

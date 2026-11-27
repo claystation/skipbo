@@ -1,4 +1,4 @@
-export type SoundKind = 'card' | 'clear' | 'turn'
+export type SoundKind = 'card' | 'clear' | 'turn' | 'warning'
 
 interface Note {
   /** Hz */
@@ -17,6 +17,12 @@ const recipes: Record<SoundKind, Note[]> = {
     { freq: 523, at: 0, dur: 0.14, gain: 0.5, type: 'sine' },
     { freq: 659, at: 0.09, dur: 0.14, gain: 0.5, type: 'sine' },
     { freq: 784, at: 0.18, dur: 0.28, gain: 0.5, type: 'sine' },
+  ],
+  // Three urgent beeps: ten seconds left on your turn.
+  warning: [
+    { freq: 988, at: 0, dur: 0.1, gain: 0.5, type: 'square' },
+    { freq: 988, at: 0.18, dur: 0.1, gain: 0.5, type: 'square' },
+    { freq: 988, at: 0.36, dur: 0.1, gain: 0.5, type: 'square' },
   ],
   turn: [
     { freq: 587, at: 0, dur: 0.12, gain: 0.4, type: 'sine' },

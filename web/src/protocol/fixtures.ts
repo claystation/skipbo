@@ -2,6 +2,7 @@ import disconnected from './fixtures/disconnected.json'
 import error from './fixtures/error.json'
 import events from './fixtures/events.json'
 import game2p from './fixtures/game-2p.json'
+import gameTimed from './fixtures/game-timed.json'
 import game3p from './fixtures/game-3p.json'
 import game4p from './fixtures/game-4p.json'
 import gameOver from './fixtures/game-over.json'
@@ -19,6 +20,7 @@ export const fixtures = {
   lobby,
   disconnected,
   game2p,
+  gameTimed,
   game3p,
   game4p,
   pileCleared,

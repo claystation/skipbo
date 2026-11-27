@@ -112,14 +112,20 @@ func fixtures(t *testing.T) map[string]any {
 			Token: "c0ffee00c0ffee00c0ffee00c0ffee00"},
 		"lobby": RoomState{Type: TypeRoomState, Room: Room{
 			Code: "K7QWM", Phase: PhaseLobby, You: 1, Host: 0, MinPlayers: 2, MaxPlayers: 4,
-			Players: roster(3), Settings: Settings{Stock: StockQuick}}},
+			Players: roster(3), Settings: Settings{Stock: StockQuick, Timer: Timer30}}},
 		"disconnected": RoomState{Type: TypeRoomState, Room: Room{
 			Code: "K7QWM", Phase: PhasePlaying, You: 0, Host: 0, MinPlayers: 2, MaxPlayers: 4,
-			Players: away, Settings: Settings{Stock: StockClassic}}},
+			Players: away, Settings: Settings{Stock: StockClassic, Timer: TimerOff}}},
 		"rematch": RoomState{Type: TypeRoomState, Room: Room{
 			Code: "K7QWM", Phase: PhaseFinished, You: 1, Host: 0, MinPlayers: 2, MaxPlayers: 4,
-			Players: ready, Settings: Settings{Stock: StockClassic}}},
-		"game-2p":      midGame(t, 2),
+			Players: ready, Settings: Settings{Stock: StockClassic, Timer: TimerOff}}},
+		"game-2p": midGame(t, 2),
+		"game-timed": func() GameState {
+			gs := midGame(t, 2)
+			ms := 24000
+			gs.TurnMs = &ms
+			return gs
+		}(),
 		"game-3p":      midGame(t, 3),
 		"game-4p":      midGame(t, 4),
 		"pile-cleared": GameState{Type: TypeGameState, View: cleared.ViewFor(0)},
@@ -135,6 +141,7 @@ func fixtures(t *testing.T) map[string]any {
 			{Type: TypeEvent, Kind: EventPlayerAway, Seat: intp(2)},
 			{Type: TypeEvent, Kind: EventPlayerLeft, Seat: intp(2)},
 			{Type: TypeEvent, Kind: EventReaction, Seat: intp(1), Reaction: "clap"},
+			{Type: TypeEvent, Kind: EventTurnTimeout, Seat: intp(1)},
 		},
 		"error": NewError(ErrIllegalMove, "card does not continue the build pile"),
 	}
@@ -228,8 +235,11 @@ func TestParseClient(t *testing.T) {
 		`{"type":"discard","handIndex":0,"pile":0}`,
 		`{"type":"pass"}`,
 		`{"type":"rematch"}`,
-		`{"type":"set_settings","settings":{"stock":"quick"}}`,
-		`{"type":"set_settings","settings":{"stock":"classic"}}`,
+		`{"type":"set_settings","settings":{"stock":"quick","timer":"30s"}}`,
+		`{"type":"set_settings","settings":{"stock":"classic","timer":"off"}}`,
+		`{"type":"resume"}`,
+		`{"type":"set_settings","settings":{"stock":"quick"}}`, // timer omitted: unchanged
+		`{"type":"set_settings","settings":{"timer":"30s"}}`,   // stock omitted: unchanged
 		`{"type":"react","reaction":"clap"}`,
 		`{"type":"react","reaction":"hurry_up"}`,
 		`{"type":"leave"}`,
@@ -264,7 +274,7 @@ func TestParseClient(t *testing.T) {
 		`{"type":"discard","handIndex":"0","pile":"0"}`,
 		`{"type":"react"}`,
 		`{"type":"set_settings"}`,
-		`{"type":"set_settings","settings":{}}`,
+		`{"type":"set_settings","settings":{"stock":"quick","timer":"1h"}}`,
 		`{"type":"set_settings","settings":{"stock":"huge"}}`,
 		`{"type":"set_settings","settings":{"stock":"quick","extra":1}}`,
 		`{"type":"react","reaction":"hello world"}`,

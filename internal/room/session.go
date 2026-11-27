@@ -37,6 +37,8 @@ func (s *Session) Handle(msg protocol.ClientMessage) {
 		s.move((*Room).rematch)
 	case protocol.SetSettings:
 		s.move(func(r *Room, m *member) *protocol.Error { return r.setSettings(m, *msg.Settings) })
+	case protocol.Resume:
+		s.move((*Room).resume)
 	case protocol.React:
 		s.move(func(r *Room, m *member) *protocol.Error { return r.react(m, msg.Reaction) })
 	case protocol.Rejoin:

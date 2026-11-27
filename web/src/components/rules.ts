@@ -1,4 +1,4 @@
-import type { StockPreset } from '../protocol/types'
+import type { RoomSettings, StockPreset } from '../protocol/types'
 
 /** Player-facing names for the stock presets a host can choose. */
 export const STOCK_PRESETS: Record<
@@ -19,4 +19,20 @@ export function stockLabel(stock: string): string {
 export function describeStock(stock: string): string {
   const p = STOCK_PRESETS[stock as StockPreset]
   return p ? `${p.label} · ${p.cards} stock cards` : stockLabel(stock)
+}
+
+/** One line for lobby and game-over text, e.g. "Quick · 15 stock cards · 30 s turn timer". */
+export function describeRules(s: RoomSettings): string {
+  return [describeStock(s.stock), s.timer === '30s' ? '30 s turn timer' : null]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** Short table badge for rules that are not the defaults, or null for the classic untimed game. */
+export function rulesBadge(s: RoomSettings): string | null {
+  const parts = [
+    s.stock === 'classic' ? null : stockLabel(s.stock),
+    s.timer === '30s' ? 'Timer' : null,
+  ].filter(Boolean)
+  return parts.length ? parts.join(' · ') : null
 }

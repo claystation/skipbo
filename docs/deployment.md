@@ -38,7 +38,7 @@ Every option is a command-line flag; `PORT`, `SKIPBO_ALLOWED_ORIGINS`, `SKIPBO_L
 | `SKIPBO_METRICS_ADDR` / `-metrics-addr` | off                         | Serve `/metrics` on this separate address, e.g. `127.0.0.1:9090`. Never on the public port; bind to loopback or a private network.  |
 | `SKIPBO_CARD_BACKS_DIR` / `-card-backs` | none (image: `/card-backs`) | Directory of your own card-back images; see [Custom card backs](#custom-card-backs).                                                |
 | `-grace`                                | `1m`                        | How long a disconnected player keeps their seat before the server plays their turns.                                                |
-| `-idle`                                 | `10m`                       | How long a room with nobody connected is kept.                                                                                      |
+| `-idle`                                 | `10m`                       | How long a room with nobody present is kept (a connected player counts only while the server is not playing for them).             |
 | `-max-rooms`                            | `1000`                      | Cap on open rooms (`0` = unlimited).                                                                                                |
 | `-max-conns`                            | `2000`                      | Cap on open WebSockets (`0` = unlimited).                                                                                           |
 
@@ -52,7 +52,7 @@ docker run -p 8080:8080 -v /srv/skipbo/card-backs:/card-backs:ro ghcr.io/claysta
 
 or in Compose: `volumes: ["./card-backs:/card-backs:ro"]`. With one image, every face-down card uses it. With several, a random one is picked each time a card back appears (not once per game). With none, the built-in design is used. The directory is rescanned every couple of seconds, so adding or removing images needs no restart, only a browser reload. Files must be readable by the non-root container user (`chmod a+r`). Without Docker, use `-card-backs ./my-backs` or `SKIPBO_CARD_BACKS_DIR`. Only files directly in the directory are served (a symlink is followed only if its target is inside the directory), at `/card-backs/<name>`; the file names are visible to anyone who opens the site.
 
-Logs are JSON on stdout. `/metrics` is off by default; set `-metrics-addr` (or `SKIPBO_METRICS_ADDR`) to serve Prometheus-format gauges and counters (names in the README, including `skipbo_games_active`) on a separate listener. The `-seed` / `-stock-size` flags exist for the end-to-end tests only (they are flags, not environment variables, so a stray env file cannot enable them); never pass them in production. The server logs a warning at startup if either is set.
+Logs are JSON on stdout. `/metrics` is off by default; set `-metrics-addr` (or `SKIPBO_METRICS_ADDR`) to serve Prometheus-format gauges and counters (names in the README, including `skipbo_games_active`) on a separate listener. The `-seed` / `-stock-size` / `-turn-timeout` flags exist for the end-to-end tests only (they are flags, not environment variables, so a stray env file cannot enable them); never pass them in production. The server logs a warning at startup if any of them is set.
 
 ## Behind a reverse proxy (TLS and WebSockets)
 
