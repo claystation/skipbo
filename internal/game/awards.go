@@ -52,6 +52,7 @@ type facts struct {
 	tally
 	seat         int
 	winner       bool
+	stockSize    int // cards each player started with
 	stockLeft    int
 	discardCards int // cards sitting on discard piles
 	deepest      int // size of the biggest discard pile
@@ -130,42 +131,33 @@ func fewest(get func(facts) int) func([]facts, facts) claim {
 	}
 }
 
-// soClose goes to the non-winner who ended with the fewest stock cards left.
+// soClose goes to the non-winner who came closest, but only a player who
+// really was close: at most a quarter of the starting stock left. It never
+// overlaps with bottomOfPile, which needs at least half.
 func soClose(all []facts, f facts) claim {
-	if f.winner {
-		return claim{}
-	}
-	lo, hi, n := -1, 0, 0
-	for _, o := range all {
-		if o.winner {
-			continue
-		}
-		n++
-		if lo < 0 || o.stockLeft < lo {
-			lo = o.stockLeft
-		}
-		hi = max(hi, o.stockLeft)
-	}
-	switch {
-	case n == 1:
-		return claim{strength: 1, value: f.stockLeft}
-	case hi == lo:
+	limit := f.stockSize / 4
+	if f.winner || f.stockLeft > limit {
 		return claim{value: f.stockLeft}
 	}
-	return claim{strength: float64(hi-f.stockLeft) / float64(hi-lo), value: f.stockLeft}
+	return claim{strength: float64(limit-f.stockLeft+1) / float64(limit+1), value: f.stockLeft}
 }
 
-// bottomOfPile goes to whoever finished with the most stock cards left.
+// bottomOfPile goes to the non-winner who finished furthest behind, provided
+// they still held at least half of their starting stock.
 func bottomOfPile(all []facts, f facts) claim {
-	if f.winner {
-		return claim{}
+	if f.winner || f.stockLeft*2 < f.stockSize {
+		return claim{value: f.stockLeft}
 	}
-	return most(1, func(o facts) int {
-		if o.winner {
-			return 0
+	top := 0
+	for _, o := range all {
+		if !o.winner {
+			top = max(top, o.stockLeft)
 		}
-		return o.stockLeft
-	})(all, f)
+	}
+	if top == 0 {
+		return claim{value: f.stockLeft}
+	}
+	return claim{strength: float64(f.stockLeft) / float64(top), value: f.stockLeft}
 }
 
 // fallback is a participation title with a tiny claim, so every player can
@@ -176,7 +168,14 @@ func fallback(_ []facts, f facts) claim {
 
 // clone returns a copy that shares no memory with r.
 func (r *Result) clone() *Result {
-	return &Result{Stats: slices.Clone(r.Stats), Awards: slices.Clone(r.Awards)}
+	c := &Result{Stats: slices.Clone(r.Stats), Awards: slices.Clone(r.Awards)}
+	for i, a := range c.Awards {
+		if a.Card != nil {
+			card := *a.Card
+			c.Awards[i].Card = &card
+		}
+	}
+	return c
 }
 
 // Result returns the stats and awards of a finished game, or nil while the
@@ -200,7 +199,7 @@ func (g *Game) computeResult() *Result {
 	stats := make([]PlayerStats, len(g.Players))
 	for i := range g.Players {
 		p := &g.Players[i]
-		f := facts{tally: g.tallyAt(i), seat: i, winner: i == g.Winner, stockLeft: len(p.Stock)}
+		f := facts{tally: g.tallyAt(i), seat: i, winner: i == g.Winner, stockSize: g.Config.StockSize, stockLeft: len(p.Stock)}
 		for _, d := range p.Discard {
 			f.discardCards += len(d)
 			f.deepest = max(f.deepest, len(d))

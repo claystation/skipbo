@@ -29,6 +29,11 @@ describe('describeAward', () => {
     )
   })
 
+  it('does not mistake inherited object keys for awards', () => {
+    for (const id of ['constructor', 'toString', '__proto__'])
+      expect(describeAward({ id, value: 1 }).title).toBe('Good game')
+  })
+
   it('shows a neutral title for an award id it does not know', () => {
     expect(describeAward({ id: 'from_the_future', value: 3 })).toMatchObject({
       title: 'Good game',

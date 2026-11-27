@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { GameView, RoomPlayer } from '../protocol/types'
 import { AwardBadge, StatsTable } from './Recap'
 
@@ -82,7 +83,7 @@ export function GameOver({
                 <li
                   key={seat}
                   className={`sb-award${seat === winner ? ' is-winner' : ''}`}
-                  style={{ '--i': i } as React.CSSProperties}
+                  style={{ '--i': i } as CSSProperties}
                 >
                   <div className="sb-award__who">
                     <span

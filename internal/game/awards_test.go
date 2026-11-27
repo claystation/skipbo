@@ -210,3 +210,43 @@ func TestResultIsNotSharedWithTheGame(t *testing.T) {
 		t.Fatal("mutating a view's result changed the game")
 	}
 }
+
+// So Close! and Bottom of the Pile depend on how far behind the loser really
+// was, never on being the only or the best loser.
+func TestSoCloseNeedsToBeClose(t *testing.T) {
+	for _, tc := range []struct {
+		left          int
+		close, bottom bool
+	}{
+		{1, true, false},
+		{7, true, false},
+		{8, false, false},
+		{14, false, false},
+		{15, false, true},
+		{25, false, true},
+	} {
+		all := []facts{
+			{seat: 0, stockSize: 30, stockLeft: tc.left},
+			{seat: 1, stockSize: 30, stockLeft: 0, winner: true},
+		}
+		if got := soClose(all, all[0]).strength > 0; got != tc.close {
+			t.Errorf("%d left: so_close claimed = %v, want %v", tc.left, got, tc.close)
+		}
+		if got := bottomOfPile(all, all[0]).strength > 0; got != tc.bottom {
+			t.Errorf("%d left: bottom_of_pile claimed = %v, want %v", tc.left, got, tc.bottom)
+		}
+		if soClose(all, all[1]).strength > 0 || bottomOfPile(all, all[1]).strength > 0 {
+			t.Errorf("the winner must not claim a loser's award")
+		}
+	}
+}
+
+func TestResultCloneCopiesTheStuckCard(t *testing.T) {
+	card := 7
+	r := &Result{Stats: []PlayerStats{{}}, Awards: []Award{{ID: AwardStuck, Card: &card}}}
+	c := r.clone()
+	*c.Awards[0].Card = 1
+	if card != 7 {
+		t.Fatal("clone shares the card pointer with the original")
+	}
+}
