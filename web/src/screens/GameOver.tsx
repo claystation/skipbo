@@ -1,10 +1,13 @@
-import type { GameView, RoomPlayer } from '../protocol/types'
+import type { GameView, RoomPlayer, RoomSettings } from '../protocol/types'
+import { describeStock } from '../components/rules'
 
 export interface GameOverProps {
   view: GameView
   players: Pick<RoomPlayer, 'name' | 'connected' | 'away' | 'ready'>[]
   /** Seat of the host, who can start the rematch without waiting for everyone. */
   host: number
+  /** The room's rules, which the rematch keeps. */
+  rules?: RoomSettings
   onRematch: () => void
   /** Host only: start the rematch with the players who are ready now. */
   onStartNow: () => void
@@ -16,6 +19,7 @@ export function GameOver({
   view,
   players,
   host,
+  rules,
   onRematch,
   onStartNow,
   onLeave,
@@ -58,6 +62,11 @@ export function GameOver({
             ? 'The game ended.'
             : `${youWon ? 'You emptied' : `${name(winner)} emptied`} the stock pile first.`}
         </p>
+        {rules && rules.stock !== 'classic' && (
+          <p className="sb-help">
+            Rules: {describeStock(rules.stock)}. A rematch keeps them.
+          </p>
+        )}
         <h2 className="sb-label">Cards left in stock</h2>
         <ol className="sb-lobby__players">
           {standings.map(({ seat, left }) => (

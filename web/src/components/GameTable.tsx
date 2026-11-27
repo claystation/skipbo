@@ -1,6 +1,12 @@
 import { useState, type CSSProperties } from 'react'
-import type { GameView, ReactionId, RoomPlayer } from '../protocol/types'
+import type {
+  GameView,
+  ReactionId,
+  RoomPlayer,
+  RoomSettings,
+} from '../protocol/types'
 import type { ShownReaction } from '../net/store'
+import { stockLabel } from './rules'
 import { ReactionBubble } from './ReactionBubble'
 import { ReactionPicker } from './ReactionPicker'
 import { REACTIONS } from './reactions'
@@ -23,6 +29,8 @@ export interface GameTableProps {
   /** Indexed by seat. */
   players: PlayerInfo[]
   code: string
+  /** The room's rules; a non-classic preset is shown as a badge. */
+  rules?: RoomSettings
   /** Makes the table playable; without it the table is a static picture. */
   controls?: TableControls
   /** Events behind this snapshot, for animation; omit for a static table. */
@@ -49,6 +57,7 @@ export function GameTable({
   view,
   players,
   code,
+  rules,
   controls,
   motion,
   reactions,
@@ -105,6 +114,12 @@ export function GameTable({
             <span>Room</span>
             <b>{code}</b>
           </span>
+          {rules && rules.stock !== 'classic' && (
+            <span className="sb-roomchip">
+              <span>Rules</span>
+              <b>{stockLabel(rules.stock)}</b>
+            </span>
+          )}
         </div>
         {over ? (
           <Toast

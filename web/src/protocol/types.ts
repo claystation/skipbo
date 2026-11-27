@@ -25,6 +25,7 @@ export type ClientMessage =
   | { type: 'pass' }
   | { type: 'rematch' }
   | { type: 'react'; reaction: ReactionId }
+  | { type: 'set_settings'; settings: RoomSettings }
   | { type: 'leave' }
 
 /** Quick reactions a player can send during a game; see docs/protocol.md. */
@@ -36,6 +37,14 @@ export const REACTION_IDS = [
   'hurry_up',
 ] as const
 export type ReactionId = (typeof REACTION_IDS)[number]
+
+/** The stock-size presets a host can pick: classic = 30 stock cards, quick = 15. */
+export type StockPreset = 'classic' | 'quick'
+
+/** The rules the host chose; they apply to every game in the room, rematches included. */
+export interface RoomSettings {
+  stock: StockPreset
+}
 
 // ---- server → client ----
 
@@ -61,6 +70,7 @@ export interface Room {
   minPlayers: number
   maxPlayers: number
   players: RoomPlayer[]
+  settings: RoomSettings
 }
 
 export interface PlayerView {

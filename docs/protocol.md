@@ -21,6 +21,7 @@ One WebSocket per player at `/ws`. Every frame is a single JSON text message wit
 | `pass`        |                                                       | End the turn with an empty hand (only possible when the draw pile is exhausted). |
 | `rematch`     |                                                       | After a game ends: mark yourself ready for another game. When every connected player is ready (at least 2), the next game starts at once. Repeating it is harmless. |
 | `react`       | `reaction`                                            | During a running game: show a quick reaction to everyone. `reaction` is one of `clap`, `wow`, `upside_down`, `nice_one`, `hurry_up` (clients choose the emoji or label). Rate limited per seat (burst of 3, then 1 per second, else `rate_limited`); refused with `not_in_game` outside a running game and `illegal_move` for an away seat. Never stored or logged. |
+| `set_settings` | `settings` (`{stock}`)                              | Host only, in the lobby: choose the rules for the room. `settings.stock` is `classic` (30 stock cards, the official rules) or `quick` (15). Applies to every game in the room, rematches included. `not_host` for anyone else, `game_started` once a game has begun, `bad_request` for an unknown preset. Everyone gets the new `room_state`. The server's `-stock-size` testing flag overrides the preset. |
 | `leave`       |                                                       | Leave the room. In a lobby the seat is freed; in a game the player forfeits the seat to the server (see `player_left`). |
 
 `from.kind` is `hand` (`index` = hand position), `stock` (top card, no `index`) or `discard` (`index` = discard pile, top card). Indexes are zero-based. Clients never send card values: the server looks the card up itself.
@@ -40,7 +41,7 @@ Messages are validated strictly: unknown fields, unknown types, missing fields a
 
 ### `room_state.room`
 
-`code`, `phase` (`lobby` / `playing` / `finished`), `you` (the recipient's seat), `host` (seat), `minPlayers`, `maxPlayers`, and `players[]` of `{seat, name, connected, away, ready}`. `ready` is `true` once the player has asked for a rematch after a game ended (always `false` otherwise). `connected: false` with `away: false` is a player inside the reconnect grace period; `away: true` means the grace period expired and the server plays that seat's turns until they return.
+`code`, `phase` (`lobby` / `playing` / `finished`), `you` (the recipient's seat), `host` (seat), `minPlayers`, `maxPlayers`, `settings` (`{stock: "classic" | "quick"}`, the host's rules, see `set_settings`), and `players[]` of `{seat, name, connected, away, ready}`. `ready` is `true` once the player has asked for a rematch after a game ended (always `false` otherwise). `connected: false` with `away: false` is a player inside the reconnect grace period; `away: true` means the grace period expired and the server plays that seat's turns until they return.
 
 ### `game_state.view`
 

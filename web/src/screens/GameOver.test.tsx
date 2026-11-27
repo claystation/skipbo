@@ -51,6 +51,13 @@ describe('GameOver', () => {
     expect(rows[0]).toHaveTextContent('0')
   })
 
+  it('names a non-classic ruleset, which the rematch keeps', () => {
+    renderOver({ rules: { stock: 'quick' } })
+    expect(
+      screen.getByText('Rules: Quick · 15 stock cards. A rematch keeps them.'),
+    ).toBeInTheDocument()
+  })
+
   it('says "You win!" to the winner', () => {
     renderOver({ view: { ...view, you: view.winner! } })
     expect(screen.getAllByRole('status')[0]).toHaveTextContent('You win!')

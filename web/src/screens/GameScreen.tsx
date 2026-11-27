@@ -19,6 +19,7 @@ export function GameScreen() {
         view={view}
         players={room.players}
         host={room.host}
+        rules={room.settings}
         onRematch={() => store.send({ type: 'rematch' })}
         onStartNow={() => store.send({ type: 'start_game' })}
         onLeave={() => store.leave()}
@@ -50,6 +51,7 @@ function LiveTable({ view, room }: { view: GameView; room: Room }) {
       view={view}
       players={room.players}
       code={room.code}
+      rules={room.settings}
       controls={controls}
       motion={{ events, seq }}
       reactions={{

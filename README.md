@@ -5,7 +5,7 @@ A browser-based multiplayer Skip-Bo for 2–4 players with live updates. Go serv
 ## Rules summary
 
 - 162 cards: 12 × each number 1–12, plus 18 Skip-Bo wilds.
-- Each player has a 30-card stock pile (top face up), a 5-card hand and 4 personal discard piles. First to empty their stock pile wins.
+- Each player has a 30-card stock pile (top face up; the host can pick the **Quick** rules in the lobby for a 15-card stock, kept for rematches), a 5-card hand and 4 personal discard piles. First to empty their stock pile wins.
 - Four shared build piles go from 1 up to 12; a wild takes the next number. A completed pile is recycled into the draw pile.
 - On your turn, draw to 5, then play cards from your hand, stock top or discard tops onto build piles. End the turn by discarding one hand card. Emptying your hand mid-turn draws 5 more.
 

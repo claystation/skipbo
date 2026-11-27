@@ -235,15 +235,17 @@ type Room struct {
 	inGame atomic.Bool
 
 	members []*member // index is the seat; see hostSeat
-	phase   string
-	game    *game.Game
-	starter *member     // who took the first turn of the current game; the next game starts clockwise from here
-	idle    *time.Timer // set while nobody is connected
+	// settings are the host's rules; changed only in the lobby, kept across rematches.
+	settings protocol.Settings
+	phase    string
+	game     *game.Game
+	starter  *member     // who took the first turn of the current game; the next game starts clockwise from here
+	idle     *time.Timer // set while nobody is connected
 }
 
 func newRoom(m *Manager, code string) *Room {
 	return &Room{
-		mgr: m, log: m.log.With("room", code), code: code, phase: protocol.PhaseLobby,
+		mgr: m, log: m.log.With("room", code), code: code, phase: protocol.PhaseLobby, settings: defaultSettings(),
 		cmds: make(chan func()), quit: make(chan struct{}),
 	}
 }
@@ -361,7 +363,7 @@ func (r *Room) start(m *member) *protocol.Error {
 // deal starts a fresh game for the current members and tells everyone. first is
 // the seat that moves first; negative leaves it to the shuffle's seed.
 func (r *Room) deal(first int) *protocol.Error {
-	cfg := r.mgr.cfg.GameConfig(len(r.members))
+	cfg := r.gameConfig(len(r.members))
 	seed := r.mgr.cfg.Seed
 	if seed == 0 {
 		seed = int64(mrand.Uint64())
@@ -488,7 +490,7 @@ func (r *Room) broadcastRoom() {
 	for i, m := range r.members {
 		if m.out != nil {
 			m.out.Send(protocol.RoomState{Type: protocol.TypeRoomState, Room: protocol.Room{
-				Code: r.code, Phase: r.phase, You: i, Host: hostSeat,
+				Code: r.code, Phase: r.phase, You: i, Host: hostSeat, Settings: r.settings,
 				MinPlayers: game.MinPlayers, MaxPlayers: game.MaxPlayers, Players: players,
 			}})
 		}

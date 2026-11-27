@@ -29,6 +29,9 @@
         "away": false,
         "ready": false
       }
-    ]
+    ],
+    "settings": {
+      "stock": "classic"
+    }
   }
 }
