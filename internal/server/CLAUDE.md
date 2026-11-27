@@ -22,6 +22,10 @@ Strict decoding lives in `internal/protocol`: unknown fields, unknown types and 
 
 Serves the embedded SPA. Extensionless paths fall back to `index.html` so client routes survive a refresh; missing assets still 404. Non-GET/HEAD gets 405. If `web/dist/index.html` is missing (frontend not built) a placeholder page from `placeholder/` is served instead.
 
+## Card backs (`cardbacks.go`)
+
+Opt-in (`Config.CardBacksDir`, flag `-card-backs`): `GET /card-backs/index.json` lists image files and `/card-backs/<name>` serves one, from an operator-mounted directory. Files are opened through `os.Root`, so a symlink may not leave the directory, and only regular files with an image extension are exposed (a FIFO must never be opened). The listing is cached for 2 s because it is unauthenticated. Responses are sandboxed (CSP) and `nosniff` since the files are untrusted.
+
 ## Observability
 
 `/healthz` is unauthenticated. `/metrics` is served only by `Server.MetricsHandler()` on the separate `-metrics-addr` listener (off by default), never by `ServeHTTP`; don't put anything sensitive on it. Logs are JSON `slog` with room codes and seat numbers only, **never nicknames or tokens**. Metrics come from `Hub.Stats()`, which every hub must implement.

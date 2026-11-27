@@ -30,6 +30,7 @@ var cardBackExts = map[string]bool{
 type cardBacks struct {
 	dir    string
 	mu     sync.Mutex
+	ttl    time.Duration // listing cache lifetime; zero means cardBackListTTL
 	at     time.Time
 	cached []string
 }
@@ -41,11 +42,18 @@ const cardBackListTTL = 2 * time.Second
 func (c *cardBacks) list() []string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.cached != nil && time.Since(c.at) < cardBackListTTL {
+	if c.cached != nil && time.Since(c.at) < c.listTTL() {
 		return c.cached
 	}
 	c.cached, c.at = c.scan(), time.Now()
 	return c.cached
+}
+
+func (c *cardBacks) listTTL() time.Duration {
+	if c.ttl > 0 {
+		return c.ttl
+	}
+	return cardBackListTTL
 }
 
 func (c *cardBacks) scan() []string {
@@ -75,6 +83,11 @@ func (c *cardBacks) scan() []string {
 func openImage(root *os.Root, name string) (*os.File, bool) {
 	if name == "" || name != path.Base(name) || strings.HasPrefix(name, ".") ||
 		!cardBackExts[strings.ToLower(filepath.Ext(name))] {
+		return nil, false
+	}
+	// Check the type before opening: opening a FIFO blocks until a writer
+	// appears, which would hang the listing (and its lock) or a request.
+	if info, err := root.Stat(name); err != nil || !info.Mode().IsRegular() {
 		return nil, false
 	}
 	f, err := root.Open(name)
