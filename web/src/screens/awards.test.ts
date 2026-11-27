@@ -23,6 +23,15 @@ describe('describeAward', () => {
     })
   })
 
+  it('uses "an" before 8 and 11', () => {
+    for (const [card, title] of [
+      [8, 'Stuck on an 8'],
+      [11, 'Stuck on an 11'],
+      [12, 'Stuck on a 12'],
+    ] as const)
+      expect(describeAward({ id: 'stuck', value: 3, card }).title).toBe(title)
+  })
+
   it('names a stuck Skip-Bo card', () => {
     expect(describeAward({ id: 'stuck', value: 3, card: 0 }).title).toBe(
       'Stuck on a Skip-Bo',

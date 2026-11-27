@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"math/rand"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -88,6 +89,8 @@ func TestLongestRun(t *testing.T) {
 		{[]Card{Wild, Wild, Wild}, 3},
 		{[]Card{Wild, Wild, Wild, 5}, 4},
 		{[]Card{Wild, 5, 4}, 3},
+		{[]Card{Wild, Wild, Wild, Wild, Wild, 11}, 5}, // the wilds alone make 5; only one can sit above an 11
+		{slices.Repeat([]Card{Wild}, 13), 12},
 		{[]Card{2, Wild, Wild}, 2}, // a wild cannot stand for 0
 		{[]Card{9, Wild, Wild, 6, 5}, 5},
 	} {

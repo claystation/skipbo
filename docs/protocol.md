@@ -10,18 +10,18 @@ One WebSocket per player at `/ws`. Every frame is a single JSON text message wit
 
 ## Client → server
 
-| `type`        | Fields                                                | Meaning                                                  |
-| ------------- | ----------------------------------------------------- | -------------------------------------------------------- |
-| `create_room` | `name`                                                | Create a room and sit down as host (seat 0).             |
-| `join_room`   | `name`, `code`                                        | Join a lobby by its 5-character code (case-insensitive). |
-| `rejoin`      | `code`, `token`                                       | Resume a seat after a refresh or dropped connection.     |
-| `start_game`  |                                                       | Host only: start with 2–4 players.                       |
-| `play`        | `from: {kind, index?}`, `to`                         | Play a card onto build pile `to` (0–3).                  |
-| `discard`     | `handIndex`, `pile`                                   | Discard a hand card on own discard pile; ends the turn.  |
-| `pass`        |                                                       | End the turn with an empty hand (only possible when the draw pile is exhausted). |
-| `rematch`     |                                                       | After a game ends: mark yourself ready for another game. When every connected player is ready (at least 2), the next game starts at once. Repeating it is harmless. |
-| `react`       | `reaction`                                            | During a running game: show a quick reaction to everyone. `reaction` is one of `clap`, `wow`, `upside_down`, `nice_one`, `hurry_up` (clients choose the emoji or label). Rate limited per seat (burst of 3, then 1 per second, else `rate_limited`); refused with `not_in_game` outside a running game and `illegal_move` for an away seat. Never stored or logged. |
-| `leave`       |                                                       | Leave the room. In a lobby the seat is freed; in a game the player forfeits the seat to the server (see `player_left`). |
+| `type`        | Fields                       | Meaning                                                                                                                                                                                                                                                                                                                                                             |
+| ------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create_room` | `name`                       | Create a room and sit down as host (seat 0).                                                                                                                                                                                                                                                                                                                        |
+| `join_room`   | `name`, `code`               | Join a lobby by its 5-character code (case-insensitive).                                                                                                                                                                                                                                                                                                            |
+| `rejoin`      | `code`, `token`              | Resume a seat after a refresh or dropped connection.                                                                                                                                                                                                                                                                                                                |
+| `start_game`  |                              | Host only: start with 2–4 players.                                                                                                                                                                                                                                                                                                                                  |
+| `play`        | `from: {kind, index?}`, `to` | Play a card onto build pile `to` (0–3).                                                                                                                                                                                                                                                                                                                             |
+| `discard`     | `handIndex`, `pile`          | Discard a hand card on own discard pile; ends the turn.                                                                                                                                                                                                                                                                                                             |
+| `pass`        |                              | End the turn with an empty hand (only possible when the draw pile is exhausted).                                                                                                                                                                                                                                                                                    |
+| `rematch`     |                              | After a game ends: mark yourself ready for another game. When every connected player is ready (at least 2), the next game starts at once. Repeating it is harmless.                                                                                                                                                                                                 |
+| `react`       | `reaction`                   | During a running game: show a quick reaction to everyone. `reaction` is one of `clap`, `wow`, `upside_down`, `nice_one`, `hurry_up` (clients choose the emoji or label). Rate limited per seat (burst of 3, then 1 per second, else `rate_limited`); refused with `not_in_game` outside a running game and `illegal_move` for an away seat. Never stored or logged. |
+| `leave`       |                              | Leave the room. In a lobby the seat is freed; in a game the player forfeits the seat to the server (see `player_left`).                                                                                                                                                                                                                                             |
 
 `from.kind` is `hand` (`index` = hand position), `stock` (top card, no `index`) or `discard` (`index` = discard pile, top card). Indexes are zero-based. Clients never send card values: the server looks the card up itself.
 
@@ -29,14 +29,14 @@ Messages are validated strictly: unknown fields, unknown types, missing fields a
 
 ## Server → client
 
-| `type`       | Fields                                       | When                                                          |
-| ------------ | -------------------------------------------- | ------------------------------------------------------------- |
-| `hello`      | `version`                                    | Right after connecting.                                       |
-| `joined`     | `code`, `token`, `seat`                      | After `create_room`, `join_room` and `rejoin`. **Store the token** (e.g. in `localStorage`); it is the only way to get the seat back. |
-| `room_state` | `room`                                       | Whenever the roster or any player's connection state changes. Sent per recipient. |
-| `game_state` | `view`                                       | After every state change in a running game, per recipient.    |
-| `event`      | `kind`, optional `seat`, `pile`, `card`, `reaction` | Hints for animations and toasts; see below.                   |
-| `error`      | `code`, `msg`                                | A message was rejected. Sent to the sender only; never changes state. |
+| `type`       | Fields                                              | When                                                                                                                                  |
+| ------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `hello`      | `version`                                           | Right after connecting.                                                                                                               |
+| `joined`     | `code`, `token`, `seat`                             | After `create_room`, `join_room` and `rejoin`. **Store the token** (e.g. in `localStorage`); it is the only way to get the seat back. |
+| `room_state` | `room`                                              | Whenever the roster or any player's connection state changes. Sent per recipient.                                                     |
+| `game_state` | `view`                                              | After every state change in a running game, per recipient.                                                                            |
+| `event`      | `kind`, optional `seat`, `pile`, `card`, `reaction` | Hints for animations and toasts; see below.                                                                                           |
+| `error`      | `code`, `msg`                                       | A message was rejected. Sent to the sender only; never changes state.                                                                 |
 
 ### `room_state.room`
 
@@ -55,12 +55,12 @@ The recipient's redacted snapshot; this is the anti-cheat boundary. Defined by `
 
 #### `result` (stats and awards)
 
-Only present once `winner` is set, and always sent as part of the final `view` (also after a rejoin). It carries nothing but counts, never cards:
+Only present once `winner` is set, and always sent as part of the final `view` (also after a rejoin). It carries counts and, for one award, a single stock card value; it never carries hands or draw-pile order:
 
 - `stats[]` indexed by seat: `cardsPlayed` (plays onto build piles), `stockPlayed`, `discarded`, `wildsPlayed`, `pilesCompleted` (build piles that player took to 12) and `mostInTurn` (most plays in one turn).
 - `awards[]` indexed by seat: `{id, value, card?}`. Every seat gets a different `id`; the server picks the assignment, so all clients show the same thing. `value` is the number behind the title (for `stuck`, the number of turns, and `card` the stock card that stayed on top). Clients own the wording and must show a neutral title for an `id` they do not know.
 - Award ids: `wild_child`, `combo_king`, `pile_closer`, `fresh_hands`, `architect`, `stock_sprinter`, `clean_desk`, `so_close`, `hoarder`, `leaning_tower`, `cold_hands`, `dragons_hoard`, `discard_dumper`, `stuck`, `wild_on_a_one`, `bottom_of_pile`, `stock_slacker`, `nothing_to_see` and the fallbacks `steady_hand`, `good_sport`, `cool_customer`, `table_regular`. New ids can be added without a version bump.
-- `dragons_hoard` is the one award that comes from a hidden hand (the number of wilds still held). It is only computed after the game has ended and exposes just that count.
+- `dragons_hoard` (wilds still held in hand) and `cold_hands` (turns on which no card in hand, stock or discard could be played) are derived from hidden hands. They are computed only after the game has ended and expose just those counts. `stuck` sends `card`, the stock card that stayed on top; `0` is a Skip-Bo.
 
 A player's hand is refilled at the start of their own turn, so `handCount` of the player who just discarded is below 5 until their next turn.
 
@@ -70,39 +70,39 @@ Snapshots are complete, not diffs. Clients animate by diffing consecutive snapsh
 
 Events describing a transition are sent immediately **before** the `game_state` that results from it, in the order they happened.
 
-| `kind`                | Fields          | Meaning                                                         |
-| --------------------- | --------------- | --------------------------------------------------------------- |
-| `card_played`         | `seat`, `pile`, `card` | `card` (0 = wild) went onto build pile `pile`.           |
-| `pile_cleared`        | `pile`          | Build pile `pile` reached 12 and was recycled.                  |
-| `card_discarded`      | `seat`, `pile`, `card` | `card` went onto the seat's discard pile `pile`; the turn ended. |
-| `turn_changed`        | `seat`          | It is now `seat`'s turn.                                        |
-| `game_over`           | `seat`          | `seat` emptied their stock pile and won.                        |
-| `player_disconnected` | `seat`          | Connection lost; the grace period started.                      |
-| `player_reconnected`  | `seat`          | The seat is connected again.                                    |
-| `player_away`         | `seat`          | The grace period expired; the server now plays this seat's turns. |
-| `player_left`         | `seat`          | The player left the game for good.                              |
-| `reaction`            | `seat`, `reaction` | `seat` sent a quick reaction (see `react`). Sent to everyone including the sender, on its own: no `game_state` follows, so clients must not treat it as part of a snapshot. |
+| `kind`                | Fields                 | Meaning                                                                                                                                                                     |
+| --------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `card_played`         | `seat`, `pile`, `card` | `card` (0 = wild) went onto build pile `pile`.                                                                                                                              |
+| `pile_cleared`        | `pile`                 | Build pile `pile` reached 12 and was recycled.                                                                                                                              |
+| `card_discarded`      | `seat`, `pile`, `card` | `card` went onto the seat's discard pile `pile`; the turn ended.                                                                                                            |
+| `turn_changed`        | `seat`                 | It is now `seat`'s turn.                                                                                                                                                    |
+| `game_over`           | `seat`                 | `seat` emptied their stock pile and won.                                                                                                                                    |
+| `player_disconnected` | `seat`                 | Connection lost; the grace period started.                                                                                                                                  |
+| `player_reconnected`  | `seat`                 | The seat is connected again.                                                                                                                                                |
+| `player_away`         | `seat`                 | The grace period expired; the server now plays this seat's turns.                                                                                                           |
+| `player_left`         | `seat`                 | The player left the game for good.                                                                                                                                          |
+| `reaction`            | `seat`, `reaction`     | `seat` sent a quick reaction (see `react`). Sent to everyone including the sender, on its own: no `game_state` follows, so clients must not treat it as part of a snapshot. |
 
 ### Error codes
 
-| `code`                | Meaning                                                    |
-| --------------------- | ---------------------------------------------------------- |
-| `bad_request`         | Malformed, unknown or invalid message.                     |
-| `rate_limited`        | Too many messages; slow down.                              |
-| `invalid_name`        | Nickname empty, too long or taken in this room.            |
-| `room_not_found`      | No room with that code.                                    |
-| `room_full`           | The room already has 4 players.                            |
-| `game_started`        | The room is no longer in the lobby.                        |
-| `not_in_room`         | The message needs a room and the connection has none.      |
-| `already_in_room`     | The connection already has a seat.                         |
-| `not_host`            | Only the host can do that.                                 |
-| `not_enough_players`  | Fewer than 2 players.                                      |
-| `not_in_game`         | No game is running.                                        |
-| `not_your_turn`       | Out-of-turn move.                                          |
-| `illegal_move`        | The engine rejected the move (`msg` says why).             |
-| `bad_token`           | `rejoin` with an unknown token, or the room is gone.       |
-| `too_many_rooms`      | The server is at its room limit.                           |
-| `server_busy`         | The server is shutting down or could not start the game.   |
+| `code`               | Meaning                                                  |
+| -------------------- | -------------------------------------------------------- |
+| `bad_request`        | Malformed, unknown or invalid message.                   |
+| `rate_limited`       | Too many messages; slow down.                            |
+| `invalid_name`       | Nickname empty, too long or taken in this room.          |
+| `room_not_found`     | No room with that code.                                  |
+| `room_full`          | The room already has 4 players.                          |
+| `game_started`       | The room is no longer in the lobby.                      |
+| `not_in_room`        | The message needs a room and the connection has none.    |
+| `already_in_room`    | The connection already has a seat.                       |
+| `not_host`           | Only the host can do that.                               |
+| `not_enough_players` | Fewer than 2 players.                                    |
+| `not_in_game`        | No game is running.                                      |
+| `not_your_turn`      | Out-of-turn move.                                        |
+| `illegal_move`       | The engine rejected the move (`msg` says why).           |
+| `bad_token`          | `rejoin` with an unknown token, or the room is gone.     |
+| `too_many_rooms`     | The server is at its room limit.                         |
+| `server_busy`        | The server is shutting down or could not start the game. |
 
 ## Lifecycle
 
@@ -134,15 +134,15 @@ The server defends itself against misbehaving clients; the defaults are configur
 
 ## Fixtures
 
-| File                  | Content                                                             |
-| --------------------- | ------------------------------------------------------------------- |
-| `hello.json`          | `hello`                                                             |
-| `joined.json`         | `joined`                                                            |
-| `lobby.json`          | `room_state`, lobby with 3 players, recipient is seat 1             |
-| `disconnected.json`   | `room_state` mid-game: one player in the grace period, one away     |
-| `game-2p.json`, `game-3p.json`, `game-4p.json` | `game_state` mid-game, recipient is seat 0 |
-| `pile-cleared.json`   | `game_state` right after a build pile reached 12                    |
-| `game-over.json`      | `game_state` with a winner, recipient is the loser (seat 1)         |
-| `game-over-4p.json`   | `game_state` of a played-out 4-player game with real stats and awards, recipient is seat 0 |
-| `events.json`         | array with one `event` of every kind                                |
-| `error.json`          | `error`                                                             |
+| File                                           | Content                                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `hello.json`                                   | `hello`                                                                                    |
+| `joined.json`                                  | `joined`                                                                                   |
+| `lobby.json`                                   | `room_state`, lobby with 3 players, recipient is seat 1                                    |
+| `disconnected.json`                            | `room_state` mid-game: one player in the grace period, one away                            |
+| `game-2p.json`, `game-3p.json`, `game-4p.json` | `game_state` mid-game, recipient is seat 0                                                 |
+| `pile-cleared.json`                            | `game_state` right after a build pile reached 12                                           |
+| `game-over.json`                               | `game_state` with a winner, recipient is the loser (seat 1)                                |
+| `game-over-4p.json`                            | `game_state` of a played-out 4-player game with real stats and awards, recipient is seat 0 |
+| `events.json`                                  | array with one `event` of every kind                                                       |
+| `error.json`                                   | `error`                                                                                    |

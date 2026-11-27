@@ -282,9 +282,10 @@ func longestRun(pile []Card) int {
 		case i == 0:
 			start(c)
 		case free && c == Wild:
-			run++
+			run = min(run+1, MaxValue) // a run cannot count down from more than 12
 		case free:
-			run, free, next = run+1, false, int(c)-1
+			// The wilds before c stand for c+1, c+2, ...; none can go past 12.
+			run, free, next = min(run, MaxValue-int(c))+1, false, int(c)-1
 		case next >= 1 && (c == Wild || int(c) == next):
 			run, next = run+1, next-1
 		default:

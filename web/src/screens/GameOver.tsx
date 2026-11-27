@@ -49,7 +49,9 @@ export function GameOver({
   }
   // A result that does not cover every seat cannot be laid out; show the plain list instead.
   const result =
-    view.result?.stats.length === view.players.length &&
+    Array.isArray(view.result?.stats) &&
+    Array.isArray(view.result?.awards) &&
+    view.result.stats.length === view.players.length &&
     view.result.awards.length === view.players.length
       ? view.result
       : null

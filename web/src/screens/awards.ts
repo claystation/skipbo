@@ -34,6 +34,13 @@ const def = (
   glyph,
 })
 
+/** "a Skip-Bo", "an 8", "a 7": the card a stuck player sat on. */
+function stuckCard(card: number | undefined): string {
+  if (card === undefined) return 'a card'
+  if (card === 0) return 'a Skip-Bo'
+  return `${card === 8 || card === 11 ? 'an' : 'a'} ${card}`
+}
+
 const cardsPlayed = (v: number) => n(v, 'card played', 'cards played')
 
 // The server picks the award and the number; the wording lives here (see
@@ -118,7 +125,7 @@ const DEFS: Record<string, Def> = {
     '↓',
   ),
   stuck: def(
-    (a) => `Stuck on a ${a.card === 0 ? 'Skip-Bo' : (a.card ?? '?')}`,
+    (a) => `Stuck on ${stuckCard(a.card)}`,
     (v) => `same stock card on top for ${n(v, 'turn', 'turns')}`,
     'funny',
     '≡',

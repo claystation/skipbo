@@ -70,6 +70,12 @@ describe('GameOver', () => {
       ).toBeInTheDocument()
   })
 
+  it('falls back to the stock list for a malformed result', () => {
+    renderOver({ view: { ...view, result: {} as GameView['result'] } })
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(view.players.length)
+  })
+
   it('falls back to the stock list when the server sends no result', () => {
     renderOver({ view: { ...view, result: null } })
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
