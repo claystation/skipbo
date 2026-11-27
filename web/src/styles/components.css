@@ -2042,6 +2042,6 @@ button.sb-pile.is-inert {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 44px;
+  min-height: var(--size-touch);
   cursor: pointer;
 }
