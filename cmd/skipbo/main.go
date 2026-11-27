@@ -55,7 +55,7 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	// Test knobs are flags only: an environment variable could leak into a
 	// production deployment (shared env file, copied compose file) unnoticed.
 	fs.Int64Var(&rooms.Seed, "seed", 0, "testing only: fixed shuffle seed for every game (0 = random)")
-	fs.IntVar(&rooms.StockSize, "stock-size", 0, "testing only: stock pile size (0 = official 30)")
+	fs.IntVar(&rooms.StockSize, "stock-size", 0, "testing only: stock pile size for every game, overriding the host's rules preset (0 = use the preset)")
 	if err := fs.Parse(args); err != nil {
 		return settings{}, err
 	}
