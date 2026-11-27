@@ -126,7 +126,7 @@ func TestViewJSONShape(t *testing.T) {
 	const want = `{"you":0,"players":[` +
 		`{"stockCount":2,"stockTop":0,"handCount":1,"hand":[7],"discard":[[3],[],[],[]]},` +
 		`{"stockCount":0,"stockTop":null,"handCount":1,"hand":null,"discard":[[],[],[],[]]}],` +
-		`"build":[0,2,0,0],"drawCount":2,"current":0,"winner":null}`
+		`"build":[0,2,0,0],"drawCount":2,"current":0,"winner":null,"result":null}`
 	if got := mustJSON(t, g.ViewFor(0)); got != want {
 		t.Errorf("JSON shape changed:\n got %s\nwant %s", got, want)
 	}
@@ -149,7 +149,7 @@ func TestViewMatchesProtocolFixtures(t *testing.T) {
 		Type string `json:"type"`
 		View View   `json:"view"`
 	}
-	for _, name := range []string{"game-2p", "game-3p", "game-4p", "pile-cleared", "game-over"} {
+	for _, name := range []string{"game-2p", "game-3p", "game-4p", "pile-cleared", "game-over", "game-over-4p"} {
 		raw, err := os.ReadFile("../../web/src/protocol/fixtures/" + name + ".json")
 		if err != nil {
 			t.Fatal(err)

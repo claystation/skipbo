@@ -50,7 +50,17 @@ The recipient's redacted snapshot; this is the anti-cheat boundary. Defined by `
 - `build[]`: height of each of the 4 build piles, which is also the number on top (0 = empty). A wild counts as the number it stands for.
 - `drawCount`: cards left to draw, including completed piles waiting to be reshuffled.
 - `players[]` indexed by seat: `stockCount`, `stockTop` (`null` when empty), `handCount`, `hand` (own cards, otherwise `null`) and `discard` (4 piles, bottom to top, public).
+- `result`: `null` while the game is running; once there is a winner, the same value for every recipient (see below).
 - Cards are numbers: 1–12, and `0` is a Skip-Bo wild.
+
+#### `result` (stats and awards)
+
+Only present once `winner` is set, and always sent as part of the final `view` (also after a rejoin). It carries nothing but counts, never cards:
+
+- `stats[]` indexed by seat: `cardsPlayed` (plays onto build piles), `stockPlayed`, `discarded`, `wildsPlayed`, `pilesCompleted` (build piles that player took to 12) and `mostInTurn` (most plays in one turn).
+- `awards[]` indexed by seat: `{id, value, card?}`. Every seat gets a different `id`; the server picks the assignment, so all clients show the same thing. `value` is the number behind the title (for `stuck`, the number of turns, and `card` the stock card that stayed on top). Clients own the wording and must show a neutral title for an `id` they do not know.
+- Award ids: `wild_child`, `combo_king`, `pile_closer`, `fresh_hands`, `architect`, `stock_sprinter`, `clean_desk`, `so_close`, `hoarder`, `leaning_tower`, `cold_hands`, `dragons_hoard`, `discard_dumper`, `stuck`, `wild_on_a_one`, `bottom_of_pile`, `stock_slacker`, `nothing_to_see` and the fallbacks `steady_hand`, `good_sport`, `cool_customer`, `table_regular`. New ids can be added without a version bump.
+- `dragons_hoard` is the one award that comes from a hidden hand (the number of wilds still held). It is only computed after the game has ended and exposes just that count.
 
 A player's hand is refilled at the start of their own turn, so `handCount` of the player who just discarded is below 5 until their next turn.
 
@@ -133,5 +143,6 @@ The server defends itself against misbehaving clients; the defaults are configur
 | `game-2p.json`, `game-3p.json`, `game-4p.json` | `game_state` mid-game, recipient is seat 0 |
 | `pile-cleared.json`   | `game_state` right after a build pile reached 12                    |
 | `game-over.json`      | `game_state` with a winner, recipient is the loser (seat 1)         |
+| `game-over-4p.json`   | `game_state` of a played-out 4-player game with real stats and awards, recipient is seat 0 |
 | `events.json`         | array with one `event` of every kind                                |
 | `error.json`          | `error`                                                             |

@@ -1,0 +1,149 @@
+package game
+
+import (
+	"math/rand"
+	"reflect"
+	"testing"
+)
+
+func TestResultOnlyAfterTheGameEnds(t *testing.T) {
+	g, _ := New(DefaultConfig(2), 1)
+	if g.Result() != nil || g.ViewFor(0).Result != nil {
+		t.Fatal("a running game must not have a result")
+	}
+}
+
+func TestStatsCountMoves(t *testing.T) {
+	g := fixture()
+	g.Players[0].Stock = []Card{9, 1}
+	g.Players[0].Hand = []Card{Wild, 2, 7}
+	g.Players[1].Hand = []Card{5}
+	g.Build[0] = nil
+
+	mustOK(t, g.Play(0, Source{FromHand, 0}, 0)) // wild on an empty pile
+	mustOK(t, g.Play(0, Source{FromHand, 0}, 0)) // 2
+	mustOK(t, g.Discard(0, 0, 0))                // 7: nothing else could be played
+
+	s := g.tallyFor(0)
+	switch {
+	case s.CardsPlayed != 2 || s.WildsPlayed != 1 || s.wildsOnEmpty != 1:
+		t.Errorf("plays: %+v", s)
+	case s.Discarded != 1 || s.MostInTurn != 2:
+		t.Errorf("discard/turn: %+v", s)
+	case s.coldTurns != 0:
+		t.Errorf("a turn with plays is not cold: %+v", s)
+	}
+}
+
+func TestColdTurnNeedsNoPossiblePlay(t *testing.T) {
+	g := fixture()
+	g.Players[0].Hand = []Card{5, 6}
+	g.Players[0].Stock = []Card{9}
+	g.Build[0] = []Card{1}
+	g.Players[1].Hand = []Card{4}
+	mustOK(t, g.Discard(0, 0, 0))
+	if got := g.tallyFor(0).coldTurns; got != 1 {
+		t.Fatalf("coldTurns = %d, want 1: nothing fit a pile", got)
+	}
+
+	// Choosing to discard while a play exists is not bad luck.
+	g.Players[1].Hand = []Card{2, 8}
+	g.Players[1].Stock = []Card{12}
+	mustOK(t, g.Discard(1, 1, 0))
+	if got := g.tallyFor(1).coldTurns; got != 0 {
+		t.Fatalf("coldTurns = %d, want 0: a 2 could have been played", got)
+	}
+}
+
+func TestStuckStockCard(t *testing.T) {
+	g := fixture()
+	g.Players[0].Stock = []Card{7, 7}
+	g.Players[1].Hand = []Card{12, 12, 12}
+	g.Players[0].Hand = []Card{12, 12, 12, 12, 12}
+	for range 3 {
+		mustOK(t, g.Discard(0, 0, 0))
+		mustOK(t, g.Discard(1, 0, 0))
+		g.Players[0].Hand = append(g.Players[0].Hand, 12)
+		g.Players[1].Hand = append(g.Players[1].Hand, 12)
+	}
+	s := g.tallyFor(0)
+	if s.stuckTurns != 3 || s.stuckCard != 7 {
+		t.Fatalf("stuck = %d turns on %d, want 3 on 7", s.stuckTurns, s.stuckCard)
+	}
+}
+
+func TestLongestRun(t *testing.T) {
+	for _, tc := range []struct {
+		pile []Card
+		want int
+	}{
+		{nil, 0},
+		{[]Card{5}, 1},
+		{[]Card{9, 8, 7}, 3},
+		{[]Card{3, 9, 8, 7, 2}, 3},
+		{[]Card{9, Wild, 7}, 3},
+		{[]Card{4, 5, 6}, 1},
+	} {
+		if got := longestRun(tc.pile); got != tc.want {
+			t.Errorf("longestRun(%v) = %d, want %d", tc.pile, got, tc.want)
+		}
+	}
+}
+
+// Every player gets a different award, in every game, whatever the stats look like.
+func TestAwardsAreUniqueInRandomGames(t *testing.T) {
+	games := 300
+	if testing.Short() {
+		games = 40
+	}
+	for players := MinPlayers; players <= MaxPlayers; players++ {
+		for seed := int64(0); seed < int64(games); seed++ {
+			g, err := New(DefaultConfig(players), seed)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rng := rand.New(rand.NewSource(seed))
+			for turns := 0; g.Winner == NoWinner; turns++ {
+				if turns == maxTurns {
+					t.Fatalf("no winner")
+				}
+				playBotTurn(t, g, rng)
+			}
+			res := g.Result()
+			if len(res.Awards) != players || len(res.Stats) != players {
+				t.Fatalf("%d players, seed %d: %d awards, %d stats", players, seed, len(res.Awards), len(res.Stats))
+			}
+			seen := map[string]bool{}
+			for seat, a := range res.Awards {
+				if a.ID == "" || seen[a.ID] {
+					t.Fatalf("%d players, seed %d: seat %d award %q repeated or empty: %+v", players, seed, seat, a.ID, res.Awards)
+				}
+				seen[a.ID] = true
+			}
+			if res.Stats[g.Winner].StockPlayed != g.Config.StockSize {
+				t.Fatalf("seed %d: winner played %d stock cards, want %d", seed, res.Stats[g.Winner].StockPlayed, g.Config.StockSize)
+			}
+			for seat, s := range res.Stats {
+				if s.StockPlayed+len(g.Players[seat].Stock) != g.Config.StockSize || s.CardsPlayed < s.StockPlayed {
+					t.Fatalf("seed %d seat %d: inconsistent stats %+v", seed, seat, s)
+				}
+			}
+			if !reflect.DeepEqual(res, g.Result()) {
+				t.Fatalf("seed %d: Result is not deterministic", seed)
+			}
+		}
+	}
+}
+
+// With nothing to tell the players apart they still each get a different title.
+func TestAwardsWhenEveryoneTies(t *testing.T) {
+	g := fixture()
+	g.Players[1].Stock = []Card{1}
+	g.Players[1].Hand = []Card{12, 2}
+	g.Current = 1
+	mustOK(t, g.Play(1, Source{FromStock, 0}, 0))
+	res := g.Result()
+	if res.Awards[0].ID == res.Awards[1].ID {
+		t.Fatalf("shared award: %+v", res.Awards)
+	}
+}

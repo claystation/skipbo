@@ -47,7 +47,16 @@ func advance(t *testing.T, g *game.Game, turns int) {
 				}
 			}
 		}
-		if err := g.Discard(g.Current, 0, g.Current%g.Config.DiscardPiles); err != nil {
+		if g.Winner != game.NoWinner {
+			return
+		}
+		var err error
+		if len(g.Players[g.Current].Hand) == 0 { // draw and recycle piles ran dry
+			err = g.Pass(g.Current)
+		} else {
+			err = g.Discard(g.Current, 0, g.Current%g.Config.DiscardPiles)
+		}
+		if err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -60,6 +69,22 @@ func midGame(t *testing.T, players int) GameState {
 	}
 	advance(t, g, 3*players)
 	return GameState{Type: TypeGameState, View: g.ViewFor(0)}
+}
+
+// finished plays a seeded game to the end, so the recap carries real stats and awards.
+func finished(t *testing.T, players int) *game.Game {
+	t.Helper()
+	g, err := game.New(game.DefaultConfig(players), int64(players))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for turns := 0; g.Winner == game.NoWinner; turns++ {
+		if turns > 5000 {
+			t.Fatal("fixture game did not finish")
+		}
+		advance(t, g, 1)
+	}
+	return g
 }
 
 func twoPlayer(stock0 []game.Card, hand0 []game.Card, build0 []game.Card) *game.Game {
@@ -124,6 +149,7 @@ func fixtures(t *testing.T) map[string]any {
 		"game-4p":      midGame(t, 4),
 		"pile-cleared": GameState{Type: TypeGameState, View: cleared.ViewFor(0)},
 		"game-over":    GameState{Type: TypeGameState, View: won.ViewFor(1)},
+		"game-over-4p": GameState{Type: TypeGameState, View: finished(t, 4).ViewFor(0)},
 		"events": []Event{
 			{Type: TypeEvent, Kind: EventCardPlayed, Seat: intp(0), Pile: intp(0), Card: intp(12)},
 			{Type: TypeEvent, Kind: EventPileCleared, Pile: intp(0)},

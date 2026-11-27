@@ -44,6 +44,36 @@
     ],
     "drawCount": 5,
     "current": 0,
-    "winner": 0
+    "winner": 0,
+    "result": {
+      "stats": [
+        {
+          "cardsPlayed": 1,
+          "stockPlayed": 1,
+          "discarded": 0,
+          "wildsPlayed": 0,
+          "pilesCompleted": 0,
+          "mostInTurn": 1
+        },
+        {
+          "cardsPlayed": 0,
+          "stockPlayed": 0,
+          "discarded": 0,
+          "wildsPlayed": 0,
+          "pilesCompleted": 0,
+          "mostInTurn": 0
+        }
+      ],
+      "awards": [
+        {
+          "id": "stock_sprinter",
+          "value": 1
+        },
+        {
+          "id": "so_close",
+          "value": 3
+        }
+      ]
+    }
   }
 }

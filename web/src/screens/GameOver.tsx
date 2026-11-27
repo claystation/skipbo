@@ -1,4 +1,5 @@
 import type { GameView, RoomPlayer } from '../protocol/types'
+import { AwardBadge, StatsTable } from './Recap'
 
 export interface GameOverProps {
   view: GameView
@@ -11,7 +12,11 @@ export interface GameOverProps {
   onLeave: () => void
 }
 
-/** Winner announcement, final stock counts and who is ready for a rematch. */
+/**
+ * Winner announcement, one award per player, the stats table and who is
+ * ready for a rematch. Without a result (an older server) it falls back to the
+ * plain list of final stock counts.
+ */
 export function GameOver({
   view,
   players,
@@ -41,9 +46,20 @@ export function GameOver({
     if (p?.ready) return 'Ready'
     return p?.connected ? 'Waiting' : 'Reconnecting…'
   }
+  // A result that does not cover every seat cannot be laid out; show the plain list instead.
+  const result =
+    view.result?.stats.length === view.players.length &&
+    view.result.awards.length === view.players.length
+      ? view.result
+      : null
+  const seats = view.players.map((_, seat) => seat)
+  const names = seats.map(name)
   return (
     <main className="sb-screen">
-      <section className="sb-panel sb-lobby" aria-label="Game over">
+      <section
+        className={`sb-panel sb-lobby${result ? ' sb-gameover' : ''}`}
+        aria-label="Game over"
+      >
         <div role="status">
           <h1 className="sb-wordmark sb-landing__title">
             {winner === null
@@ -58,22 +74,68 @@ export function GameOver({
             ? 'The game ended.'
             : `${youWon ? 'You emptied' : `${name(winner)} emptied`} the stock pile first.`}
         </p>
-        <h2 className="sb-label">Cards left in stock</h2>
-        <ol className="sb-lobby__players">
-          {standings.map(({ seat, left }) => (
-            <li key={seat} className="sb-lobby__player">
-              <span className={`sb-avatar sb-seat-${seat}`} aria-hidden="true">
-                {Array.from(name(seat))[0]}
-              </span>
-              <span className="sb-lobby__name">
-                {name(seat)}
-                {seat === view.you && ' (you)'}
-              </span>
-              <span className="sb-lobby__status">{statusOf(seat)}</span>
-              <b>{left}</b>
-            </li>
-          ))}
-        </ol>
+        {result ? (
+          <>
+            <h2 className="sb-label">Awards</h2>
+            <ol className="sb-awards">
+              {standings.map(({ seat, left }, i) => (
+                <li
+                  key={seat}
+                  className={`sb-award${seat === winner ? ' is-winner' : ''}`}
+                  style={{ '--i': i } as React.CSSProperties}
+                >
+                  <div className="sb-award__who">
+                    <span
+                      className={`sb-avatar sb-seat-${seat}`}
+                      aria-hidden="true"
+                    >
+                      {Array.from(name(seat))[0]}
+                    </span>
+                    <span className="sb-lobby__name">
+                      {name(seat)}
+                      {seat === view.you && ' (you)'}
+                    </span>
+                    {seat === winner && (
+                      <span className="sb-award__tag">Winner</span>
+                    )}
+                    <span className="sb-lobby__status">{statusOf(seat)}</span>
+                  </div>
+                  {result.awards[seat] && (
+                    <AwardBadge award={result.awards[seat]} />
+                  )}
+                  <div className="sb-award__foot">
+                    <span>Cards left in stock</span>
+                    <b>{left}</b>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <h2 className="sb-label">The numbers</h2>
+            <StatsTable stats={result.stats} names={names} seats={seats} />
+          </>
+        ) : (
+          <>
+            <h2 className="sb-label">Cards left in stock</h2>
+            <ol className="sb-lobby__players">
+              {standings.map(({ seat, left }) => (
+                <li key={seat} className="sb-lobby__player">
+                  <span
+                    className={`sb-avatar sb-seat-${seat}`}
+                    aria-hidden="true"
+                  >
+                    {Array.from(name(seat))[0]}
+                  </span>
+                  <span className="sb-lobby__name">
+                    {name(seat)}
+                    {seat === view.you && ' (you)'}
+                  </span>
+                  <span className="sb-lobby__status">{statusOf(seat)}</span>
+                  <b>{left}</b>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
         <p className="sb-help" role="status">
           {readyCount} of {present.length} ready for another game
         </p>

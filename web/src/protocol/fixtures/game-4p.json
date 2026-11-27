@@ -79,6 +79,7 @@
     ],
     "drawCount": 19,
     "current": 1,
-    "winner": null
+    "winner": null,
+    "result": null
   }
 }

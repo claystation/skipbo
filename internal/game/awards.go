@@ -1,0 +1,274 @@
+package game
+
+// Result is the game-over recap: the counted stats plus one award per seat.
+// It only exists once the game has a winner.
+type Result struct {
+	Stats  []PlayerStats `json:"stats"`  // indexed by seat
+	Awards []Award       `json:"awards"` // indexed by seat; no two seats share an ID
+}
+
+// Award is the title a player earned. Clients own the wording: ID picks the
+// title and Value the number in the reason text (for AwardStuck, Value is
+// the number of turns and Card the stuck stock card).
+type Award struct {
+	ID    string `json:"id"`
+	Value int    `json:"value"`
+	Card  int    `json:"card,omitempty"`
+}
+
+// Award IDs. The first group is the skill awards, the second the funny ones,
+// the last are the participation fallbacks that keep every award unique.
+const (
+	AwardWildChild      = "wild_child"     // most Skip-Bo cards played
+	AwardCleanDesk      = "clean_desk"     // fewest cards discarded
+	AwardArchitect      = "architect"      // longest descending run on a discard pile
+	AwardComboKing      = "combo_king"     // most plays in a single turn
+	AwardFreshHands     = "fresh_hands"    // most emptied hands
+	AwardPileCloser     = "pile_closer"    // most build piles completed
+	AwardStockSprinter  = "stock_sprinter" // most stock cards played
+	AwardSoClose        = "so_close"       // non-winner with the fewest stock cards left
+	AwardHoarder        = "hoarder"        // most cards on discard piles at the end
+	AwardLeaningTower   = "leaning_tower"  // deepest discard pile
+	AwardColdHands      = "cold_hands"     // most turns with nothing to play
+	AwardDragonsHoard   = "dragons_hoard"  // most wilds still in hand at the end
+	AwardDiscardDumper  = "discard_dumper" // most cards discarded
+	AwardStockSlacker   = "stock_slacker"  // fewest stock cards played
+	AwardNothingToSee   = "nothing_to_see" // fewest cards played
+	AwardStuck          = "stuck"          // the same stock card on top for the most turns
+	AwardWildOnAOne     = "wild_on_a_one"  // most wilds spent on an empty build pile
+	AwardBottomOfPile   = "bottom_of_pile" // most stock cards left at the end
+	AwardSteadyHand     = "steady_hand"    // fallback
+	AwardGoodSport      = "good_sport"     // fallback
+	AwardCoolCustomer   = "cool_customer"  // fallback
+	AwardTableRegular   = "table_regular"  // fallback
+	fallbackStrength    = 0.001            // below any real claim
+	minAssignmentMargin = 1e-9             // totals closer than this count as ties
+)
+
+// facts is everything an award can look at for one seat once the game is over.
+type facts struct {
+	tally
+	seat         int
+	winner       bool
+	stockLeft    int
+	discardCards int // cards sitting on discard piles
+	deepest      int // size of the biggest discard pile
+	run          int // longest descending run on any discard pile
+	wildsInHand  int
+}
+
+// claim says how strongly a seat deserves an award: 0 means not at all, 1 is
+// the clear best. value is the number shown in the reason text.
+type claim struct {
+	strength float64
+	value    int
+}
+
+type awardDef struct {
+	id    string
+	claim func(all []facts, f facts) claim
+}
+
+// catalogue lists the awards in tie-break order: when two assignments are
+// equally good, the one using awards earlier in this list wins.
+var catalogue = []awardDef{
+	{AwardWildChild, most(2, func(f facts) int { return f.WildsPlayed })},
+	{AwardComboKing, most(4, func(f facts) int { return f.MostInTurn })},
+	{AwardPileCloser, most(1, func(f facts) int { return f.PilesCompleted })},
+	{AwardFreshHands, most(2, func(f facts) int { return f.bonusDraws })},
+	{AwardArchitect, most(3, func(f facts) int { return f.run })},
+	{AwardStockSprinter, most(1, func(f facts) int { return f.StockPlayed })},
+	{AwardCleanDesk, fewest(func(f facts) int { return f.Discarded })},
+	{AwardSoClose, soClose},
+	{AwardHoarder, most(4, func(f facts) int { return f.discardCards })},
+	{AwardLeaningTower, most(4, func(f facts) int { return f.deepest })},
+	{AwardColdHands, most(2, func(f facts) int { return f.coldTurns })},
+	{AwardDragonsHoard, most(1, func(f facts) int { return f.wildsInHand })},
+	{AwardDiscardDumper, most(5, func(f facts) int { return f.Discarded })},
+	{AwardStuck, most(3, func(f facts) int { return f.stuckTurns })},
+	{AwardWildOnAOne, most(1, func(f facts) int { return f.wildsOnEmpty })},
+	{AwardBottomOfPile, bottomOfPile},
+	{AwardStockSlacker, fewest(func(f facts) int { return f.StockPlayed })},
+	{AwardNothingToSee, fewest(func(f facts) int { return f.CardsPlayed })},
+	{AwardSteadyHand, fallback},
+	{AwardGoodSport, fallback},
+	{AwardCoolCustomer, fallback},
+	{AwardTableRegular, fallback},
+}
+
+// most claims the award for whoever has the highest value, provided it
+// reaches min so that "most wilds" is never given for a single wild.
+func most(min int, get func(facts) int) func([]facts, facts) claim {
+	return func(all []facts, f facts) claim {
+		top := 0
+		for _, o := range all {
+			top = max(top, get(o))
+		}
+		v := get(f)
+		if v < min || top == 0 {
+			return claim{value: v}
+		}
+		return claim{strength: float64(v) / float64(top), value: v}
+	}
+}
+
+// fewest claims the award for whoever has the lowest value, but only when the
+// players actually differ: a four-way tie on zero is not an achievement.
+func fewest(get func(facts) int) func([]facts, facts) claim {
+	return func(all []facts, f facts) claim {
+		lo, hi := get(all[0]), get(all[0])
+		for _, o := range all {
+			lo, hi = min(lo, get(o)), max(hi, get(o))
+		}
+		v := get(f)
+		if hi == lo {
+			return claim{value: v}
+		}
+		return claim{strength: float64(hi-v) / float64(hi-lo), value: v}
+	}
+}
+
+// soClose goes to the non-winner who ended with the fewest stock cards left.
+func soClose(all []facts, f facts) claim {
+	if f.winner {
+		return claim{}
+	}
+	lo, hi, n := -1, 0, 0
+	for _, o := range all {
+		if o.winner {
+			continue
+		}
+		n++
+		if lo < 0 || o.stockLeft < lo {
+			lo = o.stockLeft
+		}
+		hi = max(hi, o.stockLeft)
+	}
+	switch {
+	case n == 1:
+		return claim{strength: 1, value: f.stockLeft}
+	case hi == lo:
+		return claim{value: f.stockLeft}
+	}
+	return claim{strength: float64(hi-f.stockLeft) / float64(hi-lo), value: f.stockLeft}
+}
+
+// bottomOfPile goes to whoever finished with the most stock cards left.
+func bottomOfPile(all []facts, f facts) claim {
+	if f.winner {
+		return claim{}
+	}
+	return most(1, func(o facts) int {
+		if o.winner {
+			return 0
+		}
+		return o.stockLeft
+	})(all, f)
+}
+
+// fallback is a participation title with a tiny claim, so every player can
+// always be given a distinct award, however close the game was.
+func fallback(_ []facts, f facts) claim {
+	return claim{strength: fallbackStrength, value: f.CardsPlayed}
+}
+
+// Result builds the stats and awards for a finished game, or nil while the
+// game is still running. Awards are handed out so that no two players share
+// one: it picks the assignment with the highest total claim strength, and
+// breaks ties in favour of lower seats and earlier awards, so the outcome is
+// the same for every client and every call.
+func (g *Game) Result() *Result {
+	if g.Winner == NoWinner {
+		return nil
+	}
+	all := make([]facts, len(g.Players))
+	stats := make([]PlayerStats, len(g.Players))
+	for i := range g.Players {
+		p := &g.Players[i]
+		f := facts{tally: *g.tallyFor(i), seat: i, winner: i == g.Winner, stockLeft: len(p.Stock)}
+		for _, d := range p.Discard {
+			f.discardCards += len(d)
+			f.deepest = max(f.deepest, len(d))
+			f.run = max(f.run, longestRun(d))
+		}
+		for _, c := range p.Hand {
+			if c == Wild {
+				f.wildsInHand++
+			}
+		}
+		all[i] = f
+		stats[i] = f.PlayerStats
+	}
+
+	claims := make([][]claim, len(all)) // claims[seat][award]
+	for i, f := range all {
+		claims[i] = make([]claim, len(catalogue))
+		for j, def := range catalogue {
+			claims[i][j] = def.claim(all, f)
+		}
+	}
+	pick := assign(claims)
+	awards := make([]Award, len(all))
+	for i, j := range pick {
+		a := Award{ID: catalogue[j].id, Value: claims[i][j].value}
+		if a.ID == AwardStuck {
+			a.Card = all[i].stuckCard
+		}
+		awards[i] = a
+	}
+	return &Result{Stats: stats, Awards: awards}
+}
+
+// assign chooses one distinct award per seat with the highest total strength.
+// Seats are at most MaxPlayers and awards fewer than 30, so searching every
+// combination is instant.
+func assign(claims [][]claim) []int {
+	n, m := len(claims), len(catalogue)
+	best, cur := make([]int, n), make([]int, n)
+	bestTotal := -1.0
+	used := make([]bool, m)
+	var walk func(seat int, total float64)
+	walk = func(seat int, total float64) {
+		if seat == n {
+			if total > bestTotal+minAssignmentMargin {
+				bestTotal = total
+				copy(best, cur)
+			}
+			return
+		}
+		for j := range m {
+			if used[j] {
+				continue
+			}
+			used[j], cur[seat] = true, j
+			walk(seat+1, total+claims[seat][j].strength)
+			used[j] = false
+		}
+	}
+	walk(0, 0)
+	return best
+}
+
+// longestRun is the longest stretch of a discard pile (bottom to top) that
+// counts down by one card at a time, like 9, 8, 7, which a player can later
+// play out in order. A wild continues any run.
+func longestRun(pile []Card) int {
+	best, run := 0, 0
+	var prev Card
+	for i, c := range pile {
+		switch {
+		case i == 0:
+			run, prev = 1, c
+		case c == Wild && prev > 1:
+			run, prev = run+1, prev-1
+		case c != Wild && prev != Wild && c == prev-1:
+			run, prev = run+1, c
+		case c != Wild && prev == Wild && c >= 1:
+			run, prev = run+1, c // after a wild the next number is free to be one lower
+		default:
+			run, prev = 1, c
+		}
+		best = max(best, run)
+	}
+	return best
+}

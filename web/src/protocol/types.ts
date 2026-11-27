@@ -74,6 +74,37 @@ export interface PlayerView {
   discard: Card[][]
 }
 
+/** Counts for one player, shown on the game-over screen. */
+export interface PlayerStats {
+  /** Cards played onto build piles, from any source. */
+  cardsPlayed: number
+  stockPlayed: number
+  discarded: number
+  wildsPlayed: number
+  /** Build piles this player took to 12. */
+  pilesCompleted: number
+  /** Most plays in a single turn. */
+  mostInTurn: number
+}
+
+/**
+ * The title a player earned. No two seats share an `id`. Unknown ids can
+ * appear (new awards are additive), so render a neutral title for them.
+ */
+export interface Award {
+  id: string
+  /** The number behind the title, e.g. wilds played. */
+  value: number
+  /** For `stuck`: the stock card that stayed on top. */
+  card?: Card
+}
+
+/** Recap of a finished game; both arrays are indexed by seat. */
+export interface GameResult {
+  stats: PlayerStats[]
+  awards: Award[]
+}
+
 export interface GameView {
   /** The recipient's seat. */
   you: number
@@ -85,6 +116,8 @@ export interface GameView {
   current: number
   /** Winning seat, or null while the game is running. */
   winner: number | null
+  /** Stats and awards; null until the game has a winner. */
+  result: GameResult | null
 }
 
 export type EventKind =

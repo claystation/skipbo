@@ -4,6 +4,7 @@ import { vi } from 'vitest'
 import { GameContext } from '../net/context'
 import { fakeStore } from '../net/testing'
 import gameOver from '../protocol/fixtures/game-over.json'
+import gameOver4p from '../protocol/fixtures/game-over-4p.json'
 import lobby from '../protocol/fixtures/lobby.json'
 import type { GameView, Room } from '../protocol/types'
 import { GameOver } from './GameOver'
@@ -39,7 +40,40 @@ function renderOver(
   )
 }
 
+const view4 = gameOver4p.view as GameView
+const players4 = ['Ada', 'Bo', 'Cy', 'Di'].map((name) => ({
+  name,
+  connected: true,
+  away: false,
+  ready: false,
+}))
+
 describe('GameOver', () => {
+  it('shows one different award per player, with the stats table', () => {
+    renderOver({ view: view4, players: players4 })
+    const rows = screen.getAllByRole('listitem')
+    expect(rows).toHaveLength(4)
+    const titles = screen
+      .getAllByTestId('award-title')
+      .map((e) => e.textContent)
+    expect(new Set(titles).size).toBe(4)
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    // Winner first, tagged, and every player named in the table header.
+    expect(rows[0]).toHaveTextContent(players4[view4.winner!].name)
+    expect(rows[0]).toHaveTextContent('Winner')
+    for (const p of players4)
+      expect(
+        screen.getByRole('columnheader', { name: p.name }),
+      ).toBeInTheDocument()
+  })
+
+  it('falls back to the stock list when the server sends no result', () => {
+    renderOver({ view: { ...view, result: null } })
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryAllByTestId('award-title')).toHaveLength(0)
+    expect(screen.getAllByRole('listitem')).toHaveLength(view.players.length)
+  })
+
   it('announces the winner and lists final stock counts, closest first', () => {
     renderOver()
     expect(screen.getAllByRole('status')[0]).toHaveTextContent(

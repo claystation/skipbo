@@ -63,8 +63,9 @@ type Game struct {
 	Current int    // index of the player whose turn it is
 	Winner  int    // index of the player who emptied their stock pile, or NoWinner
 
-	passes int // consecutive passes; a full round of them is a stalemate
-	rng    *rand.Rand
+	passes  int // consecutive passes; a full round of them is a stalemate
+	rng     *rand.Rand
+	tallies []tally // per-seat counters behind Result; see stats.go
 }
 
 // NoWinner is Game.Winner while the game is still running.

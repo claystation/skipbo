@@ -8,6 +8,7 @@ import { OpponentPanel } from '../components/OpponentPanel'
 import { BuildPile, DiscardPile, DrawPile, StockPile } from '../components/Pile'
 import { Toast } from '../components/Toast'
 import { TurnIndicator } from '../components/TurnIndicator'
+import { GameOver } from '../screens/GameOver'
 import { fixtures } from '../protocol/fixtures'
 import type { GameView, RoomPlayer } from '../protocol/types'
 
@@ -79,6 +80,21 @@ export function Gallery() {
     <Section title={title} stage>
       <AppRoot theme={theme} {...size}>
         <GameTable view={v} players={players} code={code} />
+      </AppRoot>
+    </Section>
+  )
+
+  const gameOver = (title: string, v: GameView, players: RoomPlayer[]) => (
+    <Section title={title} stage>
+      <AppRoot theme={theme} {...size}>
+        <GameOver
+          view={v}
+          players={players.map((p, i) => ({ ...p, ready: i === 0 }))}
+          host={0}
+          onRematch={() => {}}
+          onStartNow={() => {}}
+          onLeave={() => {}}
+        />
       </AppRoot>
     </Section>
   )
@@ -181,6 +197,11 @@ export function Gallery() {
       {table('Table: 4 players', view('game4p'), names(4))}
       {table('Table: pile cleared', view('pileCleared'), names(2))}
       {table('Table: game over', view('gameOver'), names(2))}
+      {gameOver(
+        'Game over: 4 players, awards and stats',
+        view('gameOver4p'),
+        names(4),
+      )}
       {table(
         'Table: disconnected players',
         view('game3p'),
