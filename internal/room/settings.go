@@ -15,8 +15,8 @@ func defaultSettings() protocol.Settings { return protocol.Settings{Stock: proto
 
 // gameConfig returns the rules for a game of the given size. The server's
 // -stock-size testing flag wins over the host's choice, so seeded e2e games
-// keep their length. The room's settings still report the
-// host's preset: the mismatch is deliberate and only exists on test servers.
+// keep their length. The room's settings still report the host's preset: the
+// mismatch is deliberate and only exists on test servers.
 func (r *Room) gameConfig(players int) game.Config {
 	cfg := r.mgr.cfg.GameConfig(players)
 	if r.mgr.cfg.StockSize == 0 && r.settings.Stock == protocol.StockQuick {
