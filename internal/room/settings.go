@@ -11,7 +11,9 @@ import (
 const quickStock = 15
 
 // defaultSettings are the official rules.
-func defaultSettings() protocol.Settings { return protocol.Settings{Stock: protocol.StockClassic} }
+func defaultSettings() protocol.Settings {
+	return protocol.Settings{Stock: protocol.StockClassic, Timer: protocol.TimerOff}
+}
 
 // gameConfig returns the rules for a game of the given size. The server's
 // -stock-size testing flag wins over the host's choice, so seeded e2e games
@@ -33,8 +35,8 @@ func (r *Room) setSettings(m *member, s protocol.Settings) *protocol.Error {
 		return reject(protocol.ErrNotHost, "only the host can change the rules")
 	case r.phase != protocol.PhaseLobby:
 		return reject(protocol.ErrGameStarted, "the rules can only be changed before the game starts")
-	case !slices.Contains(protocol.StockPresets, s.Stock):
-		return reject(protocol.ErrBadRequest, "unknown stock preset")
+	case !slices.Contains(protocol.StockPresets, s.Stock) || !slices.Contains(protocol.TimerPresets, s.Timer):
+		return reject(protocol.ErrBadRequest, "unknown stock or timer preset")
 	}
 	if s == r.settings {
 		return nil

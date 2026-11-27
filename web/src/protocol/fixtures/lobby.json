@@ -31,7 +31,8 @@
       }
     ],
     "settings": {
-      "stock": "quick"
+      "stock": "quick",
+      "timer": "30s"
     }
   }
 }

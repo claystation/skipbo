@@ -5,6 +5,7 @@ import { useGame, useGameStore } from '../net/context'
 import { errorText } from '../net/errors'
 import { useSettings } from '../settings/settings'
 import { useEventSounds } from '../sound/useEventSounds'
+import { useTurnWarning } from '../sound/useTurnWarning'
 import type { GameView, Room } from '../protocol/types'
 
 /** The live game: the table fed from the store. Renders nothing until the first snapshot. */
@@ -36,6 +37,8 @@ function LiveTable({ view, room }: { view: GameView; room: Room }) {
   const reactions = useGame((s) => s.reactions)
   const { showReactions } = useSettings()
   useEventSounds(events, seq, view.you)
+  const turnEndsAt = useGame((s) => s.turnEndsAt)
+  useTurnWarning(turnEndsAt, view.current === view.you)
   const controls = useTableControls(view, store.send, error?.id)
   // A local hint explains an attempt that was never sent; otherwise show the server's reason.
   const problem = controls.notice
@@ -52,6 +55,8 @@ function LiveTable({ view, room }: { view: GameView; room: Room }) {
       players={room.players}
       code={room.code}
       rules={room.settings}
+      turnEndsAt={turnEndsAt}
+      onResume={() => store.send({ type: 'resume' })}
       controls={controls}
       motion={{ events, seq }}
       reactions={{

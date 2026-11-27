@@ -92,8 +92,14 @@ describe('LobbyView', () => {
       />,
     )
     expect(screen.getByRole('radio', { name: /Quick/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Turn timer/ })).toBeChecked()
+    await userEvent.click(screen.getByRole('checkbox', { name: /Turn timer/ }))
+    expect(onSettings).toHaveBeenCalledWith({ ...host.settings, timer: 'off' })
     await userEvent.click(screen.getByRole('radio', { name: /Classic/ }))
-    expect(onSettings).toHaveBeenCalledWith({ stock: 'classic' })
+    expect(onSettings).toHaveBeenCalledWith({
+      ...host.settings,
+      stock: 'classic',
+    })
 
     rerender(
       <LobbyView
@@ -104,7 +110,9 @@ describe('LobbyView', () => {
       />,
     )
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
-    expect(screen.getByText('Rules: Quick · 15 stock cards')).toBeVisible()
+    expect(
+      screen.getByText('Rules: Quick · 15 stock cards · 30 s turn timer'),
+    ).toBeVisible()
   })
 
   it('shows the roster and an invite link', () => {

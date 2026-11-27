@@ -28,7 +28,7 @@ export default defineConfig({
   webServer: external
     ? undefined
     : {
-        command: `../bin/skipbo -addr :${port} -seed 1 -stock-size 3`,
+        command: `../bin/skipbo -addr :${port} -seed 1 -stock-size 3 -turn-timeout 2s`,
         url: `http://localhost:${port}/healthz`,
         // A stale server could be running with other seed/stock flags.
         reuseExistingServer: false,

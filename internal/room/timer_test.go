@@ -1,0 +1,236 @@
+package room
+
+import (
+	"testing"
+	"time"
+
+	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/protocol"
+)
+
+// timedRoom starts a two-player game with the turn timer on and a prepared
+// state: Ada (seat 0) to move with hand 5, 6 and a stock whose top card is a 1. A long
+// timeout keeps the real timer out of the way; tests expire turns by hand.
+func timedRoom(t *testing.T, timeout time.Duration) (*Manager, *Room, [2]player) {
+	t.Helper()
+	m := newManagerWith(t, Config{GraceTimeout: time.Minute, IdleTimeout: time.Minute, TurnTimeout: timeout})
+	code, ps := newLobby(t, m, "Ada", "Bo")
+	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.SetSettings,
+		Settings: &protocol.Settings{Stock: protocol.StockClassic, Timer: protocol.Timer30}})
+	ps[0].do(protocol.StartGame, "", "")
+	r := m.find(code)
+	r.exec(func() {
+		r.game = riggedGame([]game.Card{3, 2, 1}, []game.Card{5, 6}, nil)
+		r.game.Current = 0
+		r.resetTurnTimer()
+		r.broadcastGame()
+	})
+	return m, r, [2]player{ps[0], ps[1]}
+}
+
+func expire(r *Room) {
+	r.exec(func() { r.turnExpired(r.turnGen) })
+}
+
+func current(r *Room) (seat int) {
+	r.exec(func() { seat = r.game.Current })
+	return
+}
+
+func sawEvent(p player, kind string, seat int) bool {
+	for _, m := range p.conn.all() {
+		if e, ok := m.(protocol.Event); ok && e.Kind == kind && e.Seat != nil && *e.Seat == seat {
+			return true
+		}
+	}
+	return false
+}
+
+func turnMs(t *testing.T, p player) *int {
+	t.Helper()
+	gs, ok := last[protocol.GameState](p.conn)
+	if !ok {
+		t.Fatal("no game_state")
+	}
+	return gs.TurnMs
+}
+
+func TestTimedGamesReportTheTimeLeftAndUntimedOnesDoNot(t *testing.T) {
+	_, _, ps := timedRoom(t, 30*time.Second)
+	if ms := turnMs(t, ps[1]); ms == nil || *ms <= 0 || *ms > 30_000 {
+		t.Errorf("turnMs = %v, want within (0, 30000]", ms)
+	}
+	rg := startRigged(t, riggedGame([]game.Card{1, 2, 3}, []game.Card{5, 6}, nil))
+	if ms := turnMs(t, rg[0]); ms != nil {
+		t.Errorf("untimed game reports turnMs = %d", *ms)
+	}
+}
+
+func TestEveryCardRestartsTheClock(t *testing.T) {
+	m, r, ps := timedRoom(t, 10*time.Second)
+	now := time.Unix(5000, 0)
+	m.now = func() time.Time { return now }
+	r.exec(func() { r.resetTurnTimer(); r.broadcastGame() })
+	now = now.Add(7 * time.Second)
+	r.exec(func() { r.broadcastGame() })
+	if ms := turnMs(t, ps[0]); ms == nil || *ms != 3000 {
+		t.Fatalf("after 7s: turnMs = %v, want 3000", ms)
+	}
+	ps[0].s.Handle(playMsg("stock", 0, 0)) // plays a 1 on a build pile
+	if ms := turnMs(t, ps[0]); ms == nil || *ms != 10_000 {
+		t.Errorf("after a card: turnMs = %v, want a fresh 10000", ms)
+	}
+}
+
+func TestATimedOutTurnIsPlayedByTheServer(t *testing.T) {
+	_, r, ps := timedRoom(t, 30*time.Second)
+	expire(r)
+	if !sawEvent(ps[1], protocol.EventTurnTimeout, 0) {
+		t.Error("no turn_timeout event for seat 0")
+	}
+	if got := current(r); got != 1 {
+		t.Fatalf("current = %d, want Bo (1) after Ada ran out of time", got)
+	}
+	gs, _ := last[protocol.GameState](ps[0].conn)
+	if p := gs.View.Players[0]; len(p.Discard[0]) != 1 || p.Discard[0][0] != 5 || len(p.Hand) != 1 {
+		t.Errorf("Ada's first hand card (5) should be on discard pile 1: %+v", p)
+	}
+	if roomOf(t, ps[0]).Players[0].Away {
+		t.Error("one timeout must not make a seat away")
+	}
+}
+
+func TestARealTimerEndsTheTurn(t *testing.T) {
+	_, r, ps := timedRoom(t, 40*time.Millisecond)
+	deadline := time.Now().Add(3 * time.Second)
+	for current(r) == 0 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if current(r) == 0 || !sawEvent(ps[1], protocol.EventTurnTimeout, 0) {
+		t.Error("the turn did not time out on its own")
+	}
+}
+
+func TestTwoTimeoutsInARowMakeTheSeatAwayUntilTheyResume(t *testing.T) {
+	_, r, ps := timedRoom(t, 30*time.Second)
+	ada, bo := ps[0], ps[1]
+
+	expire(r) // strike one for Ada
+	bo.s.Handle(discardMsg(0, 0))
+	if current(r) != 0 {
+		t.Fatalf("current = %d, want Ada", current(r))
+	}
+	expire(r) // strike two
+	if !roomOf(t, bo).Players[0].Away || !sawEvent(bo, protocol.EventPlayerAway, 0) {
+		t.Fatal("Ada should be away after two timeouts in a row")
+	}
+	// The server now plays Ada's turns at once: Bo's discard hands the turn straight back.
+	bo.s.Handle(discardMsg(0, 0))
+	if got := current(r); got != 1 {
+		t.Errorf("current = %d, want Bo again because Ada's turn was auto-played", got)
+	}
+
+	ada.s.Handle(protocol.ClientMessage{Type: protocol.Resume})
+	if roomOf(t, bo).Players[0].Away {
+		t.Error("Ada is still away after resuming")
+	}
+	bo.s.Handle(discardMsg(0, 0))
+	if got := current(r); got != 0 {
+		t.Errorf("current = %d, want Ada: she is playing again", got)
+	}
+}
+
+func TestAMoveClearsTheStrikes(t *testing.T) {
+	_, r, ps := timedRoom(t, 30*time.Second)
+	expire(r)                        // strike one for Ada
+	ps[1].s.Handle(discardMsg(0, 0)) // Bo's turn
+	ps[0].s.Handle(playMsg("stock", 0, 0))
+	ps[0].s.Handle(discardMsg(0, 0)) // Ada acted: strikes reset
+	ps[1].s.Handle(discardMsg(0, 0))
+	expire(r) // strike one again, not two
+	if roomOf(t, ps[1]).Players[0].Away {
+		t.Error("Ada went away although she moved in between")
+	}
+}
+
+func TestTheClockRunsWhileAPlayerIsDisconnected(t *testing.T) {
+	_, r, ps := timedRoom(t, 30*time.Second)
+	ps[0].s.Close() // Ada drops mid-turn; her seat is held
+	expire(r)
+	if got := current(r); got != 1 {
+		t.Errorf("current = %d: the table waited for a disconnected player", got)
+	}
+	if roomOf(t, ps[1]).Players[0].Away {
+		t.Error("one timeout while disconnected must not remove the seat from the grace period")
+	}
+}
+
+func TestAStaleTimerIsIgnored(t *testing.T) {
+	_, r, ps := timedRoom(t, 30*time.Second)
+	var old int
+	r.exec(func() { old = r.turnGen })
+	ps[0].s.Handle(discardMsg(0, 0)) // Ada ends her turn, which restarts the clock
+	r.exec(func() { r.turnExpired(old) })
+	if got := current(r); got != 1 {
+		t.Errorf("current = %d: a stale timer played Bo's turn", got)
+	}
+}
+
+func TestTimerSettingNeedsAValidValue(t *testing.T) {
+	m := newManager(t)
+	_, ps := newLobby(t, m, "Ada", "Bo")
+	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.SetSettings,
+		Settings: &protocol.Settings{Stock: protocol.StockClassic, Timer: "1h"}})
+	if got := lastError(ps[0].conn); got != protocol.ErrBadRequest {
+		t.Errorf("unknown timer: %q", got)
+	}
+	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.SetSettings,
+		Settings: &protocol.Settings{Stock: protocol.StockClassic, Timer: protocol.Timer30}})
+	if got := roomOf(t, ps[1]).Settings.Timer; got != protocol.Timer30 {
+		t.Errorf("guest sees timer %q", got)
+	}
+}
+
+func TestRejoiningClearsTheStrikesAndGetsTheClock(t *testing.T) {
+	m, r, ps := timedRoom(t, 30*time.Second)
+	expire(r)
+	ps[1].s.Handle(discardMsg(0, 0))
+	expire(r) // two in a row: Ada is away
+	ps[0].s.Close()
+	back := reconnect(t, m, r.code, ps[0])
+	if roomOf(t, ps[1]).Players[0].Away {
+		t.Fatal("Ada is still away after rejoining")
+	}
+	if ms := turnMs(t, back); ms == nil {
+		t.Error("the rejoin snapshot has no turnMs in a timed room")
+	}
+	ps[1].s.Handle(discardMsg(0, 0))
+	expire(r) // her first timeout since coming back
+	if roomOf(t, ps[1]).Players[0].Away {
+		t.Error("a single timeout after rejoining marked Ada away again")
+	}
+}
+
+func TestRejectedMovesDoNotClearTheStrikes(t *testing.T) {
+	_, r, ps := timedRoom(t, 30*time.Second)
+	expire(r)
+	ps[1].s.Handle(discardMsg(0, 0))
+	ps[0].s.Handle(discardMsg(99, 0)) // an illegal move on Ada's turn
+	expire(r)
+	if !roomOf(t, ps[1]).Players[0].Away {
+		t.Error("a rejected move cleared Ada's strike")
+	}
+}
+
+func TestStrikesDoNotCarryIntoARematch(t *testing.T) {
+	_, r, _ := timedRoom(t, 30*time.Second)
+	expire(r) // Ada: one strike
+	r.exec(func() {
+		if err := r.deal(-1); err != nil {
+			t.Fatal(err)
+		}
+		if got := r.members[0].timeouts; got != 0 {
+			t.Errorf("timeouts after a new deal = %d", got)
+		}
+	})
+}

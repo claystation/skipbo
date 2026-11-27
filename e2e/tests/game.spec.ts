@@ -116,3 +116,25 @@ test('the host picks the Quick rules and the guest sees them', async ({
     await expect(table(p).getByText('Quick', { exact: true })).toBeVisible()
   }
 })
+
+test('a player who runs out of time has the turn played for them', async ({
+  browser,
+}) => {
+  const [host, guest] = [
+    await openPlayer(browser, 'Ada'),
+    await openPlayer(browser, 'Bo'),
+  ]
+  await createRoomAndJoin([host, guest])
+  await host.page.getByRole('checkbox', { name: /Turn timer/ }).click()
+  await expect(
+    host.page.getByRole('checkbox', { name: /Turn timer/ }),
+  ).toBeChecked()
+  await startGame(host)
+  for (const p of [host, guest]) {
+    await expect(table(p)).toBeVisible()
+    await expect(p.page.getByRole('timer')).toBeVisible()
+  }
+  // Nobody plays: the server runs the clock (2 s in the e2e server) and plays the turn.
+  await expect(guest.page.getByText(/ran out of time/).first()).toBeVisible()
+  await expect(host.page.getByText(/ran out of time/).first()).toBeVisible()
+})

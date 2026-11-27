@@ -15,6 +15,9 @@ const (
 // is stored or logged: the event is a transient hint, not part of any snapshot.
 func (r *Room) react(m *member, reaction string) *protocol.Error {
 	seat := r.seatOf(m)
+	if seat >= 0 {
+		r.touch(m, seat, false) // reacting shows the player is there
+	}
 	switch {
 	case seat < 0:
 		return reject(protocol.ErrNotInRoom, "not in this room")

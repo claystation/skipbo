@@ -15,7 +15,7 @@ export interface OpponentPanelProps {
 }
 
 function status(player: OpponentPanelProps['player'], current?: boolean) {
-  if (!player.connected && player.away)
+  if (player.away)
     return { key: 'away', long: 'Away · server plays', short: 'Away' }
   if (!player.connected)
     return { key: 'grace', long: 'Disconnected', short: 'Offline' }

@@ -30,6 +30,8 @@ export function describeEvent(
       return `${who} is away; the server plays their turns`
     case 'player_left':
       return `${who} left the game`
+    case 'turn_timeout':
+      return ev.seat === you ? 'You ran out of time' : `${who} ran out of time`
     case 'reaction':
       return null // shown and announced by the reaction bubbles, not the event toasts
     default:

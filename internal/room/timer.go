@@ -1,0 +1,115 @@
+package room
+
+import (
+	"slices"
+	"time"
+
+	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/protocol"
+)
+
+// Turn timer. With the Timer30 setting a turn lasts turnTimeout and the clock
+// restarts after every card. When it runs out the server plays the turn like
+// it does for an away player; two such turns in a row make the seat away until
+// the player is back (any move, a reaction, a rematch request or resume).
+// The clock keeps running while a player is disconnected.
+
+const (
+	defaultTurnTimeout = 30 * time.Second
+	timeoutStrikes     = 2
+)
+
+func (r *Room) turnTimeout() time.Duration {
+	if d := r.mgr.cfg.TurnTimeout; d > 0 {
+		return d
+	}
+	return defaultTurnTimeout
+}
+
+// gameMsg is seat's game_state message, with the time left in the turn when it is timed.
+func (r *Room) gameMsg(seat int) protocol.GameState {
+	msg := protocol.GameState{Type: protocol.TypeGameState, View: r.game.ViewFor(seat)}
+	if !r.turnDeadline.IsZero() {
+		ms := int(max(0, r.turnDeadline.Sub(r.mgr.now())).Milliseconds())
+		msg.TurnMs = &ms
+	}
+	return msg
+}
+
+func (r *Room) stopTurnTimer() {
+	r.turnGen++ // also invalidates a timer that already fired and is queued
+	if r.turnTimer != nil {
+		r.turnTimer.Stop()
+		r.turnTimer = nil
+	}
+	r.turnDeadline = time.Time{}
+}
+
+// resetTurnTimer (re)starts the clock for the current turn, or stops it when the
+// room has no timer, no game is running, or nobody is left to play.
+func (r *Room) resetTurnTimer() {
+	r.stopTurnTimer()
+	if r.settings.Timer != protocol.Timer30 || r.phase != protocol.PhasePlaying ||
+		r.game == nil || r.game.Winner != game.NoWinner ||
+		!slices.ContainsFunc(r.members, func(m *member) bool { return !m.away }) {
+		return
+	}
+	d, gen := r.turnTimeout(), r.turnGen
+	r.turnDeadline = r.mgr.now().Add(d)
+	r.turnTimer = time.AfterFunc(d, func() { r.post(func() { r.turnExpired(gen) }) })
+}
+
+// turnExpired plays the current seat's turn because it ran out of time.
+func (r *Room) turnExpired(gen int) {
+	if gen != r.turnGen || r.phase != protocol.PhasePlaying {
+		return
+	}
+	seat := r.game.Current
+	m := r.members[seat]
+	r.log.Info("turn timed out", "seat", seat)
+	r.emit(seatEvent(protocol.EventTurnTimeout, seat))
+	if m.timeouts++; m.timeouts >= timeoutStrikes && !m.away {
+		r.log.Info("player away", "seat", seat, "reason", "timeouts")
+		m.away = true
+		r.emit(seatEvent(protocol.EventPlayerAway, seat))
+		r.broadcastRoom()
+	}
+	if r.playForSeat(seat) != nil {
+		r.resetTurnTimer() // nothing was published, so the clock must be restarted here
+		return
+	}
+	r.autoplay()
+}
+
+// touch records that m is there: a seat the server was playing for because of
+// timeouts is theirs again. moved is set for a move the engine accepted, which
+// also clears the strikes; a reaction or rematch request only shows presence.
+// A seat whose connection is gone stays away until it rejoins.
+func (r *Room) touch(m *member, seat int, moved bool) {
+	if moved {
+		m.timeouts = 0
+	}
+	if !m.away || m.left || m.out == nil {
+		return
+	}
+	m.away, m.timeouts = false, 0
+	r.log.Info("player back", "seat", seat)
+	r.broadcastRoom()
+	if r.turnDeadline.IsZero() && r.phase == protocol.PhasePlaying { // the clock stopped while everyone was away
+		r.resetTurnTimer()
+		r.broadcastGame()
+	}
+}
+
+// resume tells the server a player who was marked away after timeouts is back.
+func (r *Room) resume(m *member) *protocol.Error {
+	seat := r.seatOf(m)
+	switch {
+	case seat < 0:
+		return reject(protocol.ErrNotInRoom, "not in this room")
+	case r.phase != protocol.PhasePlaying:
+		return reject(protocol.ErrNotInGame, "no game is running")
+	}
+	r.touch(m, seat, true)
+	return nil
+}

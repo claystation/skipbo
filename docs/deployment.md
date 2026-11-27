@@ -41,7 +41,7 @@ Every option is a command-line flag; `PORT`, `SKIPBO_ALLOWED_ORIGINS`, `SKIPBO_L
 | `-max-rooms`                            | `1000`  | Cap on open rooms (`0` = unlimited).                                                                                                |
 | `-max-conns`                            | `2000`  | Cap on open WebSockets (`0` = unlimited).                                                                                           |
 
-Logs are JSON on stdout. `/metrics` is off by default; set `-metrics-addr` (or `SKIPBO_METRICS_ADDR`) to serve Prometheus-format gauges and counters (names in the README, including `skipbo_games_active`) on a separate listener. The `-seed` / `-stock-size` flags exist for the end-to-end tests only (they are flags, not environment variables, so a stray env file cannot enable them); never pass them in production. The server logs a warning at startup if either is set.
+Logs are JSON on stdout. `/metrics` is off by default; set `-metrics-addr` (or `SKIPBO_METRICS_ADDR`) to serve Prometheus-format gauges and counters (names in the README, including `skipbo_games_active`) on a separate listener. The `-seed` / `-stock-size` / `-turn-timeout` flags exist for the end-to-end tests only (they are flags, not environment variables, so a stray env file cannot enable them); never pass them in production. The server logs a warning at startup if any of them is set.
 
 ## Behind a reverse proxy (TLS and WebSockets)
 

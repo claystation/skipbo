@@ -8,7 +8,7 @@ import (
 )
 
 func setStock(p player, stock string) {
-	p.s.Handle(protocol.ClientMessage{Type: protocol.SetSettings, Settings: &protocol.Settings{Stock: stock}})
+	p.s.Handle(protocol.ClientMessage{Type: protocol.SetSettings, Settings: &protocol.Settings{Stock: stock, Timer: protocol.TimerOff}})
 }
 
 func stockOf(t *testing.T, p player) int {

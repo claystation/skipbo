@@ -2045,3 +2045,28 @@ button.sb-pile.is-inert {
   min-height: 44px;
   cursor: pointer;
 }
+
+/* Turn clock */
+.sb-clock {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  background: var(--color-surface-1);
+  border-radius: var(--radius-pill);
+}
+.sb-clock.is-urgent {
+  color: var(--color-text-inverse);
+  background: var(--color-danger);
+}
+.sb-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-solid);
+  border-radius: var(--radius-md);
+}

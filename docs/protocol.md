@@ -21,7 +21,8 @@ One WebSocket per player at `/ws`. Every frame is a single JSON text message wit
 | `pass`        |                                                       | End the turn with an empty hand (only possible when the draw pile is exhausted). |
 | `rematch`     |                                                       | After a game ends: mark yourself ready for another game. When every connected player is ready (at least 2), the next game starts at once. Repeating it is harmless. |
 | `react`       | `reaction`                                            | During a running game: show a quick reaction to everyone. `reaction` is one of `clap`, `wow`, `upside_down`, `nice_one`, `hurry_up` (clients choose the emoji or label). Rate limited per seat (burst of 3, then 1 per second, else `rate_limited`); refused with `not_in_game` outside a running game and `illegal_move` for an away seat. Never stored or logged. |
-| `set_settings` | `settings` (`{stock}`)                              | Host only, in the lobby: choose the rules for the room. `settings.stock` is `classic` (30 stock cards, the official rules) or `quick` (15). Applies to every game in the room, rematches included. `not_host` for anyone else, `game_started` once a game has begun, `bad_request` for an unknown preset. Everyone gets the new `room_state`. The server's `-stock-size` testing flag overrides the preset. |
+| `set_settings` | `settings` (`{stock}`)                              | Host only, in the lobby: choose the rules for the room. `settings.stock` is `classic` (30 stock cards, the official rules) or `quick` (15); `settings.timer` is `off` or `30s` (see Turn timer below). Both are required. Applies to every game in the room, rematches included. `not_host` for anyone else, `game_started` once a game has begun, `bad_request` for an unknown value. Everyone gets the new `room_state`. The server's `-stock-size` testing flag overrides the preset. |
+| `resume`      |                                                       | During a game: tell the server you are back after it marked your seat away because of timeouts (see Turn timer). Moves, reactions and rematch requests also count. |
 | `leave`       |                                                       | Leave the room. In a lobby the seat is freed; in a game the player forfeits the seat to the server (see `player_left`). |
 
 `from.kind` is `hand` (`index` = hand position), `stock` (top card, no `index`) or `discard` (`index` = discard pile, top card). Indexes are zero-based. Clients never send card values: the server looks the card up itself.
@@ -35,13 +36,13 @@ Messages are validated strictly: unknown fields, unknown types, missing fields a
 | `hello`      | `version`                                    | Right after connecting.                                       |
 | `joined`     | `code`, `token`, `seat`                      | After `create_room`, `join_room` and `rejoin`. **Store the token** (e.g. in `localStorage`); it is the only way to get the seat back. |
 | `room_state` | `room`                                       | Whenever the roster or any player's connection state changes. Sent per recipient. |
-| `game_state` | `view`                                       | After every state change in a running game, per recipient.    |
+| `game_state` | `view`, optional `turnMs`                    | After every state change in a running game, per recipient.    |
 | `event`      | `kind`, optional `seat`, `pile`, `card`, `reaction` | Hints for animations and toasts; see below.                   |
 | `error`      | `code`, `msg`                                | A message was rejected. Sent to the sender only; never changes state. |
 
 ### `room_state.room`
 
-`code`, `phase` (`lobby` / `playing` / `finished`), `you` (the recipient's seat), `host` (seat), `minPlayers`, `maxPlayers`, `settings` (`{stock: "classic" | "quick"}`, the host's rules, see `set_settings`), and `players[]` of `{seat, name, connected, away, ready}`. `ready` is `true` once the player has asked for a rematch after a game ended (always `false` otherwise). `connected: false` with `away: false` is a player inside the reconnect grace period; `away: true` means the grace period expired and the server plays that seat's turns until they return.
+`code`, `phase` (`lobby` / `playing` / `finished`), `you` (the recipient's seat), `host` (seat), `minPlayers`, `maxPlayers`, `settings` (`{stock: "classic" | "quick", timer: "off" | "30s"}`, the host's rules, see `set_settings`), and `players[]` of `{seat, name, connected, away, ready}`. `ready` is `true` once the player has asked for a rematch after a game ended (always `false` otherwise). `connected: false` with `away: false` is a player inside the reconnect grace period; `away: true` means the grace period expired and the server plays that seat's turns until they return.
 
 ### `game_state.view`
 
@@ -72,7 +73,12 @@ Events describing a transition are sent immediately **before** the `game_state` 
 | `player_reconnected`  | `seat`          | The seat is connected again.                                    |
 | `player_away`         | `seat`          | The grace period expired; the server now plays this seat's turns. |
 | `player_left`         | `seat`          | The player left the game for good.                              |
+| `turn_timeout`        | `seat`          | `seat` ran out of time; the server played their turn (see Turn timer). |
 | `reaction`            | `seat`, `reaction` | `seat` sent a quick reaction (see `react`). Sent to everyone including the sender, on its own: no `game_state` follows, so clients must not treat it as part of a snapshot. |
+
+### Turn timer
+
+With `settings.timer` = `30s`, every turn lasts 30 seconds and the clock restarts after every card played or discarded. `game_state.turnMs` is the time left in the current turn in milliseconds; clients count down from the moment they receive it (device clocks need not agree) and treat a missing `turnMs` as "no timer". When the time runs out the server announces `turn_timeout` and plays the turn like it does for an away seat: it discards the first hand card on the first discard pile, or passes with an empty hand. The clock keeps running while a player is disconnected. Two timeouts in a row mark the seat `away` (`player_away`), after which the server plays that seat's turns at once until the player is back: a move, a reaction, a rematch request or `resume`, or a rejoin.
 
 ### Error codes
 

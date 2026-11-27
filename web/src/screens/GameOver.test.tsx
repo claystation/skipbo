@@ -52,7 +52,7 @@ describe('GameOver', () => {
   })
 
   it('names a non-classic ruleset, which the rematch keeps', () => {
-    renderOver({ rules: { stock: 'quick' } })
+    renderOver({ rules: { stock: 'quick', timer: 'off' } })
     expect(
       screen.getByText('Rules: Quick · 15 stock cards. A rematch keeps them.'),
     ).toBeInTheDocument()

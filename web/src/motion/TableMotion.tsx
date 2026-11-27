@@ -130,6 +130,7 @@ export function TableMotion({
     [events, nameOf, you],
   )
   const myTurn = events.some((e) => e.kind === 'turn_changed' && e.seat === you)
+  const timedOut = events.find((e) => e.kind === 'turn_timeout')
   return (
     <>
       {!reduced &&
@@ -145,6 +146,17 @@ export function TableMotion({
             tone="event"
             title="Your turn"
             text="Play a card or discard."
+          />
+        )}
+        {fresh && timedOut?.seat !== undefined && (
+          <Toast
+            tone="event"
+            title={
+              timedOut.seat === you
+                ? 'You ran out of time'
+                : `${nameOf(timedOut.seat)} ran out of time`
+            }
+            text="The server played the turn."
           />
         )}
         {children}

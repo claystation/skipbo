@@ -20,6 +20,7 @@ func (r *Room) play(m *member, from protocol.SourceRef, build int) *protocol.Err
 	if e := g.Play(seat, src, build); e != nil {
 		return moveError(e)
 	}
+	r.touch(m, seat, true)
 	events := []protocol.Event{event(protocol.EventCardPlayed, seat, build, card)}
 	if len(g.Build[build]) == 0 { // a play always leaves a card, unless it completed the pile
 		events = append(events, protocol.Event{Type: protocol.TypeEvent, Kind: protocol.EventPileCleared, Pile: &build})
@@ -43,6 +44,7 @@ func (r *Room) discard(m *member, handIndex, pile int) *protocol.Error {
 	if err := r.discardCard(g, seat, handIndex, pile); err != nil {
 		return moveError(err)
 	}
+	r.touch(m, seat, true)
 	r.autoplay()
 	return nil
 }
@@ -68,6 +70,7 @@ func (r *Room) pass(m *member) *protocol.Error {
 	if err := r.passTurn(g, seat); err != nil {
 		return moveError(err)
 	}
+	r.touch(m, seat, true)
 	r.autoplay()
 	return nil
 }
@@ -110,6 +113,7 @@ func (r *Room) running(m *member) (*game.Game, int, *protocol.Error) {
 // publish sends events and then each player's view of the state they led to.
 func (r *Room) publish(events []protocol.Event) {
 	r.emit(events...)
+	r.resetTurnTimer() // every card restarts the clock; a finished game stops it
 	if r.phase == protocol.PhaseFinished {
 		r.afterPresenceChange() // refreshes the roster with the new phase; a finished room nobody watches is deleted
 	}
