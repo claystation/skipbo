@@ -79,7 +79,10 @@ func (r *Room) turnExpired(gen int) {
 		r.afterPresenceChange() // refreshes the roster, and starts the idle timer if nobody is left
 	}
 	if r.playForSeat(seat) != nil {
-		r.resetTurnTimer() // nothing was published, so the clock must be restarted here
+		// The engine refused the server's own move, which is a bug, not something
+		// to retry every 30 seconds. playForSeat logged it; the next human move
+		// publishes and restarts the clock.
+		r.stopTurnTimer()
 		return
 	}
 	r.autoplay()

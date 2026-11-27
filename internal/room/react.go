@@ -33,7 +33,7 @@ func (r *Room) react(m *member, reaction string) *protocol.Error {
 		return reject(protocol.ErrRateLimited, "too many reactions, slow down")
 	}
 	m.reactTokens--
-	r.touch(m, seat, false) // an accepted reaction shows the player is there
 	r.emit(protocol.Event{Type: protocol.TypeEvent, Kind: protocol.EventReaction, Seat: &seat, Reaction: reaction})
+	r.touch(m, seat, false) // an accepted reaction shows the player is there; after the event, which it may precede snapshots of
 	return nil
 }
