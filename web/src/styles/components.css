@@ -2034,7 +2034,7 @@ button.sb-pile.is-inert {
   );
   box-shadow:
     0 0 40px color-mix(in srgb, var(--color-show-magenta) 30%, transparent),
-    0 16px 40px rgba(0, 0, 0, 0.5);
+    0 16px 40px color-mix(in srgb, var(--color-show-night-0) 50%, transparent);
   animation: sb-ring 6s linear infinite;
 }
 @keyframes sb-ring {
