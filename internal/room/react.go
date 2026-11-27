@@ -16,9 +16,6 @@ const (
 // is a transient hint, not part of any snapshot.
 func (r *Room) react(m *member, reaction string) *protocol.Error {
 	seat := r.seatOf(m)
-	if seat >= 0 && r.phase == protocol.PhasePlaying {
-		r.touch(m, seat, false) // reacting during a game shows the player is there
-	}
 	switch {
 	case seat < 0:
 		return reject(protocol.ErrNotInRoom, "not in this room")
@@ -36,6 +33,7 @@ func (r *Room) react(m *member, reaction string) *protocol.Error {
 		return reject(protocol.ErrRateLimited, "too many reactions, slow down")
 	}
 	m.reactTokens--
+	r.touch(m, seat, false) // an accepted reaction shows the player is there
 	r.emit(protocol.Event{Type: protocol.TypeEvent, Kind: protocol.EventReaction, Seat: &seat, Reaction: reaction})
 	return nil
 }

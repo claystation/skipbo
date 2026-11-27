@@ -403,3 +403,49 @@ func TestSettingsChangeOneRuleAtATime(t *testing.T) {
 		t.Errorf("settings = %+v, want quick with the timer on", rs)
 	}
 }
+
+func TestAMoveByAnAwayPlayerSendsOneSnapshotWithTheClock(t *testing.T) {
+	_, r, ps := timedRoom(t, 30*time.Second)
+	expire(r)
+	ps[1].s.Handle(discardMsg(0, 0))
+	expire(r)                                                                          // Ada away and connected
+	r.exec(func() { r.members[1].away = true; r.resetTurnTimer(); r.broadcastGame() }) // Bo away too: the clock stops
+	r.exec(func() { r.game.Current = 0 })
+	before := len(ps[1].conn.all())
+
+	ps[0].s.Handle(discardMsg(0, 0)) // Ada, away, makes a move
+
+	// Every snapshot must follow its own events: two game_state messages in a
+	// row would make the client drop the events of the first one.
+	sinceState, snapshots := 0, 0
+	for _, m := range ps[1].conn.all()[before:] {
+		switch v := m.(type) {
+		case protocol.Event:
+			sinceState++
+		case protocol.GameState:
+			if sinceState == 0 {
+				t.Error("a game_state arrived without events of its own")
+			}
+			if snapshots == 0 && v.TurnMs == nil {
+				t.Error("the move's snapshot has no clock")
+			}
+			sinceState = 0
+			snapshots++
+		}
+	}
+	if snapshots == 0 {
+		t.Fatal("no snapshot after the move")
+	}
+}
+
+func TestARateLimitedReactionDoesNotBringASeatBack(t *testing.T) {
+	_, r, ps := timedRoom(t, 30*time.Second)
+	expire(r)
+	ps[1].s.Handle(discardMsg(0, 0))
+	expire(r) // Ada away
+	r.exec(func() { r.members[0].reactTokens, r.members[0].reactAt = 0, r.mgr.now() })
+	react(ps[0], "wow") // refused: no tokens
+	if !roomOf(t, ps[1]).Players[0].Away {
+		t.Error("a refused reaction brought Ada back")
+	}
+}

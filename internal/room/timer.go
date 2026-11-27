@@ -51,7 +51,7 @@ func (r *Room) resetTurnTimer() {
 	r.stopTurnTimer()
 	if r.settings.Timer != protocol.Timer30 || r.phase != protocol.PhasePlaying ||
 		r.game == nil || r.game.Winner != game.NoWinner ||
-		!slices.ContainsFunc(r.members, func(m *member) bool { return !m.away }) {
+		!slices.ContainsFunc(r.members, func(m *member) bool { return !m.away || m == r.mover }) {
 		return
 	}
 	d, gen := r.turnTimeout(), r.turnGen
@@ -119,4 +119,13 @@ func (r *Room) resume(m *member) *protocol.Error {
 	}
 	r.touch(m, seat, false) // only a move the engine accepted clears the strikes
 	return nil
+}
+
+// moving marks m as the player whose move is being applied, until the returned
+// function is called. A seat the server was playing for after timeouts is about
+// to be marked present by that move (see touch), so the clock restarted by the
+// move's own snapshot already counts it, and no second snapshot has to follow.
+func (r *Room) moving(m *member) func() {
+	r.mover = m
+	return func() { r.mover = nil }
 }

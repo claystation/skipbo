@@ -254,6 +254,7 @@ type Room struct {
 	turnTimer    *time.Timer
 	turnGen      int       // bumped on every restart, to ignore a stale timer that already fired
 	turnDeadline time.Time // zero when no turn is being timed
+	mover        *member   // whose move is being applied; counts as present when it restarts the clock
 }
 
 func newRoom(m *Manager, code string) *Room {

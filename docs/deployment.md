@@ -37,7 +37,7 @@ Every option is a command-line flag; `PORT`, `SKIPBO_ALLOWED_ORIGINS`, `SKIPBO_L
 | `SKIPBO_LOG_LEVEL` / `-log-level`       | `info`  | Log level: `debug`, `info`, `warn` or `error`. `debug` adds per-connection lines such as failed pings.                              |
 | `SKIPBO_METRICS_ADDR` / `-metrics-addr` | off     | Serve `/metrics` on this separate address, e.g. `127.0.0.1:9090`. Never on the public port; bind to loopback or a private network.  |
 | `-grace`                                | `1m`    | How long a disconnected player keeps their seat before the server plays their turns.                                                |
-| `-idle`                                 | `10m`   | How long a room with nobody connected is kept.                                                                                      |
+| `-idle`                                 | `10m`   | How long a room with nobody present is kept (a connected player counts only while the server is not playing for them).             |
 | `-max-rooms`                            | `1000`  | Cap on open rooms (`0` = unlimited).                                                                                                |
 | `-max-conns`                            | `2000`  | Cap on open WebSockets (`0` = unlimited).                                                                                           |
 

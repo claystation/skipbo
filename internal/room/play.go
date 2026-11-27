@@ -15,6 +15,7 @@ func (r *Room) play(m *member, from protocol.SourceRef, build int) *protocol.Err
 	if err != nil {
 		return err
 	}
+	defer r.moving(m)()
 	src := from.GameSource()
 	card, _ := g.Players[seat].Peek(src) // an invalid source is rejected by the engine below
 	if e := g.Play(seat, src, build); e != nil {
@@ -41,6 +42,7 @@ func (r *Room) discard(m *member, handIndex, pile int) *protocol.Error {
 	if err != nil {
 		return err
 	}
+	defer r.moving(m)()
 	if err := r.discardCard(g, seat, handIndex, pile); err != nil {
 		return moveError(err)
 	}
@@ -67,6 +69,7 @@ func (r *Room) pass(m *member) *protocol.Error {
 	if err != nil {
 		return err
 	}
+	defer r.moving(m)()
 	if err := r.passTurn(g, seat); err != nil {
 		return moveError(err)
 	}
