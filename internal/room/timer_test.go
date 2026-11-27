@@ -284,3 +284,46 @@ func TestSettingsWithoutATimerKeepTheCurrentOne(t *testing.T) {
 		t.Errorf("settings = %+v, want quick with the timer kept", rs)
 	}
 }
+
+func TestAFreshDealGivesAConnectedAwaySeatBack(t *testing.T) {
+	_, r, ps := timedRoom(t, 30*time.Second)
+	expire(r)
+	ps[1].s.Handle(discardMsg(0, 0))
+	expire(r) // Ada is away but still connected
+	r.exec(func() {
+		if !r.members[0].away {
+			t.Fatal("setup: Ada should be away")
+		}
+		if err := r.deal(-1); err != nil {
+			t.Fatal(err)
+		}
+		if r.members[0].away {
+			t.Error("Ada is still away in the new game")
+		}
+	})
+}
+
+func TestResumeAloneDoesNotClearTheStrikes(t *testing.T) {
+	_, r, ps := timedRoom(t, 30*time.Second)
+	expire(r) // strike one
+	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.Resume})
+	ps[1].s.Handle(discardMsg(0, 0))
+	expire(r) // strike two: resume did not reset the count
+	if !roomOf(t, ps[1]).Players[0].Away {
+		t.Error("resume cleared a strike without a move")
+	}
+}
+
+func TestAnAbandonedGamesClockDoesNotPlayTurns(t *testing.T) {
+	_, r, ps := timedRoom(t, 30*time.Second)
+	r.exec(func() {
+		for _, m := range r.members {
+			m.away = true
+		}
+	})
+	before := len(ps[1].conn.all())
+	expire(r)
+	if len(ps[1].conn.all()) != before {
+		t.Error("the clock played a turn in a game nobody is in")
+	}
+}

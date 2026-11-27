@@ -391,6 +391,9 @@ func (r *Room) deal(first int) *protocol.Error {
 	r.starter = r.members[g.Current]
 	for _, x := range r.members {
 		x.ready, x.timeouts = false, 0
+		if x.out != nil { // a seat the server played for after timeouts is theirs again in a fresh game
+			x.away = false
+		}
 	}
 	r.mgr.gamesStarted.Add(1)
 	r.resetTurnTimer()

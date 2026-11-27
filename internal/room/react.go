@@ -24,7 +24,7 @@ func (r *Room) react(m *member, reaction string) *protocol.Error {
 	case r.phase != protocol.PhasePlaying:
 		return reject(protocol.ErrNotInGame, "reactions are only available during a game")
 	case m.away:
-		return reject(protocol.ErrIllegalMove, "away players cannot react")
+		return reject(protocol.ErrIllegalMove, "players who left cannot react")
 	}
 	now := r.mgr.now()
 	if m.reactAt.IsZero() {

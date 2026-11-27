@@ -71,7 +71,7 @@ Events describing a transition are sent immediately **before** the `game_state` 
 | `game_over`           | `seat`          | `seat` emptied their stock pile and won.                        |
 | `player_disconnected` | `seat`          | Connection lost; the grace period started.                      |
 | `player_reconnected`  | `seat`          | The seat is connected again.                                    |
-| `player_away`         | `seat`          | The grace period expired; the server now plays this seat's turns. |
+| `player_away`         | `seat`          | The grace period expired, or the player timed out twice in a row; the server now plays this seat's turns. |
 | `player_left`         | `seat`          | The player left the game for good.                              |
 | `turn_timeout`        | `seat`          | `seat` ran out of time; the server played their turn (see Turn timer). |
 | `reaction`            | `seat`, `reaction` | `seat` sent a quick reaction (see `react`). Sent to everyone including the sender, on its own: no `game_state` follows, so clients must not treat it as part of a snapshot. |

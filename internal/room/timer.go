@@ -64,6 +64,10 @@ func (r *Room) turnExpired(gen int) {
 	if gen != r.turnGen || r.phase != protocol.PhasePlaying {
 		return
 	}
+	if !slices.ContainsFunc(r.members, func(m *member) bool { return !m.away }) {
+		r.stopTurnTimer() // everyone went away while the clock ran: nobody is left to play for
+		return
+	}
 	seat := r.game.Current
 	m := r.members[seat]
 	r.log.Info("turn timed out", "seat", seat)
@@ -112,6 +116,6 @@ func (r *Room) resume(m *member) *protocol.Error {
 	case r.phase != protocol.PhasePlaying:
 		return reject(protocol.ErrNotInGame, "no game is running")
 	}
-	r.touch(m, seat, true)
+	r.touch(m, seat, false) // only a move the engine accepted clears the strikes
 	return nil
 }
