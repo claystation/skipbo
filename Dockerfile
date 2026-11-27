@@ -19,6 +19,8 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/skipbo ./cmd/skipb
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/skipbo /skipbo
+# Mount a directory of images here to replace the default card back (see docs/deployment.md).
+ENV SKIPBO_CARD_BACKS_DIR=/card-backs
 EXPOSE 8080
 USER nonroot:nonroot
 ENTRYPOINT ["/skipbo"]

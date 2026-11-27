@@ -11,7 +11,7 @@ web/ (React SPA) <-- JSON over WebSocket /ws --> internal/server --> internal/ro
 
 - `internal/game`: pure engine, no I/O, seedable RNG. `Game` is the full unredacted state; `Game.ViewFor(seat)` returns the redacted `View`. Wilds are stored as `0` and `Game.Validate()` enforces card conservation (exactly 162 cards).
 - `internal/room`: `Manager` (room registry) plus one goroutine per `Room` that owns the lobby and game. All room state is touched only on that goroutine; connections go through `Session`. Handles reconnect tokens, the grace period, "away" seats played by the server, and idle cleanup.
-- `internal/server`: HTTP and WebSocket plumbing: `/ws`, `/healthz`, a `/metrics` handler served only on the separate `-metrics-addr` listener, the SPA fallback, origin checks, size/rate limits, connection caps.
+- `internal/server`: HTTP and WebSocket plumbing: `/ws`, `/healthz`, optional `/card-backs/` (operator-mounted card-back images, `-card-backs`), a `/metrics` handler served only on the separate `-metrics-addr` listener, the SPA fallback, origin checks, size/rate limits, connection caps.
 - `internal/protocol`: wire message types, strict decoding, error codes, protocol `Version`.
 - `cmd/skipbo`: flags and env config, wiring, graceful shutdown.
 - `web/src`: `net/` (WebSocket client + store), `protocol/` (TS mirror and server-generated fixtures), `screens/`, `components/`, `interaction/`, `motion/`, `sound/`, `settings/`, `styles/` (tokens-based plain CSS).

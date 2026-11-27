@@ -58,6 +58,9 @@ func New(cfg Config, hub Hub, static fs.FS, log *slog.Logger) *Server {
 	// Not served here (see MetricsHandler); a 404 beats the SPA fallback's 200 HTML,
 	// so a scraper still pointed at the public port fails loudly.
 	s.mux.HandleFunc("/metrics", http.NotFound)
+	if cfg.CardBacksDir != "" {
+		s.mux.Handle(cardBackPrefix, &cardBacks{dir: cfg.CardBacksDir})
+	}
 	s.mux.Handle("/", spa(staticOrPlaceholder(static)))
 	return s
 }

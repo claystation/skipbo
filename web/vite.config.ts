@@ -10,6 +10,7 @@ export default defineConfig({
     proxy: {
       '/ws': { target: backend, ws: true },
       '/healthz': backend,
+      '/card-backs': backend,
     },
   },
   test: {

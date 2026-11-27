@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -43,6 +44,8 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 		"comma-separated extra origin hosts allowed to open WebSockets, e.g. play.example.com,*.example.org")
 	metricsAddr := fs.String("metrics-addr", getenv("SKIPBO_METRICS_ADDR"),
 		"serve /metrics on this separate listen address, e.g. 127.0.0.1:9090 (default off)")
+	cardBacks := fs.String("card-backs", getenv("SKIPBO_CARD_BACKS_DIR"),
+		"directory of your own card-back images (png, jpg, webp, gif, avif, svg); one is picked at random each time a card back is shown (default: built-in design)")
 	logLevel := fs.String("log-level", getenv("SKIPBO_LOG_LEVEL"), "log level: debug, info, warn or error (default info)")
 	rooms := room.DefaultConfig()
 	srv := server.DefaultConfig()
@@ -83,6 +86,7 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	if *metricsAddr != "" && strings.TrimSpace(*metricsAddr) == *addr {
 		return settings{}, errors.New("-metrics-addr must differ from -addr")
 	}
+	srv.CardBacksDir = strings.TrimSpace(*cardBacks)
 	var level slog.Level
 	if *logLevel != "" {
 		if err := level.UnmarshalText([]byte(*logLevel)); err != nil {
@@ -131,6 +135,13 @@ func main() {
 	}
 	for _, name := range ignoredEnv(os.Getenv) {
 		log.Warn("ignoring removed environment variable; use the -seed / -stock-size / -turn-timeout flags (testing only)", "name", name)
+	}
+	if d := set.server.CardBacksDir; d != "" {
+		if info, err := os.Stat(d); errors.Is(err, fs.ErrNotExist) {
+			log.Info("card-back directory not found; using the built-in card back", "dir", d)
+		} else if err != nil || !info.IsDir() {
+			log.Warn("card-back directory is not usable; using the built-in card back", "dir", d, "err", err)
+		}
 	}
 	rooms := room.NewManager(log, set.rooms)
 	defer rooms.Close()

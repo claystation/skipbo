@@ -10,6 +10,10 @@ type Config struct {
 	// Origin header (non-browser clients) are not subject to the check.
 	AllowedOrigins []string
 
+	// CardBacksDir, if set, is a directory of images offered as card backs
+	// (served under /card-backs/). Empty keeps the built-in design.
+	CardBacksDir string
+
 	PingInterval time.Duration // how often idle connections are pinged
 	PongTimeout  time.Duration // how long a ping may stay unanswered before the connection is dropped
 	WriteTimeout time.Duration // per-message write deadline

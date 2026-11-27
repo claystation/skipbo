@@ -49,6 +49,10 @@ func TestParseSettings(t *testing.T) {
 			want(func(s *settings) { s.metricsAddr = "127.0.0.1:9091" })},
 		{"log level flag", []string{"-log-level", "debug"}, nil, want(func(s *settings) { s.logLevel = slog.LevelDebug })},
 		{"log level env", nil, map[string]string{"SKIPBO_LOG_LEVEL": "warn"}, want(func(s *settings) { s.logLevel = slog.LevelWarn })},
+		{"card backs env", nil, map[string]string{"SKIPBO_CARD_BACKS_DIR": " /card-backs "},
+			want(func(s *settings) { s.server.CardBacksDir = "/card-backs" })},
+		{"card backs flag", []string{"-card-backs", "/x"}, map[string]string{"SKIPBO_CARD_BACKS_DIR": "/card-backs"},
+			want(func(s *settings) { s.server.CardBacksDir = "/x" })},
 		{"test knobs", []string{"-seed", "42", "-stock-size", "3", "-turn-timeout", "2s"}, nil, want(func(s *settings) {
 			s.rooms.Seed, s.rooms.StockSize, s.rooms.TurnTimeout = 42, 3, 2*time.Second
 		})},
