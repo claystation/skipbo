@@ -35,7 +35,9 @@ export function TurnClock({
   mine: boolean
 }) {
   const left = useSecondsLeft(endsAt)
-  if (left === null) return null
+  // At 0:00 the next snapshot normally arrives at once; if the server stopped
+  // the clock instead (every player is away), a frozen 0:00 would only mislead.
+  if (left === null || left === 0) return null
   const urgent = left <= WARN_SECONDS
   return (
     <span

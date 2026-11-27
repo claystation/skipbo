@@ -23,7 +23,14 @@ describe('TurnClock', () => {
     act(() => void vi.advanceTimersByTime(9_000))
     expect(screen.getByRole('timer')).toHaveTextContent('0:01')
     act(() => void vi.advanceTimersByTime(5_000))
-    expect(screen.getByRole('timer')).toHaveTextContent('0:00')
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+  })
+
+  it('disappears at 0:00 instead of freezing there', () => {
+    render(<TurnClock endsAt={Date.now() + 1_000} mine />)
+    expect(screen.getByRole('timer')).toHaveTextContent('0:01')
+    act(() => void vi.advanceTimersByTime(1_500))
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
   })
 
   it("does not announce someone else's clock", () => {
