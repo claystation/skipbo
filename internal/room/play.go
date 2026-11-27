@@ -20,7 +20,6 @@ func (r *Room) play(m *member, from protocol.SourceRef, build int) *protocol.Err
 	if e := g.Play(seat, src, build); e != nil {
 		return moveError(e)
 	}
-	r.touch(m, seat, true)
 	events := []protocol.Event{event(protocol.EventCardPlayed, seat, build, card)}
 	if len(g.Build[build]) == 0 { // a play always leaves a card, unless it completed the pile
 		events = append(events, protocol.Event{Type: protocol.TypeEvent, Kind: protocol.EventPileCleared, Pile: &build})
@@ -33,6 +32,7 @@ func (r *Room) play(m *member, from protocol.SourceRef, build int) *protocol.Err
 		events = append(events, protocol.Event{Type: protocol.TypeEvent, Kind: protocol.EventGameOver, Seat: &seat})
 	}
 	r.publish(events)
+	r.touch(m, seat, true) // after publish: events must reach clients before any snapshot touch may send
 	return nil
 }
 

@@ -196,7 +196,40 @@ export function Gallery() {
       {table('Table: 4 players', view('game4p'), names(4))}
       {table('Table: pile cleared', view('pileCleared'), names(2))}
       {table('Table: game over', view('gameOver'), names(2))}
-      {table('Table: Quick rules badge', g2, names(2), { stock: 'quick' })}
+      {stage(
+        'Table: turn timer',
+        <GameTable
+          view={g2}
+          players={names(2)}
+          code={code}
+          rules={{ stock: 'classic', timer: '30s' }}
+          turnEndsAt={Date.now() + 24_000}
+        />,
+      )}
+      {stage(
+        'Table: turn timer, last ten seconds',
+        <GameTable
+          view={g2}
+          players={names(2)}
+          code={code}
+          rules={{ stock: 'classic', timer: '30s' }}
+          turnEndsAt={Date.now() + 8_000}
+        />,
+      )}
+      {stage(
+        'Table: you are away after two timeouts',
+        <GameTable
+          view={g2}
+          players={names(2).map((p, i) => (i === 0 ? { ...p, away: true } : p))}
+          code={code}
+          rules={{ stock: 'classic', timer: '30s' }}
+          onResume={() => {}}
+        />,
+      )}
+      {table('Table: Quick rules badge', g2, names(2), {
+        stock: 'quick',
+        timer: 'off',
+      })}
       {stage(
         'Lobby: host picks the rules',
         <LobbyView

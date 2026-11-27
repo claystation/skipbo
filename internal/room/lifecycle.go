@@ -87,8 +87,10 @@ func (r *Room) graceExpired(m *member) {
 	case protocol.PhasePlaying:
 		seat := r.seatOf(m)
 		r.log.Info("player away", "seat", seat)
+		if !m.away { // timeouts may have marked the seat away already, and announced it
+			r.emit(seatEvent(protocol.EventPlayerAway, seat))
+		}
 		m.away = true
-		r.emit(seatEvent(protocol.EventPlayerAway, seat))
 		r.afterPresenceChange()
 		r.autoplay()
 	case protocol.PhaseFinished:
@@ -176,10 +178,16 @@ func (r *Room) rejoin(token string, out Sender) (*member, *protocol.Error) {
 	}
 	r.cancelIdle()
 	r.broadcastRoom()
+	restarted := false
 	if r.turnDeadline.IsZero() { // the clock stopped while everyone was away; restart it before the snapshot goes out
 		r.resetTurnTimer()
+		restarted = !r.turnDeadline.IsZero()
 	}
-	if r.game != nil {
+	switch {
+	case r.game == nil:
+	case restarted:
+		r.broadcastGame() // the others have no turnMs yet either
+	default:
 		out.Send(r.gameMsg(seat))
 	}
 	// Seats that went away while nobody was present could not be played for;

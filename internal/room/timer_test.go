@@ -234,3 +234,26 @@ func TestStrikesDoNotCarryIntoARematch(t *testing.T) {
 		}
 	})
 }
+
+func TestAwayIsAnnouncedOnceWhenTimeoutsAndTheGraceTimerBothApply(t *testing.T) {
+	_, r, ps := timedRoom(t, 30*time.Second)
+	expire(r)
+	ps[1].s.Handle(discardMsg(0, 0))
+	ps[0].s.Close() // Ada drops, then times out twice while her grace period runs
+	expire(r)
+	count := func() (n int) {
+		for _, m := range ps[1].conn.all() {
+			if e, ok := m.(protocol.Event); ok && e.Kind == protocol.EventPlayerAway && *e.Seat == 0 {
+				n++
+			}
+		}
+		return
+	}
+	if count() != 1 {
+		t.Fatalf("player_away count = %d after timeouts, want 1", count())
+	}
+	r.exec(func() { r.graceExpired(r.members[0]) }) // the grace timer fires later
+	if count() != 1 {
+		t.Errorf("player_away announced %d times, want once", count())
+	}
+}
