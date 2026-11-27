@@ -203,7 +203,9 @@ func (m *ClientMessage) validate() error {
 		if m.Settings == nil || !slices.Contains(StockPresets, m.Settings.Stock) {
 			return errors.New("settings.stock must be one of the stock presets")
 		}
-		if !slices.Contains(TimerPresets, m.Settings.Timer) {
+		// A missing timer keeps the room's current one, so a client that predates
+		// the timer can still change the stock preset.
+		if m.Settings.Timer != "" && !slices.Contains(TimerPresets, m.Settings.Timer) {
 			return errors.New("settings.timer must be one of the timer presets")
 		}
 	case React:

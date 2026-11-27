@@ -257,3 +257,30 @@ func TestAwayIsAnnouncedOnceWhenTimeoutsAndTheGraceTimerBothApply(t *testing.T) 
 		t.Errorf("player_away announced %d times, want once", count())
 	}
 }
+
+func TestResumingCatchesUpAwaySeatsAtOnce(t *testing.T) {
+	_, r, ps := timedRoom(t, 30*time.Second)
+	r.exec(func() { r.graceExpired(r.members[1]) }) // Bo is away (grace period over) while Ada plays on
+	expire(r)                                       // Ada: strike one; Bo's turn is auto-played
+	expire(r)                                       // strike two: Ada is away too and the game waits
+	if got := current(r); got != 1 {
+		t.Fatalf("current = %d, want Bo's turn pending while everyone is away", got)
+	}
+	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.Resume})
+	if got := current(r); got != 0 {
+		t.Errorf("current = %d after Ada resumed, want 0: Bo's away turn must be played at once", got)
+	}
+}
+
+func TestSettingsWithoutATimerKeepTheCurrentOne(t *testing.T) {
+	m := newManager(t)
+	_, ps := newLobby(t, m, "Ada", "Bo")
+	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.SetSettings,
+		Settings: &protocol.Settings{Stock: protocol.StockClassic, Timer: protocol.Timer30}})
+	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.SetSettings,
+		Settings: &protocol.Settings{Stock: protocol.StockQuick}}) // an older client: no timer field
+	rs := roomOf(t, ps[1]).Settings
+	if rs.Stock != protocol.StockQuick || rs.Timer != protocol.Timer30 {
+		t.Errorf("settings = %+v, want quick with the timer kept", rs)
+	}
+}

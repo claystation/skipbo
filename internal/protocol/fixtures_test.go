@@ -238,6 +238,7 @@ func TestParseClient(t *testing.T) {
 		`{"type":"set_settings","settings":{"stock":"quick","timer":"30s"}}`,
 		`{"type":"set_settings","settings":{"stock":"classic","timer":"off"}}`,
 		`{"type":"resume"}`,
+		`{"type":"set_settings","settings":{"stock":"quick"}}`, // timer omitted: unchanged
 		`{"type":"react","reaction":"clap"}`,
 		`{"type":"react","reaction":"hurry_up"}`,
 		`{"type":"leave"}`,
@@ -273,7 +274,6 @@ func TestParseClient(t *testing.T) {
 		`{"type":"react"}`,
 		`{"type":"set_settings"}`,
 		`{"type":"set_settings","settings":{}}`,
-		`{"type":"set_settings","settings":{"stock":"quick"}}`,
 		`{"type":"set_settings","settings":{"stock":"quick","timer":"1h"}}`,
 		`{"type":"set_settings","settings":{"stock":"huge"}}`,
 		`{"type":"set_settings","settings":{"stock":"quick","extra":1}}`,

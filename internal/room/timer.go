@@ -99,6 +99,8 @@ func (r *Room) touch(m *member, seat int, moved bool) {
 		r.resetTurnTimer()
 		r.broadcastGame()
 	}
+	// Seats that went away while nobody else was present could not be played for.
+	r.autoplay()
 }
 
 // resume tells the server a player who was marked away after timeouts is back.
