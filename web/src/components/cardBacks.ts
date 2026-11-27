@@ -1,0 +1,55 @@
+import { useEffect, useState } from 'react'
+
+/**
+ * Operator-supplied card-back images, listed by the server at
+ * /card-backs/index.json (empty or missing = built-in design).
+ */
+let images: string[] = []
+const listeners = new Set<() => void>()
+let loading: Promise<void> | undefined
+
+/** Fetches the image list once; failures leave the built-in design in place. */
+export function loadCardBacks(fetcher: typeof fetch = fetch): Promise<void> {
+  loading ??= fetcher('/card-backs/index.json')
+    .then((r) => (r.ok ? r.json() : []))
+    .then((names: unknown) => {
+      images = Array.isArray(names)
+        ? names
+            .filter((n): n is string => typeof n === 'string')
+            .map((n) => `/card-backs/${encodeURIComponent(n)}`)
+        : []
+      listeners.forEach((l) => l())
+    })
+    .catch(() => {})
+  return loading
+}
+
+/** Test hook: replaces the list and forgets any earlier load. */
+export function setCardBacksForTest(list: string[]) {
+  images = list
+  loading = undefined
+  listeners.forEach((l) => l())
+}
+
+function pick(): string | undefined {
+  return images[Math.floor(Math.random() * images.length)]
+}
+
+/**
+ * Picks a random back image when the card mounts (so each newly shown card
+ * back gets a fresh pick), and keeps it for the card's lifetime. If the list
+ * arrives after mount, the pick is made then.
+ */
+export function useCardBack(enabled: boolean): string | undefined {
+  const [img, setImg] = useState<string | undefined>(() =>
+    enabled ? pick() : undefined,
+  )
+  useEffect(() => {
+    if (!enabled) return
+    const fill = () => setImg((cur) => cur ?? pick())
+    fill()
+    listeners.add(fill)
+    return () => void listeners.delete(fill)
+  }, [enabled])
+  return enabled ? img : undefined
+}

@@ -627,6 +627,14 @@
 .sb-card--back > * {
   display: none;
 }
+/* operator-supplied artwork (see components/cardBacks.ts) replaces the pattern */
+.sb-card--back-img {
+  background: var(--back-img) center / cover no-repeat;
+}
+.sb-card--back-img::before,
+.sb-card--back-img::after {
+  display: none;
+}
 
 /* stock top: brass rim */
 .sb-card--stock {

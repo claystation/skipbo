@@ -43,6 +43,8 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 		"comma-separated extra origin hosts allowed to open WebSockets, e.g. play.example.com,*.example.org")
 	metricsAddr := fs.String("metrics-addr", getenv("SKIPBO_METRICS_ADDR"),
 		"serve /metrics on this separate listen address, e.g. 127.0.0.1:9090 (default off)")
+	cardBacks := fs.String("card-backs", getenv("SKIPBO_CARD_BACKS_DIR"),
+		"directory of your own card-back images (png, jpg, webp, gif, avif, svg); one is picked at random each time a card back is shown (default: built-in design)")
 	logLevel := fs.String("log-level", getenv("SKIPBO_LOG_LEVEL"), "log level: debug, info, warn or error (default info)")
 	rooms := room.DefaultConfig()
 	srv := server.DefaultConfig()
@@ -79,6 +81,7 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	if *metricsAddr != "" && strings.TrimSpace(*metricsAddr) == *addr {
 		return settings{}, errors.New("-metrics-addr must differ from -addr")
 	}
+	srv.CardBacksDir = strings.TrimSpace(*cardBacks)
 	var level slog.Level
 	if *logLevel != "" {
 		if err := level.UnmarshalText([]byte(*logLevel)); err != nil {
