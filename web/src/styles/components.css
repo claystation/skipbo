@@ -1824,9 +1824,9 @@ button.sb-pile.is-inert {
     transparent 37deg 60deg
   );
   mask: radial-gradient(circle, #000 5%, transparent 62%);
-  animation: sb-spin 24s linear infinite;
+  animation: sb-beams-spin 24s linear infinite;
 }
-@keyframes sb-spin {
+@keyframes sb-beams-spin {
   to {
     rotate: 360deg;
   }
@@ -2041,6 +2041,12 @@ button.sb-pile.is-inert {
   border-color: rgba(138, 92, 255, 0.55);
   background: #0c0520;
 }
+.sb-stage__form .sb-input:focus {
+  border-color: var(--color-accent);
+}
+.sb-stage__form .sb-input.is-invalid {
+  border-color: var(--color-danger);
+}
 .sb-stage__form .sb-btn--primary {
   position: relative;
   overflow: hidden;
@@ -2061,6 +2067,18 @@ button.sb-pile.is-inert {
   translate: -120% 0;
   animation: sb-shine 3.4s ease-in-out infinite;
   pointer-events: none;
+}
+.sb-stage__form .sb-btn--primary:focus-visible {
+  box-shadow:
+    var(--shadow-focus),
+    0 4px 0 #7a4d00;
+}
+.sb-stage__form .sb-btn--primary:disabled {
+  box-shadow: none;
+}
+.sb-stage__form .sb-btn--primary:disabled::after {
+  animation: none;
+  display: none;
 }
 @keyframes sb-shine {
   0%,
