@@ -81,6 +81,25 @@
   --color-show-cyan: #38e1ff;
   --color-show-violet: #8a5cff;
   --color-show-gold: #ffd35a;
+  --color-show-white: #fff;
+  --color-show-gold-chrome-1: #fffbe0;
+  --color-show-gold-chrome-2: #ffe27a;
+  --color-show-gold-chrome-3: #ffb21f;
+  --color-show-gold-chrome-4: #fff3b5;
+  --color-show-gold-hi: #fff0a8;
+  --color-show-gold-edge: #6a3d00;
+  --color-show-ice-chrome-1: #e8fbff;
+  --color-show-ice-chrome-2: #7defff;
+  --color-show-ice-chrome-3: #2d9cff;
+  --color-show-ice-chrome-4: #eafcff;
+  --color-show-ice-edge: #0b3a70;
+  --color-show-button-edge: #7a4d00;
+  --color-show-on-gold: #2a0a20;
+  --color-show-panel-1: #1c0d38;
+  --color-show-panel-2: #12082a;
+  --color-show-input: #0c0520;
+  --color-show-cord-1: #6b5a8a;
+  --color-show-cord-2: #cfc3e8;
 
   /* ---- Type ---- */
   --font-display: 'Bodoni Moda', 'Didot', 'Bodoni 72', Georgia, serif;
