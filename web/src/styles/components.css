@@ -2029,3 +2029,19 @@ button.sb-pile.is-inert {
     transform: translateY(6px) scale(0.8);
   }
 }
+
+/* Lobby rules (game length) */
+.sb-rules {
+  display: grid;
+  gap: var(--space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.sb-rules__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  cursor: pointer;
+}

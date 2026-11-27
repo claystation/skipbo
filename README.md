@@ -5,7 +5,7 @@ A browser-based multiplayer Skip-Bo for 2–4 players with live updates. Go serv
 ## Rules summary
 
 - 162 cards: 12 × each number 1–12, plus 18 Skip-Bo wilds.
-- Each player has a 30-card stock pile (top face up), a 5-card hand and 4 personal discard piles. First to empty their stock pile wins.
+- Each player has a 30-card stock pile (top face up; the host can pick the **Quick** rules in the lobby for a 15-card stock, kept for rematches), a 5-card hand and 4 personal discard piles. First to empty their stock pile wins.
 - Four shared build piles go from 1 up to 12; a wild takes the next number. A completed pile is recycled into the draw pile.
 - On your turn, draw to 5, then play cards from your hand, stock top or discard tops onto build piles. End the turn by discarding one hand card. Emptying your hand mid-turn draws 5 more.
 
@@ -32,7 +32,7 @@ npm run dev   # Vite dev server with HMR
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-End-to-end tests (in `e2e/`, Playwright) open 2–4 browser contexts in one room and play a seeded game to the end, plus a reload-mid-game and a phone-viewport run. `make e2e` builds everything and runs them (once: `cd e2e && npm ci && npx playwright install chromium`). To target a running server instead, set `E2E_BASE_URL`; start it with `-seed 1 -stock-size 3` so games stay short.
+End-to-end tests (in `e2e/`, Playwright) open 2–4 browser contexts in one room and play a seeded game to the end, plus reload-mid-game, phone-viewport, reaction and room-rules checks. `make e2e` builds everything and runs them (once: `cd e2e && npm ci && npx playwright install chromium`). To target a running server instead, set `E2E_BASE_URL`; start it with `-seed 1 -stock-size 3` so games stay short.
 
 CI (`.github/workflows/ci.yml`) runs the Go checks, the frontend checks, a Docker build (no push) and the E2E suite against that image on every PR.
 

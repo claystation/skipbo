@@ -20,16 +20,17 @@ const Version = 1
 
 // Client → server message types.
 const (
-	CreateRoom = "create_room"
-	JoinRoom   = "join_room"
-	Rejoin     = "rejoin"
-	StartGame  = "start_game"
-	Play       = "play"
-	Discard    = "discard"
-	Pass       = "pass"
-	Rematch    = "rematch"
-	React      = "react"
-	Leave      = "leave"
+	CreateRoom  = "create_room"
+	JoinRoom    = "join_room"
+	Rejoin      = "rejoin"
+	StartGame   = "start_game"
+	Play        = "play"
+	Discard     = "discard"
+	Pass        = "pass"
+	Rematch     = "rematch"
+	React       = "react"
+	SetSettings = "set_settings"
+	Leave       = "leave"
 )
 
 // Server → client message types.
@@ -66,6 +67,16 @@ const (
 // Reactions lists the quick reactions a player can send during a game. The
 // client sends one of these IDs, never free text; clients map them to emoji or labels.
 var Reactions = []string{"clap", "wow", "upside_down", "nice_one", "hurry_up"}
+
+// Stock presets a host can choose in the lobby. The setting is a named rule, not
+// a number, so the stock size can later depend on the player count.
+const (
+	StockClassic = "classic" // official rules: 30 stock cards
+	StockQuick   = "quick"   // short game: 15 stock cards
+)
+
+// StockPresets lists the valid values of Settings.Stock.
+var StockPresets = []string{StockClassic, StockQuick}
 
 // Card sources for play messages.
 const (
@@ -119,6 +130,7 @@ type ClientMessage struct {
 	HandIndex *int       `json:"handIndex,omitempty"` // discard
 	Pile      *int       `json:"pile,omitempty"`      // discard: discard pile
 	Reaction  string     `json:"reaction,omitempty"`  // react: one of Reactions
+	Settings  *Settings  `json:"settings,omitempty"`  // set_settings
 }
 
 // ParseClient decodes and validates one client message. It rejects unknown
@@ -176,6 +188,10 @@ func (m *ClientMessage) validate() error {
 		if !inRange(*m.HandIndex) || !inRange(*m.Pile) {
 			return errors.New("index out of range")
 		}
+	case SetSettings:
+		if m.Settings == nil || !slices.Contains(StockPresets, m.Settings.Stock) {
+			return errors.New("settings.stock must be one of the stock presets")
+		}
 	case React:
 		if !slices.Contains(Reactions, m.Reaction) {
 			return errors.New("unknown reaction")
@@ -231,6 +247,13 @@ type Room struct {
 	MinPlayers int          `json:"minPlayers"`
 	MaxPlayers int          `json:"maxPlayers"`
 	Players    []RoomPlayer `json:"players"`
+	Settings   Settings     `json:"settings"`
+}
+
+// Settings are the rules the host chose for the room. They apply to every game
+// in the room, rematches included.
+type Settings struct {
+	Stock string `json:"stock"` // one of StockPresets
 }
 
 // RoomPlayer is one seat in a room. Away means the connection has been gone

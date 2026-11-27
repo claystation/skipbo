@@ -27,6 +27,27 @@ describe('GameTable', () => {
     expect(screen.getByText('K7QWM')).toBeInTheDocument()
   })
 
+  it('badges a non-classic ruleset and says nothing for the classic one', () => {
+    const { rerender } = render(
+      <GameTable
+        view={view('game2p')}
+        players={players}
+        code="K7QWM"
+        rules={{ stock: 'quick' }}
+      />,
+    )
+    expect(screen.getByText('Quick')).toBeInTheDocument()
+    rerender(
+      <GameTable
+        view={view('game2p')}
+        players={players}
+        code="K7QWM"
+        rules={{ stock: 'classic' }}
+      />,
+    )
+    expect(screen.queryByText('Quick')).not.toBeInTheDocument()
+  })
+
   it('shows the winner instead of a turn indicator when the game is over', () => {
     render(<GameTable view={view('gameOver')} players={players} code="K7QWM" />)
     expect(screen.getByText('Ada wins!')).toBeInTheDocument()

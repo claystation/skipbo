@@ -2,7 +2,12 @@ import { useState } from 'react'
 import { Icon } from '../components/Icon'
 import { useGame, useGameStore } from '../net/context'
 import { errorText } from '../net/errors'
-import type { Room, RoomPlayer } from '../protocol/types'
+import type { Room, RoomPlayer, RoomSettings } from '../protocol/types'
+import {
+  STOCK_PRESET_IDS,
+  STOCK_PRESETS,
+  describeStock,
+} from '../components/rules'
 
 function inviteLink(code: string, origin = location.origin): string {
   return `${origin}/r/${code}`
@@ -18,11 +23,19 @@ export interface LobbyProps {
   room: Room
   onStart: () => void
   onLeave: () => void
+  /** Host only: choose the rules. Omit for a read-only lobby. */
+  onSettings?: (settings: RoomSettings) => void
   error?: string
 }
 
 /** Pure lobby view: roster, invite link and the host-only start button. */
-export function LobbyView({ room, onStart, onLeave, error }: LobbyProps) {
+export function LobbyView({
+  room,
+  onStart,
+  onLeave,
+  onSettings,
+  error,
+}: LobbyProps) {
   const [copied, setCopied] = useState(false)
   const link = inviteLink(room.code)
   const isHost = room.you === room.host
@@ -64,6 +77,32 @@ export function LobbyView({ room, onStart, onLeave, error }: LobbyProps) {
             </button>
           </div>
         </div>
+
+        {isHost && onSettings ? (
+          <fieldset className="sb-field sb-rules">
+            <legend className="sb-label">Game length</legend>
+            {STOCK_PRESET_IDS.map((id) => (
+              <label key={id} className="sb-rules__option">
+                <input
+                  type="radio"
+                  name="stock"
+                  value={id}
+                  checked={room.settings.stock === id}
+                  onChange={() => onSettings({ stock: id })}
+                />
+                <span>
+                  {STOCK_PRESETS[id].label}
+                  <span className="sb-meta">
+                    {' '}
+                    · {STOCK_PRESETS[id].cards} stock cards
+                  </span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        ) : (
+          <p className="sb-help">Rules: {describeStock(room.settings.stock)}</p>
+        )}
 
         <h2 className="sb-label">
           Players ({room.players.length}/{room.maxPlayers})
@@ -143,6 +182,7 @@ export function Lobby({ room }: { room: Room }) {
         store.dismissError()
         store.send({ type: 'start_game' })
       }}
+      onSettings={(settings) => store.send({ type: 'set_settings', settings })}
       onLeave={() => store.leave()}
     />
   )
