@@ -100,8 +100,9 @@ func (r *Room) touch(m *member, seat int, moved bool) {
 	r.log.Info("player back", "seat", seat)
 	r.afterPresenceChange()
 	if r.turnDeadline.IsZero() && r.phase == protocol.PhasePlaying { // the clock stopped while everyone was away
-		r.resetTurnTimer()
-		r.broadcastGame()
+		if r.resetTurnTimer(); !r.turnDeadline.IsZero() { // restarted: tell everyone how long is left
+			r.broadcastGame()
+		}
 	}
 	// Seats that went away while nobody else was present could not be played for.
 	r.autoplay()

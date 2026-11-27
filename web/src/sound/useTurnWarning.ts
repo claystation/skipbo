@@ -18,6 +18,7 @@ export function useTurnWarning(endsAt: number | null, mine: boolean) {
   // (a rejoin, someone else's resume) moves `endsAt` by network jitter only.
   const warned = useRef<number | null>(null)
   useEffect(() => {
+    if (!mine) warned.current = null // a new turn of yours is a new warning, however short turns are
     if (endsAt === null || !mine || !sound) return
     if (warned.current !== null && Math.abs(endsAt - warned.current) < 2_000)
       return

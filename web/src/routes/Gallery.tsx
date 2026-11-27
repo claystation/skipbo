@@ -73,6 +73,8 @@ function Row({ children, ctx = 'lg' }: { children: ReactNode; ctx?: string }) {
 export function Gallery() {
   const [viewport, setViewport] = useState<Viewport>('desktop')
   const [theme, setTheme] = useState<Theme>('dark')
+  // Fixed once per visit: the demo clocks count down from here instead of restarting on every render.
+  const [mountedAt] = useState(() => Date.now())
   const size = viewports[viewport]
   const g2 = view('game2p')
   const opponent = g2.players[1]
@@ -203,7 +205,7 @@ export function Gallery() {
           players={names(2)}
           code={code}
           rules={{ stock: 'classic', timer: '30s' }}
-          turnEndsAt={Date.now() + 24_000}
+          turnEndsAt={mountedAt + 24_000}
         />,
       )}
       {stage(
@@ -213,7 +215,7 @@ export function Gallery() {
           players={names(2)}
           code={code}
           rules={{ stock: 'classic', timer: '30s' }}
-          turnEndsAt={Date.now() + 8_000}
+          turnEndsAt={mountedAt + 8_000}
         />,
       )}
       {stage(
