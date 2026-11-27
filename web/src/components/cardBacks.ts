@@ -12,6 +12,7 @@ let loading: Promise<void> | undefined
 export function loadCardBacks(fetcher: typeof fetch = fetch): Promise<void> {
   loading ??= fetcher('/card-backs/index.json')
     .then((r) => {
+      if (r.status === 404) return [] // feature not configured on this server: nothing to retry
       if (!r.ok) throw new Error(String(r.status))
       return r.json()
     })
@@ -54,7 +55,19 @@ export function useCardBack(enabled: boolean): string | undefined {
     const fill = () => setImg((cur) => cur ?? pick())
     fill()
     listeners.add(fill)
-    return () => void listeners.delete(fill)
+    return () => {
+      listeners.delete(fill)
+      setImg(undefined) // a card turned face-up and back later gets a fresh pick
+    }
   }, [enabled])
   return enabled ? img : undefined
+}
+
+/** Loads the list, retrying a few times with backoff if the server is not reachable yet. */
+export async function loadCardBacksWithRetry(delaysMs = [2000, 5000, 15000]) {
+  for (const d of [0, ...delaysMs]) {
+    if (d) await new Promise((r) => setTimeout(r, d))
+    await loadCardBacks()
+    if (loading) return // a successful load stays cached; a failure clears it
+  }
 }

@@ -1,7 +1,11 @@
 import { act, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Card } from './Card'
-import { loadCardBacks, setCardBacksForTest } from './cardBacks'
+import {
+  loadCardBacks,
+  loadCardBacksWithRetry,
+  setCardBacksForTest,
+} from './cardBacks'
 
 afterEach(() => {
   setCardBacksForTest([])
@@ -68,5 +72,42 @@ describe('custom card backs', () => {
     const { container } = render(<Card value={null} />)
     await act(() => loadCardBacks(good))
     expect(backs(container)).toHaveLength(1)
+  })
+
+  it('retries with backoff until the server answers', async () => {
+    vi.useFakeTimers()
+    try {
+      const f = vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, status: 503 })
+        .mockResolvedValue({
+          ok: true,
+          status: 200,
+          json: async () => ['a.png'],
+        })
+      vi.stubGlobal('fetch', f)
+      const { container } = render(<Card value={null} />)
+      const p = loadCardBacksWithRetry([10])
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20)
+        await p
+      })
+      expect(f).toHaveBeenCalledTimes(2)
+      expect(backs(container)).toHaveLength(1)
+    } finally {
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not retry when the server has no card backs configured (404)', async () => {
+    const f = vi.fn().mockResolvedValue({ ok: false, status: 404 })
+    vi.stubGlobal('fetch', f)
+    try {
+      await loadCardBacksWithRetry([1, 1])
+      expect(f).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

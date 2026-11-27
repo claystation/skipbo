@@ -24,9 +24,9 @@ var cardBackExts = map[string]bool{
 // cardBacks serves images from dir as card backs: GET /card-backs/index.json
 // lists the file names and GET /card-backs/<name> returns one. The directory
 // is rescanned at most every cardBackListTTL, so images can be added or removed
-// without a restart. Only files directly in the directory are exposed; a
-// symlink inside it is followed (volumes often use them), so link only to files
-// you are happy to publish.
+// without a restart. Only files directly in the directory are exposed. Symlinks
+// are followed only while they stay inside the directory (as Kubernetes volumes
+// use them); one pointing outside is ignored.
 type cardBacks struct {
 	dir    string
 	mu     sync.Mutex
@@ -50,12 +50,19 @@ func (c *cardBacks) list() []string {
 
 func (c *cardBacks) scan() []string {
 	names := []string{}
+	root, err := os.OpenRoot(c.dir)
+	if err != nil {
+		return names
+	}
+	defer func() { _ = root.Close() }()
 	entries, err := os.ReadDir(c.dir)
 	if err != nil {
 		return names
 	}
 	for _, e := range entries {
-		if c.allowed(e.Name()) {
+		// Listed files must be openable, or the client would pick a dead image.
+		if f, ok := openImage(root, e.Name()); ok {
+			_ = f.Close()
 			names = append(names, e.Name())
 		}
 	}
@@ -63,26 +70,22 @@ func (c *cardBacks) scan() []string {
 	return names
 }
 
-// allowed reports whether name is a direct, regular, readable image file in the
-// directory. It stats only that one file, so serving does not scan the volume.
-func (c *cardBacks) allowed(name string) bool {
+// openImage opens name as a direct, regular image file of root. root refuses
+// any path, including a symlink target, that leaves the directory.
+func openImage(root *os.Root, name string) (*os.File, bool) {
 	if name == "" || name != path.Base(name) || strings.HasPrefix(name, ".") ||
 		!cardBackExts[strings.ToLower(filepath.Ext(name))] {
-		return false
+		return nil, false
 	}
-	p := filepath.Join(c.dir, name)
-	// Stat follows symlinks, which Docker/Kubernetes volumes often use.
-	info, err := os.Stat(p)
-	if err != nil || !info.Mode().IsRegular() {
-		return false
-	}
-	// Listed files must be openable, or the client would pick a dead image.
-	f, err := os.Open(p)
+	f, err := root.Open(name)
 	if err != nil {
-		return false
+		return nil, false
 	}
-	_ = f.Close()
-	return true
+	if info, err := f.Stat(); err != nil || !info.Mode().IsRegular() {
+		_ = f.Close()
+		return nil, false
+	}
+	return f, true
 }
 
 func (c *cardBacks) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -98,14 +101,16 @@ func (c *cardBacks) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(c.list())
 		return
 	}
-	// Serve only names that the listing itself would return: this rules out
-	// path separators, dot files, non-images and anything else in the volume.
-	if !c.allowed(name) {
+	// Only names the listing would return: no separators, dot files,
+	// non-images, directories or links that leave the directory.
+	root, err := os.OpenRoot(c.dir)
+	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
-	f, err := os.Open(filepath.Join(c.dir, name))
-	if err != nil {
+	defer func() { _ = root.Close() }()
+	f, ok := openImage(root, name)
+	if !ok {
 		http.NotFound(w, r)
 		return
 	}
