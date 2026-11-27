@@ -9,7 +9,9 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
+	"unicode/utf8"
 )
 
 // cardBackPrefix is where the operator's own card-back images are served.
@@ -81,7 +83,9 @@ func (c *cardBacks) scan() []string {
 // openImage opens name as a direct, regular image file of root. root refuses
 // any path, including a symlink target, that leaves the directory.
 func openImage(root *os.Root, name string) (*os.File, bool) {
-	if name == "" || name != path.Base(name) || strings.HasPrefix(name, ".") ||
+	// A name that is not valid UTF-8 would not survive the JSON listing, so
+	// the client could never request it back.
+	if name == "" || !utf8.ValidString(name) || name != path.Base(name) || strings.HasPrefix(name, ".") ||
 		!cardBackExts[strings.ToLower(filepath.Ext(name))] {
 		return nil, false
 	}
@@ -90,7 +94,9 @@ func openImage(root *os.Root, name string) (*os.File, bool) {
 	if info, err := root.Stat(name); err != nil || !info.Mode().IsRegular() {
 		return nil, false
 	}
-	f, err := root.Open(name)
+	// O_NONBLOCK: if the file is swapped for a FIFO after the Stat above, the
+	// open still must not block; the Stat below then rejects it.
+	f, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 	if err != nil {
 		return nil, false
 	}

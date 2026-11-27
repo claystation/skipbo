@@ -131,6 +131,11 @@ func main() {
 	for _, name := range ignoredEnv(os.Getenv) {
 		log.Warn("ignoring removed environment variable; use the -seed / -stock-size flags (testing only)", "name", name)
 	}
+	if d := set.server.CardBacksDir; d != "" {
+		if info, err := os.Stat(d); err != nil || !info.IsDir() {
+			log.Info("card-back directory not found; using the built-in card back", "dir", d)
+		}
+	}
 	rooms := room.NewManager(log, set.rooms)
 	defer rooms.Close()
 	app := server.New(set.server, server.RoomHub(rooms), web.Dist(), log)

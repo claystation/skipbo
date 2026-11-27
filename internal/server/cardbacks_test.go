@@ -65,7 +65,7 @@ func TestCardBacksSymlinksHeadMethodsAndCache(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(dir, "leak.png")); err != nil {
 		t.Fatal(err)
 	}
-	cb := &cardBacks{dir: dir, ttl: 300 * time.Millisecond}
+	cb := &cardBacks{dir: dir, ttl: time.Hour}
 	h := http.Handler(cb)
 	do := func(method, p string) *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
@@ -94,7 +94,9 @@ func TestCardBacksSymlinksHeadMethodsAndCache(t *testing.T) {
 	if w := do(http.MethodGet, "/card-backs/index.json"); strings.Contains(w.Body.String(), "new.png") {
 		t.Errorf("listing not cached: %q", w.Body.String())
 	}
-	time.Sleep(cb.ttl + 100*time.Millisecond)
+	cb.mu.Lock()
+	cb.at = time.Time{} // expire the cache without sleeping
+	cb.mu.Unlock()
 	if w := do(http.MethodGet, "/card-backs/index.json"); !strings.Contains(w.Body.String(), "new.png") {
 		t.Errorf("listing not refreshed: %q", w.Body.String())
 	}
