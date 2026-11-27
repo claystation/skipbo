@@ -8,7 +8,7 @@ const messages: Partial<Record<ErrorCode, string>> = {
   invalid_name:
     'Pick a nickname of 1–20 characters that nobody in the room uses.',
   not_enough_players: 'You need at least 2 players to start.',
-  not_host: 'Only the host can start the game.',
+  not_host: 'Only the host can do that.',
   too_many_rooms: 'The server is busy right now. Try again in a minute.',
   server_busy: 'The server is busy right now. Try again in a minute.',
   rate_limited: 'Slow down a little.',

@@ -9,7 +9,9 @@ import { BuildPile, DiscardPile, DrawPile, StockPile } from '../components/Pile'
 import { Toast } from '../components/Toast'
 import { TurnIndicator } from '../components/TurnIndicator'
 import { fixtures } from '../protocol/fixtures'
-import type { GameView, RoomPlayer } from '../protocol/types'
+import { GameOver } from '../screens/GameOver'
+import { LobbyView } from '../screens/Lobby'
+import type { GameView, RoomPlayer, RoomSettings } from '../protocol/types'
 
 /** Stage sizes from the design boards; the table lays out by container query. */
 const viewports = {
@@ -75,10 +77,23 @@ export function Gallery() {
   const g2 = view('game2p')
   const opponent = g2.players[1]
 
-  const table = (title: string, v: GameView, players: RoomPlayer[]) => (
+  const table = (
+    title: string,
+    v: GameView,
+    players: RoomPlayer[],
+    rules?: RoomSettings,
+  ) => (
     <Section title={title} stage>
       <AppRoot theme={theme} {...size}>
-        <GameTable view={v} players={players} code={code} />
+        <GameTable view={v} players={players} code={code} rules={rules} />
+      </AppRoot>
+    </Section>
+  )
+  const lobby = room('lobby')
+  const stage = (title: string, children: ReactNode) => (
+    <Section title={title} stage>
+      <AppRoot theme={theme} {...size}>
+        {children}
       </AppRoot>
     </Section>
   )
@@ -181,6 +196,32 @@ export function Gallery() {
       {table('Table: 4 players', view('game4p'), names(4))}
       {table('Table: pile cleared', view('pileCleared'), names(2))}
       {table('Table: game over', view('gameOver'), names(2))}
+      {table('Table: Quick rules badge', g2, names(2), { stock: 'quick' })}
+      {stage(
+        'Lobby: host picks the rules',
+        <LobbyView
+          room={{ ...lobby, you: lobby.host }}
+          onStart={() => {}}
+          onLeave={() => {}}
+          onSettings={() => {}}
+        />,
+      )}
+      {stage(
+        'Lobby: guest sees the rules',
+        <LobbyView room={lobby} onStart={() => {}} onLeave={() => {}} />,
+      )}
+      {stage(
+        'Game over: Quick rules',
+        <GameOver
+          view={view('gameOver')}
+          players={names(2)}
+          host={0}
+          rules={lobby.settings}
+          onRematch={() => {}}
+          onStartNow={() => {}}
+          onLeave={() => {}}
+        />,
+      )}
       {table(
         'Table: disconnected players',
         view('game3p'),

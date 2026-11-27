@@ -6,6 +6,7 @@
 # Frontend
 node_modules/
 web/dist/*
+web/*.tsbuildinfo
 !web/dist/.gitkeep
 
 # Editors / OS
