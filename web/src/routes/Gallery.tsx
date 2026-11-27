@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import './gallery.css'
 import { AppRoot } from '../components/AppRoot'
 import { Card } from '../components/Card'
+import { DiscoBall } from '../components/DiscoBall'
 import { GameTable } from '../components/GameTable'
 import { Hand } from '../components/Hand'
 import { OpponentPanel } from '../components/OpponentPanel'
@@ -135,6 +136,11 @@ export function Gallery() {
           <Card value={undefined} emptyHint="1" />
           <Card value={7} selected />
           <Card value={7} disabled onClick={() => {}} />
+        </Row>
+      </Section>
+      <Section title="Disco ball (landing)">
+        <Row>
+          <DiscoBall />
         </Row>
       </Section>
       <Section title="Piles">
