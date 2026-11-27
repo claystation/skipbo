@@ -327,3 +327,59 @@ func TestAnAbandonedGamesClockDoesNotPlayTurns(t *testing.T) {
 		t.Error("the clock played a turn in a game nobody is in")
 	}
 }
+
+func TestARoomWhereEveryoneIsAwayAfterTimeoutsIdlesOut(t *testing.T) {
+	m := newManagerWith(t, Config{GraceTimeout: time.Minute, IdleTimeout: 50 * time.Millisecond, TurnTimeout: 30 * time.Second})
+	code, ps := newLobby(t, m, "Ada", "Bo")
+	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.SetSettings,
+		Settings: &protocol.Settings{Stock: protocol.StockClassic, Timer: protocol.Timer30}})
+	ps[0].do(protocol.StartGame, "", "")
+	r := m.find(code)
+	r.exec(func() { // both players went away after timeouts but their tabs are open
+		for _, x := range r.members {
+			x.away = true
+		}
+		r.afterPresenceChange()
+	})
+	deadline := time.Now().Add(3 * time.Second)
+	for m.find(code) != nil && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if m.find(code) != nil {
+		t.Error("a room nobody is playing in was kept forever")
+	}
+}
+
+func TestComingBackCancelsTheIdleTimer(t *testing.T) {
+	m := newManagerWith(t, Config{GraceTimeout: time.Minute, IdleTimeout: 80 * time.Millisecond, TurnTimeout: 30 * time.Second})
+	code, ps := newLobby(t, m, "Ada", "Bo")
+	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.SetSettings,
+		Settings: &protocol.Settings{Stock: protocol.StockClassic, Timer: protocol.Timer30}})
+	ps[0].do(protocol.StartGame, "", "")
+	r := m.find(code)
+	r.exec(func() {
+		for _, x := range r.members {
+			x.away = true
+		}
+		r.afterPresenceChange()
+	})
+	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.Resume})
+	time.Sleep(250 * time.Millisecond)
+	if m.find(code) == nil {
+		t.Error("the room idled out although Ada came back")
+	}
+}
+
+func TestReactingBringsBackASeatTheServerWasPlayingFor(t *testing.T) {
+	_, r, ps := timedRoom(t, 30*time.Second)
+	expire(r)
+	ps[1].s.Handle(discardMsg(0, 0))
+	expire(r) // Ada is away
+	react(ps[0], "wow")
+	if roomOf(t, ps[1]).Players[0].Away {
+		t.Error("Ada is still away after reacting")
+	}
+	if !sawEvent(ps[1], protocol.EventReaction, 0) {
+		t.Error("the reaction was not delivered")
+	}
+}

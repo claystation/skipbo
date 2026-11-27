@@ -408,8 +408,10 @@ func (r *Room) deal(first int) *protocol.Error {
 
 // holdsSeat reports whether m still has a say in a rematch: they have not
 // left and are not past the grace period. A player whose connection dropped a
-// moment ago still holds their seat, so a reload does not cost them the next game.
-func holdsSeat(m *member) bool { return !m.left && (!m.away || m.out != nil) }
+// moment ago still holds their seat, so a reload does not cost them the next
+// game. That includes a seat the server was playing for after timeouts (away
+// but connected, or inside the grace period after a disconnect).
+func holdsSeat(m *member) bool { return !m.left && (!m.away || m.out != nil || m.grace != nil) }
 
 // rematchReady reports whether a finished game's rematch can start by itself:
 // at least the minimum number of players still hold a seat and all of them

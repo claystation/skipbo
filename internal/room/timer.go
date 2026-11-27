@@ -76,7 +76,7 @@ func (r *Room) turnExpired(gen int) {
 		r.log.Info("player away", "seat", seat, "reason", "timeouts")
 		m.away = true
 		r.emit(seatEvent(protocol.EventPlayerAway, seat))
-		r.broadcastRoom()
+		r.afterPresenceChange() // refreshes the roster, and starts the idle timer if nobody is left
 	}
 	if r.playForSeat(seat) != nil {
 		r.resetTurnTimer() // nothing was published, so the clock must be restarted here
@@ -98,7 +98,7 @@ func (r *Room) touch(m *member, seat int, moved bool) {
 	}
 	m.away, m.timeouts = false, 0
 	r.log.Info("player back", "seat", seat)
-	r.broadcastRoom()
+	r.afterPresenceChange()
 	if r.turnDeadline.IsZero() && r.phase == protocol.PhasePlaying { // the clock stopped while everyone was away
 		r.resetTurnTimer()
 		r.broadcastGame()

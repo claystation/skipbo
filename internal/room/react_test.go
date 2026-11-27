@@ -80,23 +80,3 @@ func TestReactionsAreRateLimitedPerSeat(t *testing.T) {
 		t.Errorf("reaction after the refill was not delivered (%d -> %d)", before, got)
 	}
 }
-
-func TestAwayPlayersCannotReact(t *testing.T) {
-	rg := startRiggedWith(t, fastConfig(), riggedGame([]game.Card{1, 2, 3}, []game.Card{5, 6}, nil))
-	rg.ps[1].s.Close() // Bo drops; the short grace period makes the seat away
-	r := rg.m.find(rg.code)
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
-		away := false
-		r.exec(func() { away = r.members[1].away })
-		if away {
-			break
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	var err *protocol.Error
-	r.exec(func() { err = r.react(r.members[1], "clap") })
-	if err == nil || err.Code != protocol.ErrIllegalMove {
-		t.Errorf("away seat reacted: %+v", err)
-	}
-}

@@ -107,7 +107,7 @@ func (r *Room) removeFromLobby(m *member) {
 }
 
 // afterPresenceChange refreshes everyone's roster and starts the idle timer if
-// nobody is left connected.
+// nobody is left (see occupied).
 func (r *Room) afterPresenceChange() {
 	if len(r.members) == 0 {
 		r.stop("empty")
@@ -122,7 +122,7 @@ func (r *Room) afterPresenceChange() {
 		}
 	}
 	r.broadcastRoom()
-	if r.hasConnected() {
+	if r.occupied() {
 		r.cancelIdle()
 		return
 	}
@@ -133,7 +133,7 @@ func (r *Room) afterPresenceChange() {
 	if r.idle == nil {
 		r.idle = time.AfterFunc(r.mgr.cfg.IdleTimeout, func() {
 			r.post(func() {
-				if !r.hasConnected() {
+				if !r.occupied() {
 					r.stop("idle")
 				}
 			})
@@ -141,8 +141,14 @@ func (r *Room) afterPresenceChange() {
 	}
 }
 
-func (r *Room) hasConnected() bool {
-	return slices.ContainsFunc(r.members, func(m *member) bool { return m.out != nil })
+// occupied reports whether anyone is there: a connected player, and during a
+// game one the server is not playing for. A game whose every player went away
+// after timeouts is idle like one nobody is connected to, so it cannot hold a
+// room slot forever.
+func (r *Room) occupied() bool {
+	return slices.ContainsFunc(r.members, func(m *member) bool {
+		return m.out != nil && (r.phase != protocol.PhasePlaying || !m.away)
+	})
 }
 
 func (r *Room) cancelIdle() {
