@@ -66,6 +66,7 @@ type Game struct {
 	passes  int // consecutive passes; a full round of them is a stalemate
 	rng     *rand.Rand
 	tallies []tally // per-seat counters behind Result; see stats.go
+	result  *Result // computed once, when the game is won
 }
 
 // NoWinner is Game.Winner while the game is still running.

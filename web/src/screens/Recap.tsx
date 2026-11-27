@@ -4,15 +4,29 @@ import { describeAward } from './awards'
 interface Row {
   label: string
   get: (s: PlayerStats) => number
+  /** Mark the highest value. Off where more is not better or worse (discards). */
+  markMost?: boolean
 }
 
 const ROWS: Row[] = [
-  { label: 'Cards played', get: (s) => s.cardsPlayed },
-  { label: 'From stock pile', get: (s) => s.stockPlayed },
+  { label: 'Cards played', get: (s) => s.cardsPlayed, markMost: true },
+  { label: 'From stock pile', get: (s) => s.stockPlayed, markMost: true },
   { label: 'Cards discarded', get: (s) => s.discarded },
-  { label: 'Skip-Bo wilds played', get: (s) => s.wildsPlayed },
-  { label: 'Build piles completed', get: (s) => s.pilesCompleted },
-  { label: 'Most cards in one turn', get: (s) => s.mostInTurn },
+  {
+    label: 'Skip-Bo wilds played',
+    get: (s) => s.wildsPlayed,
+    markMost: true,
+  },
+  {
+    label: 'Build piles completed',
+    get: (s) => s.pilesCompleted,
+    markMost: true,
+  },
+  {
+    label: 'Most cards in one turn',
+    get: (s) => s.mostInTurn,
+    markMost: true,
+  },
 ]
 
 /** A player's award: a medal, the title and the number behind it. */
@@ -53,7 +67,9 @@ export function StatsTable({
         <caption className="sb-sr-only">Game statistics</caption>
         <thead>
           <tr>
-            <td />
+            <th scope="col">
+              <span className="sb-sr-only">Statistic</span>
+            </th>
             {seats.map((seat) => (
               <th key={seat} scope="col">
                 <span className="sb-stats__who">
@@ -77,7 +93,7 @@ export function StatsTable({
               <tr key={row.label}>
                 <th scope="row">{row.label}</th>
                 {values.map((v, i) => {
-                  const best = top > 0 && v === top
+                  const best = row.markMost && top > 0 && v === top
                   return (
                     <td key={seats[i]} className={best ? 'is-best' : undefined}>
                       {v}

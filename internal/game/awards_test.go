@@ -1,8 +1,10 @@
 package game
 
 import (
+	"encoding/json"
 	"math/rand"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -83,6 +85,11 @@ func TestLongestRun(t *testing.T) {
 		{[]Card{3, 9, 8, 7, 2}, 3},
 		{[]Card{9, Wild, 7}, 3},
 		{[]Card{4, 5, 6}, 1},
+		{[]Card{Wild, Wild, Wild}, 3},
+		{[]Card{Wild, Wild, Wild, 5}, 4},
+		{[]Card{Wild, 5, 4}, 3},
+		{[]Card{2, Wild, Wild}, 2}, // a wild cannot stand for 0
+		{[]Card{9, Wild, Wild, 6, 5}, 5},
 	} {
 		if got := longestRun(tc.pile); got != tc.want {
 			t.Errorf("longestRun(%v) = %d, want %d", tc.pile, got, tc.want)
@@ -145,5 +152,61 @@ func TestAwardsWhenEveryoneTies(t *testing.T) {
 	res := g.Result()
 	if res.Awards[0].ID == res.Awards[1].ID {
 		t.Fatalf("shared award: %+v", res.Awards)
+	}
+}
+
+func TestFreshHandsOnlyCountsRealRefills(t *testing.T) {
+	g := fixture()
+	g.Players[0].Hand = []Card{1}
+	g.Players[0].Stock = []Card{2, 9}
+	g.Players[1].Hand = []Card{5}
+	g.Draw = []Card{7, 7, 7, 7, 7}
+	mustOK(t, g.Play(0, Source{FromHand, 0}, 0)) // empties the hand: refilled from the draw pile
+	if got := g.tallyFor(0).bonusDraws; got != 1 {
+		t.Fatalf("bonusDraws = %d, want 1", got)
+	}
+
+	// With nothing left to draw an empty hand stays empty and earns nothing.
+	g = fixture()
+	g.Players[0].Stock = []Card{2, 1}
+	g.Players[1].Hand = []Card{5}
+	mustOK(t, g.Play(0, Source{FromStock, 0}, 0))
+	if got := g.tallyFor(0).bonusDraws; got != 0 {
+		t.Fatalf("bonusDraws = %d, want 0 without a refill", got)
+	}
+}
+
+func TestPassDoesNotCountAsStuck(t *testing.T) {
+	g := fixture()
+	g.Players[0].Stock = []Card{7, 7}
+	g.Players[1].Hand = []Card{12}
+	for range 3 {
+		g.Current = 0
+		mustOK(t, g.Pass(0)) // no hand, nothing to act on
+	}
+	if s := g.tallyFor(0); s.stuckTurns != 0 {
+		t.Fatalf("stuckTurns = %d after passes, want 0", s.stuckTurns)
+	}
+}
+
+func TestStuckWildIsStillSent(t *testing.T) {
+	r := &Result{Stats: []PlayerStats{{}}, Awards: []Award{{ID: AwardStuck, Value: 3, Card: new(int)}}}
+	b, err := json.Marshal(r.Awards[0])
+	if err != nil || !strings.Contains(string(b), `"card":0`) {
+		t.Fatalf("a stuck Skip-Bo must carry card 0: %s (%v)", b, err)
+	}
+}
+
+func TestResultIsNotSharedWithTheGame(t *testing.T) {
+	g := fixture()
+	g.Players[1].Stock = []Card{1}
+	g.Players[1].Hand = []Card{12, 2}
+	g.Current = 1
+	mustOK(t, g.Play(1, Source{FromStock, 0}, 0))
+	v := g.ViewFor(0)
+	v.Result.Awards[0].ID = "changed"
+	v.Result.Stats[0].CardsPlayed = 99
+	if again := g.ViewFor(0); again.Result.Awards[0].ID == "changed" || again.Result.Stats[0].CardsPlayed == 99 {
+		t.Fatal("mutating a view's result changed the game")
 	}
 }

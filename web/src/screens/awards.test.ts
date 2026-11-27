@@ -23,6 +23,12 @@ describe('describeAward', () => {
     })
   })
 
+  it('names a stuck Skip-Bo card', () => {
+    expect(describeAward({ id: 'stuck', value: 3, card: 0 }).title).toBe(
+      'Stuck on a Skip-Bo',
+    )
+  })
+
   it('shows a neutral title for an award id it does not know', () => {
     expect(describeAward({ id: 'from_the_future', value: 3 })).toMatchObject({
       title: 'Good game',

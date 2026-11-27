@@ -118,7 +118,7 @@ const DEFS: Record<string, Def> = {
     '↓',
   ),
   stuck: def(
-    (a) => `Stuck on a ${a.card ?? '?'}`,
+    (a) => `Stuck on a ${a.card === 0 ? 'Skip-Bo' : (a.card ?? '?')}`,
     (v) => `same stock card on top for ${n(v, 'turn', 'turns')}`,
     'funny',
     '≡',

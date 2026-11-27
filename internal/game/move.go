@@ -122,8 +122,13 @@ func (g *Game) Play(player int, from Source, build int) error {
 	case from.Kind == FromStock && len(p.Stock) == 0:
 		g.Winner = player // the game ends the instant a stock pile is empty
 	case len(p.Hand) == 0:
-		g.tallyFor(player).bonusDraws++
 		g.drawTo(p, g.Config.HandSize)
+		if len(p.Hand) > 0 { // with nothing left to draw there is no fresh hand to count
+			g.tallyFor(player).bonusDraws++
+		}
+	}
+	if g.Winner != NoWinner {
+		g.result = g.computeResult()
 	}
 	return nil
 }
@@ -147,7 +152,7 @@ func (g *Game) Discard(player, handIndex, pile int) error {
 	cold := t.turnPlays == 0 && !g.canPlayAny(p) // judged before the card leaves the hand
 	t.Discarded++
 	p.Discard[pile] = append(p.Discard[pile], removeAt(hand, pos))
-	g.closeTurn(player, cold)
+	g.closeTurn(player, true, cold)
 	g.endTurn()
 	return nil
 }
@@ -166,7 +171,7 @@ func (g *Game) Pass(player int) error {
 	if g.passes++; g.passes >= len(g.Players) {
 		g.breakStalemate()
 	}
-	g.closeTurn(player, false)
+	g.closeTurn(player, false, false)
 	g.endTurn()
 	return nil
 }

@@ -1,5 +1,7 @@
 package game
 
+import "slices"
+
 // Result is the game-over recap: the counted stats plus one award per seat.
 // It only exists once the game has a winner.
 type Result struct {
@@ -9,11 +11,11 @@ type Result struct {
 
 // Award is the title a player earned. Clients own the wording: ID picks the
 // title and Value the number in the reason text (for AwardStuck, Value is
-// the number of turns and Card the stuck stock card).
+// the number of turns and Card the stuck stock card, where 0 is a Skip-Bo).
 type Award struct {
 	ID    string `json:"id"`
 	Value int    `json:"value"`
-	Card  int    `json:"card,omitempty"`
+	Card  *int   `json:"card,omitempty"` // a pointer so that a Skip-Bo (0) is still sent
 }
 
 // Award IDs. The first group is the skill awards, the second the funny ones,
@@ -172,20 +174,33 @@ func fallback(_ []facts, f facts) claim {
 	return claim{strength: fallbackStrength, value: f.CardsPlayed}
 }
 
-// Result builds the stats and awards for a finished game, or nil while the
-// game is still running. Awards are handed out so that no two players share
-// one: it picks the assignment with the highest total claim strength, and
-// breaks ties in favour of lower seats and earlier awards, so the outcome is
-// the same for every client and every call.
+// clone returns a copy that shares no memory with r.
+func (r *Result) clone() *Result {
+	return &Result{Stats: slices.Clone(r.Stats), Awards: slices.Clone(r.Awards)}
+}
+
+// Result returns the stats and awards of a finished game, or nil while the
+// game is still running. The caller owns the returned value.
 func (g *Game) Result() *Result {
-	if g.Winner == NoWinner {
+	switch {
+	case g.Winner == NoWinner:
 		return nil
+	case g.result != nil:
+		return g.result.clone()
 	}
+	return g.computeResult() // a Game assembled by hand, whose win was never played
+}
+
+// computeResult builds the stats and awards. Awards are handed out so that no
+// two players share one: it picks the assignment with the highest total claim
+// strength, and breaks ties in favour of lower seats and earlier awards, so
+// the outcome is the same for every client and every call.
+func (g *Game) computeResult() *Result {
 	all := make([]facts, len(g.Players))
 	stats := make([]PlayerStats, len(g.Players))
 	for i := range g.Players {
 		p := &g.Players[i]
-		f := facts{tally: *g.tallyFor(i), seat: i, winner: i == g.Winner, stockLeft: len(p.Stock)}
+		f := facts{tally: g.tallyAt(i), seat: i, winner: i == g.Winner, stockLeft: len(p.Stock)}
 		for _, d := range p.Discard {
 			f.discardCards += len(d)
 			f.deepest = max(f.deepest, len(d))
@@ -212,7 +227,8 @@ func (g *Game) Result() *Result {
 	for i, j := range pick {
 		a := Award{ID: catalogue[j].id, Value: claims[i][j].value}
 		if a.ID == AwardStuck {
-			a.Card = all[i].stuckCard
+			card := all[i].stuckCard
+			a.Card = &card
 		}
 		awards[i] = a
 	}
@@ -251,22 +267,29 @@ func assign(claims [][]claim) []int {
 
 // longestRun is the longest stretch of a discard pile (bottom to top) that
 // counts down by one card at a time, like 9, 8, 7, which a player can later
-// play out in order. A wild continues any run.
+// play out in order. A wild fits anywhere and stands for the number the run
+// needs next; a run that starts with wilds can continue with any number.
 func longestRun(pile []Card) int {
 	best, run := 0, 0
-	var prev Card
+	free := false // the run so far is only wilds, so any number may follow
+	next := 0     // otherwise the number the next card must have
+	start := func(c Card) {
+		run = 1
+		free = c == Wild
+		next = int(c) - 1
+	}
 	for i, c := range pile {
 		switch {
 		case i == 0:
-			run, prev = 1, c
-		case c == Wild && prev > 1:
-			run, prev = run+1, prev-1
-		case c != Wild && prev != Wild && c == prev-1:
-			run, prev = run+1, c
-		case c != Wild && prev == Wild && c >= 1:
-			run, prev = run+1, c // after a wild the next number is free to be one lower
+			start(c)
+		case free && c == Wild:
+			run++
+		case free:
+			run, free, next = run+1, false, int(c)-1
+		case next >= 1 && (c == Wild || int(c) == next):
+			run, next = run+1, next-1
 		default:
-			run, prev = 1, c
+			start(c)
 		}
 		best = max(best, run)
 	}

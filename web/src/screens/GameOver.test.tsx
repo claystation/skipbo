@@ -58,6 +58,9 @@ describe('GameOver', () => {
       .map((e) => e.textContent)
     expect(new Set(titles).size).toBe(4)
     expect(screen.getByRole('table')).toBeInTheDocument()
+    // Discards are not marked: more is not better, and not worse either.
+    const discards = screen.getByRole('row', { name: /Cards discarded/ })
+    expect(discards.querySelector('.is-best')).toBeNull()
     // Winner first, tagged, and every player named in the table header.
     expect(rows[0]).toHaveTextContent(players4[view4.winner!].name)
     expect(rows[0]).toHaveTextContent('Winner')

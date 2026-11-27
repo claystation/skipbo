@@ -30,10 +30,19 @@ type tally struct {
 // tallyFor returns the counters of a seat, creating them on first use so a
 // Game assembled by hand (as tests do) still counts.
 func (g *Game) tallyFor(seat int) *tally {
-	if len(g.tallies) != len(g.Players) {
+	if len(g.tallies) < len(g.Players) {
 		g.tallies = append(g.tallies, make([]tally, len(g.Players)-len(g.tallies))...)
 	}
 	return &g.tallies[seat]
+}
+
+// tallyAt reads a seat's counters without touching the game, so building a
+// view never writes to it. A seat that never moved has all-zero counters.
+func (g *Game) tallyAt(seat int) tally {
+	if seat < len(g.tallies) {
+		return g.tallies[seat]
+	}
+	return tally{}
 }
 
 // recordPlay counts one card moved onto a build pile.
@@ -57,21 +66,24 @@ func (g *Game) recordPlay(seat int, from SourceKind, card Card, onEmpty, complet
 	}
 }
 
-// closeTurn ends the bookkeeping of the current player's turn. cold is true
-// when the turn is ending in a discard although nothing could be played.
-func (g *Game) closeTurn(seat int, cold bool) {
+// closeTurn ends the bookkeeping of the current player's turn. discarded is
+// false for a pass (an empty hand, nothing to act on), which neither extends
+// nor breaks a stuck streak unless the player played from stock first. cold
+// is true when the turn ends in a discard although nothing could be played.
+func (g *Game) closeTurn(seat int, discarded, cold bool) {
 	t := g.tallyFor(seat)
 	if cold {
 		t.coldTurns++
 	}
-	if t.turnStock == 0 && len(g.Players[seat].Stock) > 0 {
+	switch {
+	case t.turnStock > 0:
+		t.stuckStreak = 0
+	case discarded && len(g.Players[seat].Stock) > 0:
 		t.stuckStreak++
-		if t.stuckStreak > t.stuckTurns {
+		if t.stuckStreak > t.stuckTurns { // ties keep the first streak
 			p := g.Players[seat]
 			t.stuckTurns, t.stuckCard = t.stuckStreak, int(p.Stock[len(p.Stock)-1])
 		}
-	} else {
-		t.stuckStreak = 0
 	}
 	t.turnPlays, t.turnStock = 0, 0
 }
