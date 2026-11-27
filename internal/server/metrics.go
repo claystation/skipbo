@@ -6,8 +6,8 @@ import (
 )
 
 // serveMetrics writes counters and gauges in the Prometheus text format.
-// It carries no per-room or per-player data. Like /healthz it is unauthenticated;
-// keep it off the public internet (see the deployment notes in the README).
+// It carries no per-room or per-player data and is unauthenticated, so it is
+// served only by MetricsHandler on the private -metrics-addr listener.
 func (s *Server) serveMetrics(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")

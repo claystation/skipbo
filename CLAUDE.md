@@ -11,7 +11,7 @@ web/ (React SPA) <-- JSON over WebSocket /ws --> internal/server --> internal/ro
 
 - `internal/game`: pure engine, no I/O, seedable RNG. `Game` is the full unredacted state; `Game.ViewFor(seat)` returns the redacted `View`. Wilds are stored as `0` and `Game.Validate()` enforces card conservation (exactly 162 cards).
 - `internal/room`: `Manager` (room registry) plus one goroutine per `Room` that owns the lobby and game. All room state is touched only on that goroutine; connections go through `Session`. Handles reconnect tokens, the grace period, "away" seats played by the server, and idle cleanup.
-- `internal/server`: HTTP and WebSocket plumbing: `/ws`, `/healthz`, `/metrics`, the SPA fallback, origin checks, size/rate limits, connection caps.
+- `internal/server`: HTTP and WebSocket plumbing: `/ws`, `/healthz`, a `/metrics` handler served only on the separate `-metrics-addr` listener, the SPA fallback, origin checks, size/rate limits, connection caps.
 - `internal/protocol`: wire message types, strict decoding, error codes, protocol `Version`.
 - `cmd/skipbo`: flags and env config, wiring, graceful shutdown.
 - `web/src`: `net/` (WebSocket client + store), `protocol/` (TS mirror and server-generated fixtures), `screens/`, `components/`, `interaction/`, `motion/`, `sound/`, `settings/`, `styles/` (tokens-based plain CSS).
@@ -21,21 +21,21 @@ web/ (React SPA) <-- JSON over WebSocket /ws --> internal/server --> internal/ro
 
 Go 1.24, Node 22. Run from the repo root unless noted.
 
-| Task                  | Command                                                                |
-| --------------------- | ---------------------------------------------------------------------- |
-| Run server (:8080)    | `make run` (`PORT` or `-addr` to change; flags listed in the README)   |
-| Build binary          | `make build` (writes `bin/skipbo`)                                     |
-| Go tests (race)       | `make test`                                                            |
-| One Go test           | `go test ./internal/game -run TestName -count=1`                       |
-| Go lint               | `make lint` (`go vet` + `golangci-lint`; needs it installed, CI pins v2.5) |
-| Go format             | `make fmt`                                                             |
-| Frontend dev (HMR)    | `cd web && npm ci && npm run dev` (proxies `/ws` etc. to `SKIPBO_BACKEND`, default `:8080`) |
-| Frontend checks       | `cd web && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build` |
-| One web test          | `cd web && npx vitest run src/path/file.test.tsx` (`-t "name"` to filter) |
-| Format web            | `cd web && npm run format`                                             |
-| E2E (full)            | `make e2e` (first time: `cd e2e && npm ci && npx playwright install chromium`) |
-| One e2e test          | `cd e2e && npx playwright test -g "2 browsers"` (needs a fresh `bin/skipbo`, see below) |
-| Regenerate fixtures   | `go test ./internal/protocol -update`                                  |
+| Task                | Command                                                                                            |
+| ------------------- | -------------------------------------------------------------------------------------------------- |
+| Run server (:8080)  | `make run` (`PORT` or `-addr` to change; flags listed in the README)                               |
+| Build binary        | `make build` (writes `bin/skipbo`)                                                                 |
+| Go tests (race)     | `make test`                                                                                        |
+| One Go test         | `go test ./internal/game -run TestName -count=1`                                                   |
+| Go lint             | `make lint` (`go vet` + `golangci-lint`; needs it installed, CI pins v2.5)                         |
+| Go format           | `make fmt`                                                                                         |
+| Frontend dev (HMR)  | `cd web && npm ci && npm run dev` (proxies `/ws` etc. to `SKIPBO_BACKEND`, default `:8080`)        |
+| Frontend checks     | `cd web && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build` |
+| One web test        | `cd web && npx vitest run src/path/file.test.tsx` (`-t "name"` to filter)                          |
+| Format web          | `cd web && npm run format`                                                                         |
+| E2E (full)          | `make e2e` (first time: `cd e2e && npm ci && npx playwright install chromium`)                     |
+| One e2e test        | `cd e2e && npx playwright test -g "2 browsers"` (needs a fresh `bin/skipbo`, see below)            |
+| Regenerate fixtures | `go test ./internal/protocol -update`                                                              |
 
 CI (`.github/workflows/ci.yml`) runs: `make test`, golangci-lint, the web checks above, a Docker build, and the e2e suite against the Docker image. Match these before pushing.
 
@@ -62,7 +62,7 @@ CI (`.github/workflows/ci.yml`) runs: `make test`, golangci-lint, the web checks
 - The Makefile uses an explicit package list (`./cmd/... ./internal/... ./web`) because `./...` would pick up Go files in `web/node_modules`.
 - E2E is deterministic by design: the server runs with `-seed 1 -stock-size 3`, Playwright runs 1 worker with reduced motion. Set `E2E_BASE_URL` to test an already running server.
 - The dev gallery at `/dev/gallery` renders every component from the fixtures without a backend.
-- `/metrics` and `/healthz` are unauthenticated; don't expose `/metrics` publicly.
+- `/healthz` is unauthenticated. `/metrics` is off by default and lives on the separate `-metrics-addr` listener; keep it on loopback/private.
 
 ## Where to look
 

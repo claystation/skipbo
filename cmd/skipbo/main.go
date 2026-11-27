@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -22,10 +23,11 @@ import (
 
 // settings are the command-line options; some default from an environment variable.
 type settings struct {
-	addr     string
-	logLevel slog.Level
-	rooms    room.Config
-	server   server.Config // includes the allowed origins
+	addr        string
+	metricsAddr string // empty = no metrics listener
+	logLevel    slog.Level
+	rooms       room.Config
+	server      server.Config // includes the allowed origins
 }
 
 // parseSettings reads flags, falling back to PORT and SKIPBO_ALLOWED_ORIGINS
@@ -39,6 +41,8 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	addr := fs.String("addr", defAddr, "listen address (default from PORT)")
 	origins := fs.String("origins", getenv("SKIPBO_ALLOWED_ORIGINS"),
 		"comma-separated extra origin hosts allowed to open WebSockets, e.g. play.example.com,*.example.org")
+	metricsAddr := fs.String("metrics-addr", getenv("SKIPBO_METRICS_ADDR"),
+		"serve /metrics on this separate listen address, e.g. 127.0.0.1:9090 (default off)")
 	logLevel := fs.String("log-level", getenv("SKIPBO_LOG_LEVEL"), "log level: debug, info, warn or error (default info)")
 	rooms := room.DefaultConfig()
 	srv := server.DefaultConfig()
@@ -72,6 +76,9 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	if rooms.MaxRooms < 0 || srv.MaxConns < 0 {
 		return settings{}, errors.New("-max-rooms and -max-conns must not be negative (0 means unlimited)")
 	}
+	if *metricsAddr != "" && strings.TrimSpace(*metricsAddr) == *addr {
+		return settings{}, errors.New("-metrics-addr must differ from -addr")
+	}
 	var level slog.Level
 	if *logLevel != "" {
 		if err := level.UnmarshalText([]byte(*logLevel)); err != nil {
@@ -86,7 +93,7 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 			srv.AllowedOrigins = append(srv.AllowedOrigins, o)
 		}
 	}
-	return settings{addr: *addr, logLevel: level, rooms: rooms, server: srv}, nil
+	return settings{addr: *addr, metricsAddr: strings.TrimSpace(*metricsAddr), logLevel: level, rooms: rooms, server: srv}, nil
 }
 
 // ignoredEnv lists removed test-knob variables that are still set, so a stale
@@ -131,6 +138,27 @@ func main() {
 		IdleTimeout:       120 * time.Second,
 	}
 
+	// Bind before serving anything, so a bad address fails startup cleanly.
+	var metricsSrv *http.Server
+	if set.metricsAddr != "" {
+		ln, err := net.Listen("tcp", set.metricsAddr)
+		if err != nil {
+			log.Error("metrics listen failed", "err", err)
+			os.Exit(1)
+		}
+		metricsSrv = &http.Server{
+			Handler:           app.MetricsHandler(),
+			ReadHeaderTimeout: 5 * time.Second,
+			IdleTimeout:       30 * time.Second,
+		}
+		log.Info("metrics listening", "addr", set.metricsAddr)
+		go func() {
+			if err := metricsSrv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Error("metrics server stopped", "err", err)
+			}
+		}()
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -138,6 +166,9 @@ func main() {
 	go func() {
 		defer close(shutdownDone)
 		<-ctx.Done()
+		if metricsSrv != nil {
+			_ = metricsSrv.Close() // nothing to drain; keep the budget for the sockets
+		}
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := srv.Shutdown(shutdownCtx); err != nil {

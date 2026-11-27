@@ -75,7 +75,11 @@ func TestMetrics(t *testing.T) {
 	mgr := room.NewManager(slog.New(slog.DiscardHandler), room.DefaultConfig())
 	t.Cleanup(mgr.Close)
 	h := New(DefaultConfig(), RoomHub(mgr), fstest.MapFS{}, slog.New(slog.DiscardHandler))
-	rec := get(t, h, "/metrics")
+	if rec := get(t, h, "/metrics"); rec.Code != http.StatusNotFound {
+		t.Fatalf("public /metrics = %d, want 404", rec.Code)
+	}
+	mh := New(DefaultConfig(), RoomHub(mgr), fstest.MapFS{}, slog.New(slog.DiscardHandler)).MetricsHandler()
+	rec := get(t, mh, "/metrics")
 	body := rec.Body.String()
 	if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/plain") {
 		t.Fatalf("got %d %q", rec.Code, rec.Header().Get("Content-Type"))
@@ -93,7 +97,7 @@ func TestMetrics(t *testing.T) {
 	}
 
 	post := httptest.NewRecorder()
-	h.ServeHTTP(post, httptest.NewRequest(http.MethodPost, "/metrics", nil))
+	mh.ServeHTTP(post, httptest.NewRequest(http.MethodPost, "/metrics", nil))
 	if post.Code != http.StatusMethodNotAllowed {
 		t.Errorf("POST /metrics = %d, want 405", post.Code)
 	}
