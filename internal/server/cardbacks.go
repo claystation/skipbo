@@ -33,16 +33,34 @@ func (c cardBacks) list() []string {
 		return names
 	}
 	for _, e := range entries {
-		if !cardBackExts[strings.ToLower(filepath.Ext(e.Name()))] || strings.HasPrefix(e.Name(), ".") {
-			continue
-		}
-		// Stat follows symlinks, which Docker/Kubernetes volumes often use.
-		if info, err := os.Stat(filepath.Join(c.dir, e.Name())); err == nil && info.Mode().IsRegular() {
+		if c.allowed(e.Name()) {
 			names = append(names, e.Name())
 		}
 	}
 	sort.Strings(names)
 	return names
+}
+
+// allowed reports whether name is a direct, regular, readable image file in the
+// directory. It stats only that one file, so serving does not scan the volume.
+func (c cardBacks) allowed(name string) bool {
+	if name == "" || name != path.Base(name) || strings.HasPrefix(name, ".") ||
+		!cardBackExts[strings.ToLower(filepath.Ext(name))] {
+		return false
+	}
+	p := filepath.Join(c.dir, name)
+	// Stat follows symlinks, which Docker/Kubernetes volumes often use.
+	info, err := os.Stat(p)
+	if err != nil || !info.Mode().IsRegular() {
+		return false
+	}
+	// Listed files must be openable, or the client would pick a dead image.
+	f, err := os.Open(p)
+	if err != nil {
+		return false
+	}
+	_ = f.Close()
+	return true
 }
 
 func (c cardBacks) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -60,18 +78,7 @@ func (c cardBacks) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	// Serve only names that the listing itself would return: this rules out
 	// path separators, dot files, non-images and anything else in the volume.
-	if name == "" || name != path.Base(name) {
-		http.NotFound(w, r)
-		return
-	}
-	found := false
-	for _, n := range c.list() {
-		if n == name {
-			found = true
-			break
-		}
-	}
-	if !found {
+	if !c.allowed(name) {
 		http.NotFound(w, r)
 		return
 	}

@@ -28,19 +28,19 @@ services:
 
 ## Configuration
 
-Every option is a command-line flag; `PORT`, `SKIPBO_ALLOWED_ORIGINS`, `SKIPBO_LOG_LEVEL` and `SKIPBO_METRICS_ADDR` also have an environment variable that sets the flag's default (an explicit flag wins). Pass flags after the image name: `docker run ... ghcr.io/claystation/skipbo:latest -max-rooms 200`.
+Every option is a command-line flag; `PORT`, `SKIPBO_ALLOWED_ORIGINS`, `SKIPBO_LOG_LEVEL`, `SKIPBO_METRICS_ADDR` and `SKIPBO_CARD_BACKS_DIR` also have an environment variable that sets the flag's default (an explicit flag wins). Pass flags after the image name: `docker run ... ghcr.io/claystation/skipbo:latest -max-rooms 200`.
 
-| Variable / flag                         | Default | Meaning                                                                                                                             |
-| --------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT` / `-addr`                        | `:8080` | Listen address. `PORT=9000` means `:9000`; in Docker also change the `-p` mapping (the image only exposes 8080).                    |
-| `SKIPBO_ALLOWED_ORIGINS` / `-origins`   | none    | Comma-separated extra origin hosts allowed to open WebSockets (`play.example.com,*.example.org`). The site's own host always works. |
-| `SKIPBO_LOG_LEVEL` / `-log-level`       | `info`  | Log level: `debug`, `info`, `warn` or `error`. `debug` adds per-connection lines such as failed pings.                              |
-| `SKIPBO_METRICS_ADDR` / `-metrics-addr` | off     | Serve `/metrics` on this separate address, e.g. `127.0.0.1:9090`. Never on the public port; bind to loopback or a private network.  |
-| `SKIPBO_CARD_BACKS_DIR` / `-card-backs` | none (image: `/card-backs`) | Directory of your own card-back images; see [Custom card backs](#custom-card-backs). |
-| `-grace`                                | `1m`    | How long a disconnected player keeps their seat before the server plays their turns.                                                |
-| `-idle`                                 | `10m`   | How long a room with nobody connected is kept.                                                                                      |
-| `-max-rooms`                            | `1000`  | Cap on open rooms (`0` = unlimited).                                                                                                |
-| `-max-conns`                            | `2000`  | Cap on open WebSockets (`0` = unlimited).                                                                                           |
+| Variable / flag                         | Default                     | Meaning                                                                                                                             |
+| --------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT` / `-addr`                        | `:8080`                     | Listen address. `PORT=9000` means `:9000`; in Docker also change the `-p` mapping (the image only exposes 8080).                    |
+| `SKIPBO_ALLOWED_ORIGINS` / `-origins`   | none                        | Comma-separated extra origin hosts allowed to open WebSockets (`play.example.com,*.example.org`). The site's own host always works. |
+| `SKIPBO_LOG_LEVEL` / `-log-level`       | `info`                      | Log level: `debug`, `info`, `warn` or `error`. `debug` adds per-connection lines such as failed pings.                              |
+| `SKIPBO_METRICS_ADDR` / `-metrics-addr` | off                         | Serve `/metrics` on this separate address, e.g. `127.0.0.1:9090`. Never on the public port; bind to loopback or a private network.  |
+| `SKIPBO_CARD_BACKS_DIR` / `-card-backs` | none (image: `/card-backs`) | Directory of your own card-back images; see [Custom card backs](#custom-card-backs).                                                |
+| `-grace`                                | `1m`                        | How long a disconnected player keeps their seat before the server plays their turns.                                                |
+| `-idle`                                 | `10m`                       | How long a room with nobody connected is kept.                                                                                      |
+| `-max-rooms`                            | `1000`                      | Cap on open rooms (`0` = unlimited).                                                                                                |
+| `-max-conns`                            | `2000`                      | Cap on open WebSockets (`0` = unlimited).                                                                                           |
 
 ### Custom card backs
 
