@@ -114,7 +114,7 @@ func (r *Room) resume(m *member) *protocol.Error {
 	case seat < 0:
 		return reject(protocol.ErrNotInRoom, "not in this room")
 	case r.phase != protocol.PhasePlaying:
-		return reject(protocol.ErrNotInGame, "no game is running")
+		return nil // the game ended while the click was on its way: nothing to resume
 	}
 	r.touch(m, seat, false) // only a move the engine accepted clears the strikes
 	return nil

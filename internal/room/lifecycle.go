@@ -86,8 +86,8 @@ func (r *Room) graceExpired(m *member) {
 		r.removeFromLobby(m)
 	case protocol.PhasePlaying:
 		seat := r.seatOf(m)
-		r.log.Info("player away", "seat", seat)
-		if !m.away { // timeouts may have marked the seat away already, and announced it
+		if !m.away { // timeouts may have marked the seat away already, and announced and logged it
+			r.log.Info("player away", "seat", seat)
 			r.emit(seatEvent(protocol.EventPlayerAway, seat))
 		}
 		m.away = true

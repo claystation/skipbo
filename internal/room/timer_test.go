@@ -383,3 +383,12 @@ func TestReactingBringsBackASeatTheServerWasPlayingFor(t *testing.T) {
 		t.Error("the reaction was not delivered")
 	}
 }
+
+func TestResumeOutsideAGameIsHarmless(t *testing.T) {
+	m := newManager(t)
+	_, ps := newLobby(t, m, "Ada", "Bo")
+	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.Resume})
+	if got := lastError(ps[0].conn); got != "" {
+		t.Errorf("resume in a lobby: error %q", got)
+	}
+}

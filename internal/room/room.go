@@ -391,7 +391,7 @@ func (r *Room) deal(first int) *protocol.Error {
 	r.starter = r.members[g.Current]
 	for _, x := range r.members {
 		x.ready, x.timeouts = false, 0
-		if x.out != nil { // a seat the server played for after timeouts is theirs again in a fresh game
+		if x.out != nil || x.grace != nil { // a seat the server played for after timeouts is theirs again in a fresh game, also while its owner reconnects
 			x.away = false
 		}
 	}

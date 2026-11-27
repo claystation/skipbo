@@ -12,8 +12,8 @@ const (
 
 // react broadcasts a quick reaction from m's seat to everyone as an event. It
 // is only allowed during a running game. A seat the server was playing for after
-// timeouts is brought back by reacting. Nothing
-// is stored or logged: the event is a transient hint, not part of any snapshot.
+// timeouts is brought back by reacting. Nothing is stored or logged: the event
+// is a transient hint, not part of any snapshot.
 func (r *Room) react(m *member, reaction string) *protocol.Error {
 	seat := r.seatOf(m)
 	if seat >= 0 && r.phase == protocol.PhasePlaying {
