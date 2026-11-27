@@ -21,30 +21,33 @@ type Award struct {
 // Award IDs. The first group is the skill awards, the second the funny ones,
 // the last are the participation fallbacks that keep every award unique.
 const (
-	AwardWildChild      = "wild_child"     // most Skip-Bo cards played
-	AwardCleanDesk      = "clean_desk"     // fewest cards discarded
-	AwardArchitect      = "architect"      // longest descending run on a discard pile
-	AwardComboKing      = "combo_king"     // most plays in a single turn
-	AwardFreshHands     = "fresh_hands"    // most emptied hands
-	AwardPileCloser     = "pile_closer"    // most build piles completed
-	AwardStockSprinter  = "stock_sprinter" // most stock cards played
-	AwardSoClose        = "so_close"       // non-winner with the fewest stock cards left
-	AwardHoarder        = "hoarder"        // most cards on discard piles at the end
-	AwardLeaningTower   = "leaning_tower"  // deepest discard pile
-	AwardColdHands      = "cold_hands"     // most turns with nothing to play
-	AwardDragonsHoard   = "dragons_hoard"  // most wilds still in hand at the end
-	AwardDiscardDumper  = "discard_dumper" // most cards discarded
-	AwardStockSlacker   = "stock_slacker"  // fewest stock cards played
-	AwardNothingToSee   = "nothing_to_see" // fewest cards played
-	AwardStuck          = "stuck"          // the same stock card on top for the most turns
-	AwardWildOnAOne     = "wild_on_a_one"  // most wilds spent on an empty build pile
-	AwardBottomOfPile   = "bottom_of_pile" // most stock cards left at the end
-	AwardSteadyHand     = "steady_hand"    // fallback
-	AwardGoodSport      = "good_sport"     // fallback
-	AwardCoolCustomer   = "cool_customer"  // fallback
-	AwardTableRegular   = "table_regular"  // fallback
-	fallbackStrength    = 0.001            // below any real claim
-	minAssignmentMargin = 1e-9             // totals closer than this count as ties
+	AwardWildChild     = "wild_child"     // most Skip-Bo cards played
+	AwardCleanDesk     = "clean_desk"     // fewest cards discarded
+	AwardArchitect     = "architect"      // longest descending run on a discard pile
+	AwardComboKing     = "combo_king"     // most plays in a single turn
+	AwardFreshHands    = "fresh_hands"    // most emptied hands
+	AwardPileCloser    = "pile_closer"    // most build piles completed
+	AwardStockSprinter = "stock_sprinter" // most stock cards played
+	AwardSoClose       = "so_close"       // non-winner with a quarter of the stock or less left
+	AwardHoarder       = "hoarder"        // most cards on discard piles at the end
+	AwardLeaningTower  = "leaning_tower"  // deepest discard pile
+	AwardColdHands     = "cold_hands"     // most turns with nothing to play
+	AwardDragonsHoard  = "dragons_hoard"  // most wilds still in hand at the end
+	AwardDiscardDumper = "discard_dumper" // most cards discarded
+	AwardStockSlacker  = "stock_slacker"  // fewest stock cards played
+	AwardNothingToSee  = "nothing_to_see" // fewest cards played
+	AwardStuck         = "stuck"          // the same stock card on top for the most turns
+	AwardWildOnAOne    = "wild_on_a_one"  // most wilds spent on an empty build pile
+	AwardBottomOfPile  = "bottom_of_pile" // furthest behind, with half the stock or more left
+	AwardSteadyHand    = "steady_hand"    // fallback
+	AwardGoodSport     = "good_sport"     // fallback
+	AwardCoolCustomer  = "cool_customer"  // fallback
+	AwardTableRegular  = "table_regular"  // fallback
+)
+
+const (
+	fallbackStrength    = 0.001 // below any real claim
+	minAssignmentMargin = 1e-9  // totals closer than this count as ties
 )
 
 // facts is everything an award can look at for one seat once the game is over.
@@ -100,15 +103,15 @@ var catalogue = []awardDef{
 }
 
 // most claims the award for whoever has the highest value, provided it
-// reaches min so that "most wilds" is never given for a single wild.
-func most(min int, get func(facts) int) func([]facts, facts) claim {
+// reaches atLeast so that "most wilds" is never given for a single wild.
+func most(atLeast int, get func(facts) int) func([]facts, facts) claim {
 	return func(all []facts, f facts) claim {
 		top := 0
 		for _, o := range all {
 			top = max(top, get(o))
 		}
 		v := get(f)
-		if v < min || top == 0 {
+		if v < atLeast || top == 0 {
 			return claim{value: v}
 		}
 		return claim{strength: float64(v) / float64(top), value: v}
