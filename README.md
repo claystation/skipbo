@@ -1,4 +1,4 @@
-# Skip-Bo Online
+# Clays SkipBo Paradijs
 
 A browser-based multiplayer Skip-Bo for 2–4 players with live updates. Go server (authoritative game engine, WebSocket) plus a React frontend, shipped as a single binary / Docker image. See [`docs/PLAN.md`](docs/PLAN.md) for the roadmap.
 

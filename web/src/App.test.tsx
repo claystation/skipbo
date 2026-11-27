@@ -20,7 +20,9 @@ function renderAt(path: string) {
 describe('App routes', () => {
   it('renders the landing screen', () => {
     renderAt('/')
-    expect(screen.getByRole('heading', { name: 'Skip-Bo' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Clays SkipBo Paradijs' }),
+    ).toBeInTheDocument()
   })
 
   it('renders the gallery with every table state', async () => {

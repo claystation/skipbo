@@ -74,8 +74,17 @@
   --color-back-2: #0b1e17;
   --color-back-line: rgba(226, 190, 106, 0.4);
 
+  /* ---- Colour: game-show stage (landing screen only) ---- */
+  --color-show-night-0: #0a0414;
+  --color-show-night-1: #160a2b;
+  --color-show-magenta: #ff3fa4;
+  --color-show-cyan: #38e1ff;
+  --color-show-violet: #8a5cff;
+  --color-show-gold: #ffd35a;
+
   /* ---- Type ---- */
   --font-display: 'Bodoni Moda', 'Didot', 'Bodoni 72', Georgia, serif;
+  --font-show: 'Bowlby One', 'Arial Black', system-ui, sans-serif;
   --font-body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-size-xs: 12px;
   --font-size-sm: 13px;
