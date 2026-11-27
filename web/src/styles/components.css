@@ -627,6 +627,18 @@
 .sb-card--back > * {
   display: none;
 }
+/* operator-supplied artwork (see components/cardBacks.ts) replaces the pattern;
+   the built-in gradient stays underneath so a missing or unreadable file
+   still leaves a visible card back */
+.sb-card--back-img {
+  background:
+    var(--back-img) center / cover no-repeat,
+    linear-gradient(160deg, var(--color-back-1), var(--color-back-2));
+}
+.sb-card--back-img::before,
+.sb-card--back-img::after {
+  display: none;
+}
 
 /* stock top: brass rim */
 .sb-card--stock {

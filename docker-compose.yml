@@ -5,4 +5,8 @@ services:
       - "8080:8080"
     environment:
       PORT: "8080"
+    # Optional: your own card-back images (one is picked at random each time a
+    # card back is shown). Files must be world-readable (the image runs as non-root).
+    # volumes:
+    #   - ./card-backs:/card-backs:ro
     restart: unless-stopped

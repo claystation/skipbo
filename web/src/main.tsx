@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { App } from './App'
+import { loadCardBacksWithRetry } from './components/cardBacks'
 import { defaultUrl } from './net/client'
 import { GameProvider } from './net/GameProvider'
 import { createGameStore } from './net/store'
@@ -9,6 +10,8 @@ import './styles/fonts.css'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/components.css'
+
+void loadCardBacksWithRetry()
 
 const store = createGameStore({ url: defaultUrl(location) })
 
