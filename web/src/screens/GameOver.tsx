@@ -58,6 +58,18 @@ export function GameOver({
   onLeave,
 }: GameOverProps) {
   const name = (seat: number) => players[seat]?.name ?? `Player ${seat + 1}`
+  // The avatar and name every player row starts with.
+  const seatLabel = (seat: number) => (
+    <>
+      <span className={`sb-avatar sb-seat-${seat}`} aria-hidden="true">
+        {Array.from(name(seat))[0]}
+      </span>
+      <span className="sb-lobby__name">
+        {name(seat)}
+        {seat === view.you && ' (you)'}
+      </span>
+    </>
+  )
   const winner = view.winner
   const youWon = winner === view.you
   // Fewest stock cards left first: that is how close each player came.
@@ -113,16 +125,7 @@ export function GameOver({
                   style={{ '--i': i } as CSSProperties}
                 >
                   <div className="sb-award__who">
-                    <span
-                      className={`sb-avatar sb-seat-${seat}`}
-                      aria-hidden="true"
-                    >
-                      {Array.from(name(seat))[0]}
-                    </span>
-                    <span className="sb-lobby__name">
-                      {name(seat)}
-                      {seat === view.you && ' (you)'}
-                    </span>
+                    {seatLabel(seat)}
                     {seat === winner && (
                       <span className="sb-award__tag">Winner</span>
                     )}
@@ -147,16 +150,7 @@ export function GameOver({
             <ol className="sb-lobby__players">
               {standings.map(({ seat, left }) => (
                 <li key={seat} className="sb-lobby__player">
-                  <span
-                    className={`sb-avatar sb-seat-${seat}`}
-                    aria-hidden="true"
-                  >
-                    {Array.from(name(seat))[0]}
-                  </span>
-                  <span className="sb-lobby__name">
-                    {name(seat)}
-                    {seat === view.you && ' (you)'}
-                  </span>
+                  {seatLabel(seat)}
                   <span className="sb-lobby__status">{statusOf(seat)}</span>
                   <b>{left}</b>
                 </li>

@@ -72,7 +72,7 @@ export function StatsTable({
         <thead>
           <tr>
             <th scope="col">
-              <span className="sb-sr-only">Statistic</span>
+              <span className="sb-vh">Statistic</span>
             </th>
             {seats.map((seat) => (
               <th key={seat} scope="col">
@@ -98,11 +98,11 @@ export function StatsTable({
               <tr key={row.label}>
                 <th scope="row">{row.label}</th>
                 {values.map((v, i) => {
-                  const best = row.markMost && top > 0 && v === top && !allEqual
+                  const best = row.markMost && !allEqual && v === top
                   return (
                     <td key={seats[i]} className={best ? 'is-best' : undefined}>
                       {v}
-                      {best && <span className="sb-sr-only"> (most)</span>}
+                      {best && <span className="sb-vh"> (most)</span>}
                     </td>
                   )
                 })}

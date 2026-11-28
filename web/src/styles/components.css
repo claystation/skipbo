@@ -2031,17 +2031,6 @@ button.sb-pile.is-inert {
 }
 
 /* ---------- Game over: awards and stats ---------- */
-.sb-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
 .sb-gameover {
   width: min(100%, 44rem);
 }
