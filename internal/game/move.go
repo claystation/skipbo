@@ -127,9 +127,6 @@ func (g *Game) Play(player int, from Source, build int) error {
 			g.tallyFor(player).bonusDraws++
 		}
 	}
-	if g.Winner != NoWinner {
-		g.result = g.computeResult()
-	}
 	return nil
 }
 

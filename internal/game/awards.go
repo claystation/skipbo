@@ -101,15 +101,21 @@ var catalogue = []awardDef{
 	{AwardTableRegular, fallback},
 }
 
+// extent returns the lowest and highest value of get over the players.
+func extent(all []facts, get func(facts) int) (lo, hi int) {
+	lo, hi = get(all[0]), get(all[0])
+	for _, o := range all[1:] {
+		lo, hi = min(lo, get(o)), max(hi, get(o))
+	}
+	return lo, hi
+}
+
 // most claims the award for whoever has the highest value (all of them, on a
 // tie), provided it reaches atLeast so that "most wilds" is never given for a
 // single wild.
 func most(atLeast int, get func(facts) int) func([]facts, facts) claim {
 	return func(all []facts, f facts) claim {
-		top := 0
-		for _, o := range all {
-			top = max(top, get(o))
-		}
+		_, top := extent(all, get)
 		v := get(f)
 		if v < atLeast || v < top { // only the best (or a tie for best) can wear the title
 			return claim{value: v}
@@ -122,10 +128,7 @@ func most(atLeast int, get func(facts) int) func([]facts, facts) claim {
 // players actually differ: a four-way tie on zero is not an achievement.
 func fewest(get func(facts) int) func([]facts, facts) claim {
 	return func(all []facts, f facts) claim {
-		lo, hi := get(all[0]), get(all[0])
-		for _, o := range all {
-			lo, hi = min(lo, get(o)), max(hi, get(o))
-		}
+		lo, hi := extent(all, get)
 		v := get(f)
 		if hi == lo || v > lo {
 			return claim{value: v}
@@ -169,28 +172,14 @@ func fallback(_ []facts, f facts) claim {
 	return claim{strength: fallbackStrength, value: f.CardsPlayed}
 }
 
-// clone returns a copy that shares no memory with r.
-func (r *Result) clone() *Result {
-	c := &Result{Stats: slices.Clone(r.Stats), Awards: slices.Clone(r.Awards)}
-	for i, a := range c.Awards {
-		if a.Card != nil {
-			card := *a.Card
-			c.Awards[i].Card = &card
-		}
-	}
-	return c
-}
-
 // Result returns the stats and awards of a finished game, or nil while the
-// game is still running. The caller owns the returned value.
+// game is still running. It is a pure function of the final state, so every
+// call (one per recipient) returns the same value, and the caller owns it.
 func (g *Game) Result() *Result {
-	switch {
-	case g.Winner == NoWinner:
+	if g.Winner == NoWinner {
 		return nil
-	case g.result != nil:
-		return g.result.clone()
 	}
-	return g.computeResult() // a Game assembled by hand, whose win was never played
+	return g.computeResult()
 }
 
 // computeResult builds the stats and awards. Awards are handed out so that no
@@ -247,13 +236,24 @@ func (g *Game) computeResult() *Result {
 // assign chooses one distinct award per seat with the highest total strength.
 // Of equally good assignments it returns the first found, trying seats in the
 // given order (see computeResult) and awards in catalogue order. The search is
-// factorial, which is instant for MaxPlayers seats and fewer than 30 awards;
-// TestAssignStaysCheap pins those sizes.
+// factorial, which is instant for MaxPlayers seats and fewer than 30 awards
+// (it only looks at awards a seat has a claim to); TestAssignStaysCheap pins
+// those sizes.
 func assign(claims [][]claim, order []int) []int {
-	n, m := len(claims), len(catalogue)
+	n := len(claims)
+	// Only awards a seat has some claim to can be part of the best assignment:
+	// the fallbacks always have one and there are at least as many as seats.
+	options := make([][]int, n)
+	for seat, cs := range claims {
+		for j, c := range cs {
+			if c.strength > 0 {
+				options[seat] = append(options[seat], j)
+			}
+		}
+	}
 	best, cur := make([]int, n), make([]int, n)
 	bestTotal := -1.0
-	used := make([]bool, m)
+	used := make([]bool, len(catalogue))
 	var walk func(k int, total float64)
 	walk = func(k int, total float64) {
 		if k == n {
@@ -263,11 +263,11 @@ func assign(claims [][]claim, order []int) []int {
 			}
 			return
 		}
-		for j := range m {
+		seat := order[k]
+		for _, j := range options[seat] {
 			if used[j] {
 				continue
 			}
-			seat := order[k]
 			used[j], cur[seat] = true, j
 			walk(k+1, total+claims[seat][j].strength)
 			used[j] = false

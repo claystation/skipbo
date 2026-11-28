@@ -23,7 +23,7 @@ type tally struct {
 
 	// Per-turn and per-streak bookkeeping.
 	turnPlays   int
-	turnStock   int
+	playedStock bool // played a stock card this turn
 	stuckStreak int
 }
 
@@ -53,7 +53,7 @@ func (g *Game) recordPlay(seat int, from SourceKind, card Card, onEmpty, complet
 	t.MostInTurn = max(t.MostInTurn, t.turnPlays)
 	if from == FromStock {
 		t.StockPlayed++
-		t.turnStock++
+		t.playedStock = true
 	}
 	if card == Wild {
 		t.WildsPlayed++
@@ -78,8 +78,8 @@ func (g *Game) closeTurn(seat int, discarded, cold bool) {
 	// The winner's last turn is never closed: the game ends on the winning play.
 	// The streak counts consecutive turns that ended with the same stock card on
 	// top. A turn that played from stock exposed a new card, so it starts at 1.
-	if n := len(g.Players[seat].Stock); n > 0 && (discarded || t.turnStock > 0) {
-		if t.turnStock > 0 {
+	if n := len(g.Players[seat].Stock); n > 0 && (discarded || t.playedStock) {
+		if t.playedStock {
 			t.stuckStreak = 1
 		} else {
 			t.stuckStreak++
@@ -88,7 +88,7 @@ func (g *Game) closeTurn(seat int, discarded, cold bool) {
 			t.stuckTurns, t.stuckCard = t.stuckStreak, int(g.Players[seat].Stock[n-1])
 		}
 	}
-	t.turnPlays, t.turnStock = 0, 0
+	t.turnPlays, t.playedStock = 0, false
 }
 
 // canPlayAny reports whether the player has at least one legal play right now.

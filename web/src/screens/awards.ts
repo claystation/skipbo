@@ -163,9 +163,7 @@ const DEFS: Record<string, Def> = {
 /** Title, reason and look of an award; unknown ids get a neutral title. */
 export function describeAward(a: Award): AwardText {
   // Own keys only: an id like "constructor" must not hit Object.prototype.
-  const d = Object.prototype.hasOwnProperty.call(DEFS, a.id)
-    ? DEFS[a.id]
-    : undefined
+  const d = Object.hasOwn(DEFS, a.id) ? DEFS[a.id] : undefined
   if (!d) return { title: 'Good game', reason: '', tone: 'plain', glyph: '•' }
   return {
     title: d.title(a),

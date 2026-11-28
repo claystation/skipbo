@@ -259,16 +259,6 @@ func TestSoCloseNeedsToBeClose(t *testing.T) {
 	}
 }
 
-func TestResultCloneCopiesTheStuckCard(t *testing.T) {
-	card := 7
-	r := &Result{Stats: []PlayerStats{{}}, Awards: []Award{{ID: AwardStuck, Card: &card}}}
-	c := r.clone()
-	*c.Awards[0].Card = 1
-	if card != 7 {
-		t.Fatal("clone shares the card pointer with the original")
-	}
-}
-
 // A title named for the best value never goes to a runner-up.
 func TestMostAndFewestOnlyClaimTheBest(t *testing.T) {
 	all := []facts{
