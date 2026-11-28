@@ -273,18 +273,25 @@ func assign(claims [][]claim) []int {
 // play out in order. A wild fits anywhere and stands for the number the run
 // needs next; a run that starts with wilds can continue with any number.
 func longestRun(pile []Card) int {
-	best, run := 0, 0
-	free := false // the run so far is only wilds, so any number may follow
-	next := 0     // otherwise the number the next card must have
-	start := func(c Card) {
-		run = 1
-		free = c == Wild
-		next = int(c) - 1
+	best := 0
+	for i := range pile { // every start, so a wild can join the card after it
+		best = max(best, runFrom(pile[i:]))
 	}
-	for i, c := range pile {
+	return best
+}
+
+// runFrom is the length of the longest run that begins at pile[0]. A card
+// that cannot join (or squeezes a wild prefix) ends it, but the part before it
+// still counts.
+func runFrom(pile []Card) int {
+	if len(pile) == 0 {
+		return 0
+	}
+	run, best := 1, 1
+	free := pile[0] == Wild  // the run so far is only wilds, so any number may follow
+	next := int(pile[0]) - 1 // otherwise the number the next card must have
+	for _, c := range pile[1:] {
 		switch {
-		case i == 0:
-			start(c)
 		case free && c == Wild:
 			run = min(run+1, MaxValue) // a run cannot count down from more than 12
 		case free:
@@ -293,7 +300,7 @@ func longestRun(pile []Card) int {
 		case next >= 1 && (c == Wild || int(c) == next):
 			run, next = run+1, next-1
 		default:
-			start(c)
+			return best
 		}
 		best = max(best, run)
 	}

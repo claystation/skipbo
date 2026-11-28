@@ -13,6 +13,20 @@ export interface GameOverProps {
   onLeave: () => void
 }
 
+/** Whether the view carries a result that can be laid out for every seat. */
+function usableResult(view: GameView): boolean {
+  const r = view.result
+  const isObject = (x: unknown) => typeof x === 'object' && x !== null
+  return (
+    Array.isArray(r?.stats) &&
+    Array.isArray(r?.awards) &&
+    r.stats.length === view.players.length &&
+    r.awards.length === view.players.length &&
+    r.stats.every(isObject) &&
+    r.awards.every((a) => isObject(a) && typeof a.id === 'string')
+  )
+}
+
 /**
  * Winner announcement, one award per player, the stats table and who is
  * ready for a rematch. Without a result (an older server) it falls back to the
@@ -48,13 +62,7 @@ export function GameOver({
     return p?.connected ? 'Waiting' : 'Reconnecting…'
   }
   // A result that does not cover every seat cannot be laid out; show the plain list instead.
-  const result =
-    Array.isArray(view.result?.stats) &&
-    Array.isArray(view.result?.awards) &&
-    view.result.stats.length === view.players.length &&
-    view.result.awards.length === view.players.length
-      ? view.result
-      : null
+  const result = usableResult(view) ? view.result : null
   const seats = view.players.map((_, seat) => seat)
   const names = seats.map(name)
   return (

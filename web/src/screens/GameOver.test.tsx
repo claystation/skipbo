@@ -76,6 +76,16 @@ describe('GameOver', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(view.players.length)
   })
 
+  it('falls back to the stock list when result entries are not objects', () => {
+    const bad = {
+      stats: [null, null],
+      awards: [null, null],
+    } as unknown as GameView['result']
+    renderOver({ view: { ...view, result: bad } })
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(view.players.length)
+  })
+
   it('falls back to the stock list when the server sends no result', () => {
     renderOver({ view: { ...view, result: null } })
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
