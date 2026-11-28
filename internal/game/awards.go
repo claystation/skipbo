@@ -225,7 +225,13 @@ func (g *Game) computeResult() *Result {
 			claims[i][j] = def.claim(all, f)
 		}
 	}
-	pick := assign(claims)
+	// Ties go to whoever finished closest to winning, then to the lower seat.
+	order := make([]int, len(all))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return all[a].stockLeft - all[b].stockLeft })
+	pick := assign(claims, order)
 	awards := make([]Award, len(all))
 	for i, j := range pick {
 		a := Award{ID: catalogue[j].id, Value: claims[i][j].value}
@@ -239,16 +245,18 @@ func (g *Game) computeResult() *Result {
 }
 
 // assign chooses one distinct award per seat with the highest total strength.
+// Of equally good assignments it returns the first found, trying seats in the
+// given order and awards in catalogue order.
 // Seats are at most MaxPlayers and awards fewer than 30, so searching every
 // combination is instant.
-func assign(claims [][]claim) []int {
+func assign(claims [][]claim, order []int) []int {
 	n, m := len(claims), len(catalogue)
 	best, cur := make([]int, n), make([]int, n)
 	bestTotal := -1.0
 	used := make([]bool, m)
-	var walk func(seat int, total float64)
-	walk = func(seat int, total float64) {
-		if seat == n {
+	var walk func(k int, total float64)
+	walk = func(k int, total float64) {
+		if k == n {
 			if total > bestTotal+minAssignmentMargin {
 				bestTotal = total
 				copy(best, cur)
@@ -259,8 +267,9 @@ func assign(claims [][]claim) []int {
 			if used[j] {
 				continue
 			}
+			seat := order[k]
 			used[j], cur[seat] = true, j
-			walk(seat+1, total+claims[seat][j].strength)
+			walk(k+1, total+claims[seat][j].strength)
 			used[j] = false
 		}
 	}

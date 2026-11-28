@@ -89,7 +89,7 @@ func TestLongestRun(t *testing.T) {
 		{[]Card{Wild, Wild, Wild}, 3},
 		{[]Card{Wild, Wild, Wild, 5}, 4},
 		{[]Card{Wild, 5, 4}, 3},
-		{[]Card{3, Wild, 5, 4}, 3}, // the wild stands for 6
+		{[]Card{3, Wild, 5, 4}, 3},                    // the wild stands for 6
 		{[]Card{Wild, Wild, Wild, Wild, Wild, 11}, 5}, // the wilds alone make 5; only one can sit above an 11
 		{slices.Repeat([]Card{Wild}, 13), 12},
 		{[]Card{2, Wild, Wild}, 2}, // a wild cannot stand for 0
@@ -282,5 +282,38 @@ func TestMostAndFewestOnlyClaimTheBest(t *testing.T) {
 		if got := clean(all, all[i]).strength; got != want {
 			t.Errorf("seat %d fewest discards strength = %v, want %v", i, got, want)
 		}
+	}
+}
+
+// Equally deserving players tie-break on who finished closer, not on the seat number.
+func TestTiesGoToTheCloserFinisher(t *testing.T) {
+	claims := make([][]claim, 3)
+	for seat := range claims {
+		claims[seat] = make([]claim, len(catalogue))
+		claims[seat][0] = claim{strength: 1} // everyone tied for the first award
+		for j := len(catalogue) - 4; j < len(catalogue); j++ {
+			claims[seat][j] = claim{strength: fallbackStrength}
+		}
+	}
+	if got := assign(claims, []int{0, 1, 2})[0]; got != 0 {
+		t.Fatalf("first in order should take the tied award, got award %d", got)
+	}
+	pick := assign(claims, []int{2, 0, 1})
+	if pick[2] != 0 || pick[0] == 0 || pick[1] == 0 {
+		t.Fatalf("seat 2 is first in order and should hold award 0: %v", pick)
+	}
+}
+
+func TestStuckStreakStartsOverAfterAStockPlay(t *testing.T) {
+	g := fixture()
+	g.Players[0].Stock = []Card{9, 9, 1} // the 1 is on top, then a 9
+	g.Players[0].Hand = []Card{12, 12, 12, 12, 12}
+	g.Players[1].Hand = []Card{12, 12, 12, 12, 12}
+	mustOK(t, g.Play(0, Source{FromStock, 0}, 0)) // the 9 is now on top
+	mustOK(t, g.Discard(0, 0, 0))                 // turn ends with the 9 showing: streak 1
+	mustOK(t, g.Discard(1, 0, 0))
+	mustOK(t, g.Discard(0, 0, 0)) // streak 2
+	if s := g.tallyFor(0); s.stuckTurns != 2 || s.stuckCard != 9 {
+		t.Fatalf("stuck = %d turns on %d, want 2 on 9", s.stuckTurns, s.stuckCard)
 	}
 }

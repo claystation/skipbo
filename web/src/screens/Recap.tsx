@@ -62,9 +62,13 @@ export function StatsTable({
   seats: number[]
 }) {
   return (
-    <div className="sb-stats">
+    <div
+      className="sb-stats"
+      role="region"
+      aria-label="Game statistics"
+      tabIndex={0}
+    >
       <table>
-        <caption className="sb-sr-only">Game statistics</caption>
         <thead>
           <tr>
             <th scope="col">

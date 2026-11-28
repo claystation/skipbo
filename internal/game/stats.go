@@ -75,15 +75,19 @@ func (g *Game) closeTurn(seat int, discarded, cold bool) {
 	if cold {
 		t.coldTurns++
 	}
-	switch {
-	case t.turnStock > 0:
-		t.stuckStreak = 0
-	case discarded && len(g.Players[seat].Stock) > 0:
-		t.stuckStreak++
-		if t.stuckStreak > t.stuckTurns { // ties keep the first streak
-			p := g.Players[seat]
-			t.stuckTurns, t.stuckCard = t.stuckStreak, int(p.Stock[len(p.Stock)-1])
+	// The streak counts consecutive turns that ended with the same stock card on
+	// top. A turn that played from stock exposed a new card, so it starts at 1.
+	if n := len(g.Players[seat].Stock); n > 0 && (discarded || t.turnStock > 0) {
+		if t.turnStock > 0 {
+			t.stuckStreak = 1
+		} else {
+			t.stuckStreak++
 		}
+		if t.stuckStreak > t.stuckTurns { // ties keep the first streak
+			t.stuckTurns, t.stuckCard = t.stuckStreak, int(g.Players[seat].Stock[n-1])
+		}
+	} else if t.turnStock > 0 {
+		t.stuckStreak = 0
 	}
 	t.turnPlays, t.turnStock = 0, 0
 }

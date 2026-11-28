@@ -48,7 +48,7 @@ CI (`.github/workflows/ci.yml`) runs: `make test`, golangci-lint, the web checks
 
 ## Hard rules
 
-- **Never leak hidden information.** Anything sent to a client goes through `game.View` / `ViewFor`. Do not serialize `game.Game`, other players' hands, draw-pile order, or hidden stock cards.
+- **Never leak hidden information.** Anything sent to a client goes through `game.View` / `ViewFor`. Do not serialize `game.Game`, other players' hands, draw-pile order, or hidden stock cards. One deliberate exception: once a game is over, `result` (stats and awards, see `docs/protocol.md`) may carry counts derived from hands (wilds left in hand, turns with nothing playable), never the cards themselves.
 - **Clients send intents, never card values.** The server looks cards up itself and validates every move in the engine.
 - **Wire-format changes touch four places together:** `internal/protocol/protocol.go` (source of truth), `docs/protocol.md`, `web/src/protocol/types.ts` (hand-written mirror), and fixtures (`go test ./internal/protocol -update`, then commit the diff in `web/src/protocol/fixtures/`). Bump `protocol.Version` only for breaking changes; additive fields/events are not breaking and clients must ignore unknown ones. The server itself rejects unknown fields.
 - **Room state lives on the room goroutine.** Don't read or mutate it from connection goroutines; use `Session` / `Room.exec`. `Sender.Send` must never block.

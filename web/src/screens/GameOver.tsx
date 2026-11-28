@@ -13,6 +13,15 @@ export interface GameOverProps {
   onLeave: () => void
 }
 
+const STAT_KEYS = [
+  'cardsPlayed',
+  'stockPlayed',
+  'discarded',
+  'wildsPlayed',
+  'pilesCompleted',
+  'mostInTurn',
+] as const
+
 /** Whether the view carries a result that can be laid out for every seat. */
 function usableResult(view: GameView): boolean {
   const r = view.result
@@ -22,8 +31,13 @@ function usableResult(view: GameView): boolean {
     Array.isArray(r?.awards) &&
     r.stats.length === view.players.length &&
     r.awards.length === view.players.length &&
-    r.stats.every(isObject) &&
-    r.awards.every((a) => isObject(a) && typeof a.id === 'string')
+    r.stats.every((st) =>
+      STAT_KEYS.every((k) => typeof st?.[k] === 'number'),
+    ) &&
+    r.awards.every(
+      (a) =>
+        isObject(a) && typeof a.id === 'string' && typeof a.value === 'number',
+    )
   )
 }
 
