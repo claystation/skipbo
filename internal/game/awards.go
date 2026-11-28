@@ -195,8 +195,9 @@ func (g *Game) Result() *Result {
 
 // computeResult builds the stats and awards. Awards are handed out so that no
 // two players share one: it picks the assignment with the highest total claim
-// strength, and breaks ties in favour of lower seats and earlier awards, so
-// the outcome is the same for every client and every call.
+// strength, and breaks ties in favour of whoever finished closest to winning,
+// then lower seats and earlier awards, so the outcome is the same for every
+// client and every call.
 func (g *Game) computeResult() *Result {
 	all := make([]facts, len(g.Players))
 	stats := make([]PlayerStats, len(g.Players))
@@ -245,7 +246,8 @@ func (g *Game) computeResult() *Result {
 
 // assign chooses one distinct award per seat with the highest total strength.
 // Of equally good assignments it returns the first found, trying seats in the
-// given order and awards in catalogue order.
+// given order (see computeResult) and awards in catalogue order. The search is
+// factorial; TestAssignStaysCheap pins the sizes it is meant for.
 // Seats are at most MaxPlayers and awards fewer than 30, so searching every
 // combination is instant.
 func assign(claims [][]claim, order []int) []int {

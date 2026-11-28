@@ -118,6 +118,9 @@ func TestAwardsAreUniqueInRandomGames(t *testing.T) {
 				if turns == maxTurns {
 					t.Fatalf("no winner")
 				}
+				if g.ViewFor(0).Result != nil {
+					t.Fatalf("%d players, seed %d: a running game sent a result", players, seed)
+				}
 				playBotTurn(t, g, rng)
 			}
 			res := g.Result()
@@ -315,5 +318,12 @@ func TestStuckStreakStartsOverAfterAStockPlay(t *testing.T) {
 	mustOK(t, g.Discard(0, 0, 0)) // streak 2
 	if s := g.tallyFor(0); s.stuckTurns != 2 || s.stuckCard != 9 {
 		t.Fatalf("stuck = %d turns on %d, want 2 on 9", s.stuckTurns, s.stuckCard)
+	}
+}
+
+// assign tries every combination, so it only suits a handful of seats and awards.
+func TestAssignStaysCheap(t *testing.T) {
+	if MaxPlayers > 4 || len(catalogue) > 30 {
+		t.Fatalf("assign is factorial: %d seats and %d awards need a smarter search", MaxPlayers, len(catalogue))
 	}
 }
