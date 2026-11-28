@@ -1,5 +1,34 @@
 # Changelog
 
+## [2.0.0](https://github.com/claystation/skipbo/compare/v1.0.0...v2.0.0) (2026-11-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* **server:** scrapers must target the new -metrics-addr listener.
+
+### Features
+
+* post-game awards and stats ([#115](https://github.com/claystation/skipbo/issues/115)) ([440cd13](https://github.com/claystation/skipbo/commit/440cd133f91beb7a8849390195c75800fb61fa53))
+* **room:** Classic and Quick room settings chosen by the host ([#111](https://github.com/claystation/skipbo/issues/111)) ([7781665](https://github.com/claystation/skipbo/commit/778166500341a9f860df31b862cb9f9192bc603a)), closes [#108](https://github.com/claystation/skipbo/issues/108)
+* **room:** one-click rematch with a ready list and rotating start ([#98](https://github.com/claystation/skipbo/issues/98)) ([00aab62](https://github.com/claystation/skipbo/commit/00aab62c0f612c818d2811ffe672da4746ce1855))
+* **room:** optional 30 s turn timer with a 10 s warning ([#113](https://github.com/claystation/skipbo/issues/113)) ([28148b2](https://github.com/claystation/skipbo/commit/28148b2ca12e4cebc00f0d6a0cb6042bb8ec4d40)), closes [#109](https://github.com/claystation/skipbo/issues/109)
+* **room:** quick reactions during a game ([#106](https://github.com/claystation/skipbo/issues/106)) ([2914c3e](https://github.com/claystation/skipbo/commit/2914c3e997431b45fdfc36e4a54177578b80af09))
+* **server:** custom card-back images from a mounted directory ([#114](https://github.com/claystation/skipbo/issues/114)) ([0a98138](https://github.com/claystation/skipbo/commit/0a98138ee602e0b11483f42f799a1c0d8728ab8c))
+* **server:** observability polish: close reasons, active games gauge, -log-level ([#103](https://github.com/claystation/skipbo/issues/103)) ([b173fd8](https://github.com/claystation/skipbo/commit/b173fd8ac61e124289b91774d3d5851815444612))
+* **server:** serve /metrics only on an opt-in private listener ([#101](https://github.com/claystation/skipbo/issues/101)) ([8e6ef7d](https://github.com/claystation/skipbo/commit/8e6ef7d5e0527ffbb3f8e16d2e5e2a9d0ccc5ea2)), closes [#78](https://github.com/claystation/skipbo/issues/78)
+* **web:** rebrand landing screen as Clays SkipBo Paradijs ([#112](https://github.com/claystation/skipbo/issues/112)) ([2482584](https://github.com/claystation/skipbo/commit/2482584b03c7f8e6d8e58f13ce8f58b84bbda97a))
+* **web:** view all cards in your discard piles ([#97](https://github.com/claystation/skipbo/issues/97)) ([57a4f4a](https://github.com/claystation/skipbo/commit/57a4f4a2aa0602ca95bbb4eee723f67d32cb31d8))
+
+
+### Bug Fixes
+
+* **server:** make -seed and -stock-size flag-only ([#100](https://github.com/claystation/skipbo/issues/100)) ([9ff7786](https://github.com/claystation/skipbo/commit/9ff7786d5ddaa86b53314d223ab615738b8aed4d)), closes [#79](https://github.com/claystation/skipbo/issues/79)
+* **web:** dim the source card while dragging ([#87](https://github.com/claystation/skipbo/issues/87)) ([b2bdab1](https://github.com/claystation/skipbo/commit/b2bdab112b31724880c6a9cdf9fa3ad450c4e56a))
+* **web:** hide the unfinished Light theme option ([#105](https://github.com/claystation/skipbo/issues/105)) ([99ba176](https://github.com/claystation/skipbo/commit/99ba176912eff5a9d8d66af73e6e7c301f234808))
+* **web:** make primary button labels readable ([#86](https://github.com/claystation/skipbo/issues/86)) ([c94dd81](https://github.com/claystation/skipbo/commit/c94dd81655a6b4d75df2923efe46f0e38cf3eb2e))
+* **web:** settings cross-tab sync, outside-click dismissal, deferred volume writes ([#99](https://github.com/claystation/skipbo/issues/99)) ([f21a13e](https://github.com/claystation/skipbo/commit/f21a13eb73a755e2ace3c2b7ba20f4ae265ceda8))
+
 ## 1.0.0 (2026-11-18)
 
 
