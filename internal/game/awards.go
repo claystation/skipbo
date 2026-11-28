@@ -137,7 +137,7 @@ func fewest(get func(facts) int) func([]facts, facts) claim {
 // soClose goes to the non-winner who came closest, but only a player who
 // really was close: at most a quarter of the starting stock left. It never
 // overlaps with bottomOfPile, which needs at least half.
-func soClose(all []facts, f facts) claim {
+func soClose(_ []facts, f facts) claim {
 	limit := f.stockSize / 4
 	if f.winner || f.stockLeft > limit {
 		return claim{value: f.stockLeft}
@@ -247,9 +247,8 @@ func (g *Game) computeResult() *Result {
 // assign chooses one distinct award per seat with the highest total strength.
 // Of equally good assignments it returns the first found, trying seats in the
 // given order (see computeResult) and awards in catalogue order. The search is
-// factorial; TestAssignStaysCheap pins the sizes it is meant for.
-// Seats are at most MaxPlayers and awards fewer than 30, so searching every
-// combination is instant.
+// factorial, which is instant for MaxPlayers seats and fewer than 30 awards;
+// TestAssignStaysCheap pins those sizes.
 func assign(claims [][]claim, order []int) []int {
 	n, m := len(claims), len(catalogue)
 	best, cur := make([]int, n), make([]int, n)

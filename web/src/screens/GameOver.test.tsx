@@ -70,6 +70,16 @@ describe('GameOver', () => {
       ).toBeInTheDocument()
   })
 
+  it('does not mark a row where every player has the same value', () => {
+    const same = {
+      stats: view4.result!.stats.map((st) => ({ ...st, pilesCompleted: 1 })),
+      awards: view4.result!.awards,
+    }
+    renderOver({ view: { ...view4, result: same }, players: players4 })
+    const row = screen.getByRole('row', { name: /Build piles completed/ })
+    expect(row.querySelector('.is-best')).toBeNull()
+  })
+
   it('falls back to the stock list for a malformed result', () => {
     renderOver({ view: { ...view, result: {} as GameView['result'] } })
     expect(screen.queryByRole('table')).not.toBeInTheDocument()

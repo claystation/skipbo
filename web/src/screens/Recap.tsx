@@ -93,11 +93,12 @@ export function StatsTable({
           {ROWS.map((row) => {
             const values = seats.map((seat) => row.get(stats[seat]))
             const top = Math.max(...values)
+            const allEqual = values.every((x) => x === values[0])
             return (
               <tr key={row.label}>
                 <th scope="row">{row.label}</th>
                 {values.map((v, i) => {
-                  const best = row.markMost && top > 0 && v === top
+                  const best = row.markMost && top > 0 && v === top && !allEqual
                   return (
                     <td key={seats[i]} className={best ? 'is-best' : undefined}>
                       {v}
