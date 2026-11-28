@@ -160,6 +160,17 @@ describe('game store', () => {
     ])
   })
 
+  it('counts the turn clock from the moment a snapshot arrives', () => {
+    connect(memoryStorage())
+    const now = Date.now()
+    last().recv({ ...game2p, turnMs: 24_000 })
+    const at = store.getState().turnEndsAt
+    expect(at).toBeGreaterThanOrEqual(now + 24_000)
+    expect(at).toBeLessThan(now + 25_000)
+    last().recv(game2p) // no turnMs: the room has no timer
+    expect(store.getState().turnEndsAt).toBeNull()
+  })
+
   it('keeps a reaction out of the events of the next snapshot', () => {
     connect(memoryStorage())
     last().recv({ type: 'event', kind: 'reaction', seat: 1, reaction: 'clap' })

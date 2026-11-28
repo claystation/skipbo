@@ -2,15 +2,17 @@ import { useState, type ReactNode } from 'react'
 import './gallery.css'
 import { AppRoot } from '../components/AppRoot'
 import { Card } from '../components/Card'
+import { DiscoBall } from '../components/DiscoBall'
 import { GameTable } from '../components/GameTable'
 import { Hand } from '../components/Hand'
 import { OpponentPanel } from '../components/OpponentPanel'
 import { BuildPile, DiscardPile, DrawPile, StockPile } from '../components/Pile'
 import { Toast } from '../components/Toast'
 import { TurnIndicator } from '../components/TurnIndicator'
-import { GameOver } from '../screens/GameOver'
 import { fixtures } from '../protocol/fixtures'
-import type { GameView, RoomPlayer } from '../protocol/types'
+import { GameOver } from '../screens/GameOver'
+import { LobbyView } from '../screens/Lobby'
+import type { GameView, RoomPlayer, RoomSettings } from '../protocol/types'
 
 /** Stage sizes from the design boards; the table lays out by container query. */
 const viewports = {
@@ -72,14 +74,29 @@ function Row({ children, ctx = 'lg' }: { children: ReactNode; ctx?: string }) {
 export function Gallery() {
   const [viewport, setViewport] = useState<Viewport>('desktop')
   const [theme, setTheme] = useState<Theme>('dark')
+  // Fixed once per visit: the demo clocks count down from here instead of restarting on every render.
+  const [mountedAt] = useState(() => Date.now())
   const size = viewports[viewport]
   const g2 = view('game2p')
   const opponent = g2.players[1]
 
-  const table = (title: string, v: GameView, players: RoomPlayer[]) => (
+  const table = (
+    title: string,
+    v: GameView,
+    players: RoomPlayer[],
+    rules?: RoomSettings,
+  ) => (
     <Section title={title} stage>
       <AppRoot theme={theme} {...size}>
-        <GameTable view={v} players={players} code={code} />
+        <GameTable view={v} players={players} code={code} rules={rules} />
+      </AppRoot>
+    </Section>
+  )
+  const lobby = room('lobby')
+  const stage = (title: string, children: ReactNode) => (
+    <Section title={title} stage>
+      <AppRoot theme={theme} {...size}>
+        {children}
       </AppRoot>
     </Section>
   )
@@ -136,6 +153,11 @@ export function Gallery() {
           <Card value={undefined} emptyHint="1" />
           <Card value={7} selected />
           <Card value={7} disabled onClick={() => {}} />
+        </Row>
+      </Section>
+      <Section title="Disco ball (landing)">
+        <Row>
+          <DiscoBall />
         </Row>
       </Section>
       <Section title="Piles">
@@ -201,6 +223,65 @@ export function Gallery() {
         'Game over: 4 players, awards and stats',
         view('gameOver4p'),
         names(4),
+      )}
+      {stage(
+        'Table: turn timer',
+        <GameTable
+          view={g2}
+          players={names(2)}
+          code={code}
+          rules={{ stock: 'classic', timer: '30s' }}
+          turnEndsAt={mountedAt + 24_000}
+        />,
+      )}
+      {stage(
+        'Table: turn timer, last ten seconds',
+        <GameTable
+          view={g2}
+          players={names(2)}
+          code={code}
+          rules={{ stock: 'classic', timer: '30s' }}
+          turnEndsAt={mountedAt + 8_000}
+        />,
+      )}
+      {stage(
+        'Table: you are away after two timeouts',
+        <GameTable
+          view={g2}
+          players={names(2).map((p, i) => (i === 0 ? { ...p, away: true } : p))}
+          code={code}
+          rules={{ stock: 'classic', timer: '30s' }}
+          onResume={() => {}}
+        />,
+      )}
+      {table('Table: Quick rules badge', g2, names(2), {
+        stock: 'quick',
+        timer: 'off',
+      })}
+      {stage(
+        'Lobby: host picks the rules',
+        <LobbyView
+          room={{ ...lobby, you: lobby.host }}
+          onStart={() => {}}
+          onLeave={() => {}}
+          onSettings={() => {}}
+        />,
+      )}
+      {stage(
+        'Lobby: guest sees the rules',
+        <LobbyView room={lobby} onStart={() => {}} onLeave={() => {}} />,
+      )}
+      {stage(
+        'Game over: Quick rules',
+        <GameOver
+          view={view('gameOver')}
+          players={names(2)}
+          host={0}
+          rules={lobby.settings}
+          onRematch={() => {}}
+          onStartNow={() => {}}
+          onLeave={() => {}}
+        />,
       )}
       {table(
         'Table: disconnected players',

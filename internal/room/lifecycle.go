@@ -86,9 +86,11 @@ func (r *Room) graceExpired(m *member) {
 		r.removeFromLobby(m)
 	case protocol.PhasePlaying:
 		seat := r.seatOf(m)
-		r.log.Info("player away", "seat", seat)
+		if !m.away { // timeouts may have marked the seat away already, and announced and logged it
+			r.log.Info("player away", "seat", seat)
+			r.emit(seatEvent(protocol.EventPlayerAway, seat))
+		}
 		m.away = true
-		r.emit(seatEvent(protocol.EventPlayerAway, seat))
 		r.afterPresenceChange()
 		r.autoplay()
 	case protocol.PhaseFinished:
@@ -105,7 +107,7 @@ func (r *Room) removeFromLobby(m *member) {
 }
 
 // afterPresenceChange refreshes everyone's roster and starts the idle timer if
-// nobody is left connected.
+// nobody is left (see occupied).
 func (r *Room) afterPresenceChange() {
 	if len(r.members) == 0 {
 		r.stop("empty")
@@ -120,7 +122,7 @@ func (r *Room) afterPresenceChange() {
 		}
 	}
 	r.broadcastRoom()
-	if r.hasConnected() {
+	if r.occupied() {
 		r.cancelIdle()
 		return
 	}
@@ -131,7 +133,7 @@ func (r *Room) afterPresenceChange() {
 	if r.idle == nil {
 		r.idle = time.AfterFunc(r.mgr.cfg.IdleTimeout, func() {
 			r.post(func() {
-				if !r.hasConnected() {
+				if !r.occupied() {
 					r.stop("idle")
 				}
 			})
@@ -139,8 +141,14 @@ func (r *Room) afterPresenceChange() {
 	}
 }
 
-func (r *Room) hasConnected() bool {
-	return slices.ContainsFunc(r.members, func(m *member) bool { return m.out != nil })
+// occupied reports whether anyone is there: a connected player, and during a
+// game one the server is not playing for. A game whose every player went away
+// after timeouts is idle like one nobody is connected to, so it cannot hold a
+// room slot forever.
+func (r *Room) occupied() bool {
+	return slices.ContainsFunc(r.members, func(m *member) bool {
+		return m.out != nil && (r.phase != protocol.PhasePlaying || !m.away)
+	})
 }
 
 func (r *Room) cancelIdle() {
@@ -163,7 +171,7 @@ func (r *Room) rejoin(token string, out Sender) (*member, *protocol.Error) {
 		return nil, reject(protocol.ErrBadToken, "unknown token")
 	}
 	old := m.out
-	m.out, m.away = out, false
+	m.out, m.away, m.timeouts = out, false, 0
 	m.stopGrace()
 	if old != nil {
 		old.Close()
@@ -176,8 +184,17 @@ func (r *Room) rejoin(token string, out Sender) (*member, *protocol.Error) {
 	}
 	r.cancelIdle()
 	r.broadcastRoom()
-	if r.game != nil {
-		out.Send(protocol.GameState{Type: protocol.TypeGameState, View: r.game.ViewFor(seat)})
+	restarted := false
+	if r.turnDeadline.IsZero() { // the clock stopped while everyone was away; restart it before the snapshot goes out
+		r.resetTurnTimer()
+		restarted = !r.turnDeadline.IsZero()
+	}
+	switch {
+	case r.game == nil:
+	case restarted:
+		r.broadcastGame() // the others have no turnMs yet either
+	default:
+		out.Send(r.gameMsg(seat))
 	}
 	// Seats that went away while nobody was present could not be played for;
 	// now that someone is back, catch the game up.
@@ -193,18 +210,26 @@ func (r *Room) autoplay() {
 		return
 	}
 	for r.phase == protocol.PhasePlaying && r.members[r.game.Current].away {
-		g, seat := r.game, r.game.Current
-		var err error
-		if len(g.Players[seat].Hand) > 0 {
-			err = r.discardCard(g, seat, 0, 0)
-		} else {
-			err = r.passTurn(g, seat)
-		}
-		if err != nil {
-			r.log.Error("autoplay", "seat", seat, "err", err)
+		if err := r.playForSeat(r.game.Current); err != nil {
 			return
 		}
 	}
+}
+
+// playForSeat ends seat's turn the way the server does for an away player:
+// discard the first hand card on the first discard pile, or pass with an empty hand.
+func (r *Room) playForSeat(seat int) error {
+	g := r.game
+	var err error
+	if len(g.Players[seat].Hand) > 0 {
+		err = r.discardCard(g, seat, 0, 0)
+	} else {
+		err = r.passTurn(g, seat)
+	}
+	if err != nil {
+		r.log.Error("autoplay", "seat", seat, "err", err)
+	}
+	return err
 }
 
 // stopGrace cancels a pending grace timer; gen also invalidates one that has

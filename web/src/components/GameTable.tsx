@@ -1,6 +1,13 @@
 import { useState, type CSSProperties } from 'react'
-import type { GameView, ReactionId, RoomPlayer } from '../protocol/types'
+import type {
+  GameView,
+  ReactionId,
+  RoomPlayer,
+  RoomSettings,
+} from '../protocol/types'
 import type { ShownReaction } from '../net/store'
+import { rulesBadge } from './rules'
+import { TurnClock } from './TurnClock'
 import { ReactionBubble } from './ReactionBubble'
 import { ReactionPicker } from './ReactionPicker'
 import { REACTIONS } from './reactions'
@@ -23,6 +30,12 @@ export interface GameTableProps {
   /** Indexed by seat. */
   players: PlayerInfo[]
   code: string
+  /** The room's rules; a non-classic preset is shown as a badge. */
+  rules?: RoomSettings
+  /** When the current turn ends (this device's clock), or null/omitted without a turn timer. */
+  turnEndsAt?: number | null
+  /** Called by the "I'm back" button shown while the server plays your turns. */
+  onResume?: () => void
   /** Makes the table playable; without it the table is a static picture. */
   controls?: TableControls
   /** Events behind this snapshot, for animation; omit for a static table. */
@@ -49,6 +62,9 @@ export function GameTable({
   view,
   players,
   code,
+  rules,
+  turnEndsAt,
+  onResume,
   controls,
   motion,
   reactions,
@@ -105,6 +121,12 @@ export function GameTable({
             <span>Room</span>
             <b>{code}</b>
           </span>
+          {rules && rulesBadge(rules) && (
+            <span className="sb-roomchip">
+              <span>Rules</span>
+              <b>{rulesBadge(rules)}</b>
+            </span>
+          )}
         </div>
         {over ? (
           <Toast
@@ -120,6 +142,7 @@ export function GameTable({
           />
         )}
         <div className="sb-hud__right">
+          {!over && <TurnClock endsAt={turnEndsAt ?? null} mine={mine} />}
           {bubbles.get(view.you) && (
             <ReactionBubble reaction={bubbles.get(view.you)!.reaction} />
           )}
@@ -137,6 +160,21 @@ export function GameTable({
           </span>
         ))}
       </div>
+
+      {!over && onResume && info(view.you).away && (
+        <div className="sb-banner" role="alert">
+          <span>
+            You ran out of time twice. The server is playing your turns.
+          </span>
+          <button
+            type="button"
+            className="sb-btn sb-btn--primary"
+            onClick={onResume}
+          >
+            I’m back
+          </button>
+        </div>
+      )}
 
       <div className="sb-opps" style={{ '--n': n - 1 } as CSSProperties}>
         {opponents.map((seat, k) => (

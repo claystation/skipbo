@@ -27,6 +27,44 @@ describe('GameTable', () => {
     expect(screen.getByText('K7QWM')).toBeInTheDocument()
   })
 
+  it('badges a non-classic ruleset and says nothing for the classic one', () => {
+    const { rerender } = render(
+      <GameTable
+        view={view('game2p')}
+        players={players}
+        code="K7QWM"
+        rules={{ stock: 'quick', timer: 'off' }}
+      />,
+    )
+    expect(screen.getByText('Quick')).toBeInTheDocument()
+    rerender(
+      <GameTable
+        view={view('game2p')}
+        players={players}
+        code="K7QWM"
+        rules={{ stock: 'classic', timer: 'off' }}
+      />,
+    )
+    expect(screen.queryByText('Quick')).not.toBeInTheDocument()
+  })
+
+  it('shows the clock, and lets an away player say they are back', () => {
+    const onResume = vi.fn()
+    const away = players.map((p, i) => (i === 0 ? { ...p, away: true } : p))
+    render(
+      <GameTable
+        view={view('game2p')}
+        players={away}
+        code="K7QWM"
+        turnEndsAt={Date.now() + 20_000}
+        onResume={onResume}
+      />,
+    )
+    expect(screen.getByRole('timer')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'I’m back' }))
+    expect(onResume).toHaveBeenCalled()
+  })
+
   it('shows the winner instead of a turn indicator when the game is over', () => {
     render(<GameTable view={view('gameOver')} players={players} code="K7QWM" />)
     expect(screen.getByText('Ada wins!')).toBeInTheDocument()

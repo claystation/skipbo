@@ -53,5 +53,10 @@
     "kind": "reaction",
     "seat": 1,
     "reaction": "clap"
+  },
+  {
+    "type": "event",
+    "kind": "turn_timeout",
+    "seat": 1
   }
 ]

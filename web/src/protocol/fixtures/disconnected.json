@@ -29,6 +29,10 @@
         "away": true,
         "ready": false
       }
-    ]
+    ],
+    "settings": {
+      "stock": "classic",
+      "timer": "off"
+    }
   }
 }

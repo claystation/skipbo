@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -43,6 +44,8 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 		"comma-separated extra origin hosts allowed to open WebSockets, e.g. play.example.com,*.example.org")
 	metricsAddr := fs.String("metrics-addr", getenv("SKIPBO_METRICS_ADDR"),
 		"serve /metrics on this separate listen address, e.g. 127.0.0.1:9090 (default off)")
+	cardBacks := fs.String("card-backs", getenv("SKIPBO_CARD_BACKS_DIR"),
+		"directory of your own card-back images (png, jpg, webp, gif, avif, svg); one is picked at random each time a card back is shown (default: built-in design)")
 	logLevel := fs.String("log-level", getenv("SKIPBO_LOG_LEVEL"), "log level: debug, info, warn or error (default info)")
 	rooms := room.DefaultConfig()
 	srv := server.DefaultConfig()
@@ -51,16 +54,20 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	fs.DurationVar(&rooms.GraceTimeout, "grace", rooms.GraceTimeout,
 		"how long a disconnected player keeps their seat before the server plays for them")
 	fs.DurationVar(&rooms.IdleTimeout, "idle", rooms.IdleTimeout,
-		"how long a room with nobody connected is kept")
+		"how long a room with nobody present is kept (a connected player counts only while the server is not playing for them)")
 	// Test knobs are flags only: an environment variable could leak into a
 	// production deployment (shared env file, copied compose file) unnoticed.
 	fs.Int64Var(&rooms.Seed, "seed", 0, "testing only: fixed shuffle seed for every game (0 = random)")
-	fs.IntVar(&rooms.StockSize, "stock-size", 0, "testing only: stock pile size (0 = official 30)")
+	fs.IntVar(&rooms.StockSize, "stock-size", 0, "testing only: stock pile size for every game, overriding the host's rules preset (0 = use the preset)")
+	fs.DurationVar(&rooms.TurnTimeout, "turn-timeout", 0, "testing only: turn length in rooms with the turn timer on (0 = 30s)")
 	if err := fs.Parse(args); err != nil {
 		return settings{}, err
 	}
 	if rooms.GraceTimeout <= 0 || rooms.IdleTimeout <= 0 {
 		return settings{}, errors.New("-grace and -idle must be positive")
+	}
+	if rooms.TurnTimeout < 0 {
+		return settings{}, errors.New("-turn-timeout must not be negative")
 	}
 	if rooms.StockSize < 0 {
 		return settings{}, errors.New("-stock-size must not be negative")
@@ -79,6 +86,7 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	if *metricsAddr != "" && strings.TrimSpace(*metricsAddr) == *addr {
 		return settings{}, errors.New("-metrics-addr must differ from -addr")
 	}
+	srv.CardBacksDir = strings.TrimSpace(*cardBacks)
 	var level slog.Level
 	if *logLevel != "" {
 		if err := level.UnmarshalText([]byte(*logLevel)); err != nil {
@@ -121,12 +129,19 @@ func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: set.logLevel}))
 	slog.SetDefault(log)
 
-	if set.rooms.Seed != 0 || set.rooms.StockSize != 0 {
-		log.Warn("test settings active: games use a fixed shuffle seed and/or a non-standard stock size",
-			"seed", set.rooms.Seed, "stockSize", set.rooms.StockSize)
+	if set.rooms.Seed != 0 || set.rooms.StockSize != 0 || set.rooms.TurnTimeout != 0 {
+		log.Warn("test settings active: games use a fixed shuffle seed, a non-standard stock size and/or a shortened turn timer",
+			"seed", set.rooms.Seed, "stockSize", set.rooms.StockSize, "turnTimeout", set.rooms.TurnTimeout)
 	}
 	for _, name := range ignoredEnv(os.Getenv) {
-		log.Warn("ignoring removed environment variable; use the -seed / -stock-size flags (testing only)", "name", name)
+		log.Warn("ignoring removed environment variable; use the -seed / -stock-size / -turn-timeout flags (testing only)", "name", name)
+	}
+	if d := set.server.CardBacksDir; d != "" {
+		if info, err := os.Stat(d); errors.Is(err, fs.ErrNotExist) {
+			log.Info("card-back directory not found; using the built-in card back", "dir", d)
+		} else if err != nil || !info.IsDir() {
+			log.Warn("card-back directory is not usable; using the built-in card back", "dir", d, "err", err)
+		}
 	}
 	rooms := room.NewManager(log, set.rooms)
 	defer rooms.Close()

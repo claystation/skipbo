@@ -4,13 +4,13 @@ Real browsers play real games against the real binary. Tests live in `tests/game
 
 ## What runs
 
-Six tests: 2, 3 and 4 browsers each play a seeded game to the end and then start a rematch (the 2-browser one plays the rematch out too), one player reloads mid-game and gets their seat back, a phone-sized viewport finishes a game, and a reaction sent by one player reaches the other.
+Eight tests: 2, 3 and 4 browsers each play a seeded game to the end and then start a rematch (the 2-browser one plays the rematch out too), one player reloads mid-game and gets their seat back, a phone-sized viewport finishes a game, a reaction sent by one player reaches the other, and the host's Quick rules show for the guest and on the table, and a player who runs out of time has the turn played for them.
 
 ## Running
 
 - Everything: `make e2e` from the repo root (builds `web/dist`, then the binary, then runs the suite). First time: `cd e2e && npm ci && npx playwright install chromium`.
 - One test: `cd e2e && npx playwright test -g "2 browsers"`.
-- Against an already running server: set `E2E_BASE_URL`, and start that server with `-seed 1 -stock-size 3`. CI does this against the Docker image.
+- Against an already running server: set `E2E_BASE_URL`, and start that server with `-seed 1 -stock-size 3 -turn-timeout 2s`. CI does this against the Docker image.
 - Type check: `npm run typecheck`. CI runs it before the tests.
 
 ## Build order (the usual cause of failures)

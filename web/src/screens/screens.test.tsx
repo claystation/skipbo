@@ -81,6 +81,37 @@ describe('LobbyView', () => {
     expect(screen.getByRole('button', { name: 'Start game' })).toBeDisabled()
   })
 
+  it('lets the host pick the game length and shows it read-only to guests', async () => {
+    const onSettings = vi.fn()
+    const { rerender } = render(
+      <LobbyView
+        room={host}
+        onStart={() => {}}
+        onLeave={() => {}}
+        onSettings={onSettings}
+      />,
+    )
+    expect(screen.getByRole('radio', { name: /Quick/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Turn timer/ })).toBeChecked()
+    await userEvent.click(screen.getByRole('checkbox', { name: /Turn timer/ }))
+    expect(onSettings).toHaveBeenCalledWith({ timer: 'off' })
+    await userEvent.click(screen.getByRole('radio', { name: /Classic/ }))
+    expect(onSettings).toHaveBeenCalledWith({ stock: 'classic' })
+
+    rerender(
+      <LobbyView
+        room={room}
+        onStart={() => {}}
+        onLeave={() => {}}
+        onSettings={onSettings}
+      />,
+    )
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    expect(
+      screen.getByText('Rules: Quick · 15 stock cards · 30 s turn timer'),
+    ).toBeVisible()
+  })
+
   it('shows the roster and an invite link', () => {
     render(<LobbyView room={room} onStart={() => {}} onLeave={() => {}} />)
     expect(screen.getAllByRole('listitem')).toHaveLength(room.players.length)

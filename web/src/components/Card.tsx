@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { Card as CardValue } from '../protocol/types'
+import { useCardBack } from './cardBacks'
 
 export interface CardProps {
   /** 1-12, 0 for a wild, null for a face-down card, undefined for an empty well. */
@@ -57,9 +58,11 @@ export function Card({
   dragId,
 }: CardProps) {
   const text = value === 0 ? 'W' : String(value)
+  const backImg = useCardBack(value === null)
   const classes = ['sb-card']
   if (size) classes.push(`sb-card--${size}`)
-  if (value === null) classes.push('sb-card--back')
+  if (value === null)
+    classes.push('sb-card--back', ...(backImg ? ['sb-card--back-img'] : []))
   else if (value === undefined) classes.push('sb-card--empty')
   else classes.push(`sb-card--${group(value)}`)
   if (onClick) classes.push('sb-card--btn')
@@ -71,9 +74,11 @@ export function Card({
     'data-source': dragId,
     'data-value': typeof value === 'number' ? value : undefined, // 0 = Skip-Bo; read by the e2e bot
   }
-  const style = fan
-    ? ({ '--rot': `${fan.rot}deg`, '--dy': `${fan.dy}px` } as CSSProperties)
-    : undefined
+  const vars: Record<string, string> = {}
+  if (fan)
+    Object.assign(vars, { '--rot': `${fan.rot}deg`, '--dy': `${fan.dy}px` })
+  if (backImg) vars['--back-img'] = `url("${backImg}")`
+  const style = Object.keys(vars).length ? (vars as CSSProperties) : undefined
   const body =
     value === undefined ? (
       <span className="sb-card__num">{emptyHint}</span>

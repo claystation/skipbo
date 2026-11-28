@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
-import type { GameView, RoomPlayer } from '../protocol/types'
+import type { GameView, RoomPlayer, RoomSettings } from '../protocol/types'
+import { describeRules, rulesBadge } from '../components/rules'
 import { AwardBadge, StatsTable } from './Recap'
 
 export interface GameOverProps {
@@ -7,6 +8,8 @@ export interface GameOverProps {
   players: Pick<RoomPlayer, 'name' | 'connected' | 'away' | 'ready'>[]
   /** Seat of the host, who can start the rematch without waiting for everyone. */
   host: number
+  /** The room's rules, which the rematch keeps. */
+  rules?: RoomSettings
   onRematch: () => void
   /** Host only: start the rematch with the players who are ready now. */
   onStartNow: () => void
@@ -53,6 +56,7 @@ export function GameOver({
   view,
   players,
   host,
+  rules,
   onRematch,
   onStartNow,
   onLeave,
@@ -114,6 +118,11 @@ export function GameOver({
             ? 'The game ended.'
             : `${youWon ? 'You emptied' : `${name(winner)} emptied`} the stock pile first.`}
         </p>
+        {rules && rulesBadge(rules) && (
+          <p className="sb-help">
+            Rules: {describeRules(rules)}. A rematch keeps them.
+          </p>
+        )}
         {result ? (
           <>
             <h2 className="sb-label">Awards</h2>
