@@ -36,7 +36,10 @@ function usableResult(view: GameView): boolean {
     ) &&
     r.awards.every(
       (a) =>
-        isObject(a) && typeof a.id === 'string' && typeof a.value === 'number',
+        isObject(a) &&
+        typeof a.id === 'string' &&
+        typeof a.value === 'number' &&
+        (a.card === undefined || typeof a.card === 'number'),
     )
   )
 }

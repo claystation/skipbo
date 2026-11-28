@@ -2083,6 +2083,11 @@ button.sb-pile.is-inert {
 [data-motion='reduce'] .sb-award {
   animation: none;
 }
+@media (prefers-reduced-motion: reduce) {
+  .sb-award {
+    animation: none;
+  }
+}
 .sb-award__who {
   display: flex;
   align-items: center;

@@ -53,7 +53,6 @@ const (
 // facts is everything an award can look at for one seat once the game is over.
 type facts struct {
 	tally
-	seat         int
 	winner       bool
 	stockSize    int // cards each player started with
 	stockLeft    int
@@ -203,7 +202,7 @@ func (g *Game) computeResult() *Result {
 	stats := make([]PlayerStats, len(g.Players))
 	for i := range g.Players {
 		p := &g.Players[i]
-		f := facts{tally: g.tallyAt(i), seat: i, winner: i == g.Winner, stockSize: g.Config.StockSize, stockLeft: len(p.Stock)}
+		f := facts{tally: g.tallyAt(i), winner: i == g.Winner, stockSize: g.Config.StockSize, stockLeft: len(p.Stock)}
 		for _, d := range p.Discard {
 			f.discardCards += len(d)
 			f.deepest = max(f.deepest, len(d))

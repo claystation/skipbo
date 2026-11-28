@@ -241,8 +241,8 @@ func TestSoCloseNeedsToBeClose(t *testing.T) {
 		{25, false, true},
 	} {
 		all := []facts{
-			{seat: 0, stockSize: 30, stockLeft: tc.left},
-			{seat: 1, stockSize: 30, stockLeft: 0, winner: true},
+			{stockSize: 30, stockLeft: tc.left},
+			{stockSize: 30, stockLeft: 0, winner: true},
 		}
 		if got := soClose(all, all[0]).strength > 0; got != tc.close {
 			t.Errorf("%d left: so_close claimed = %v, want %v", tc.left, got, tc.close)
