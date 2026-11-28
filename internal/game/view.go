@@ -13,6 +13,8 @@ type View struct {
 	DrawCount int   `json:"drawCount"`
 	Current   int   `json:"current"`
 	Winner    *int  `json:"winner"` // null while the game is running
+	// Result is the stats and awards recap; null until the game has a winner.
+	Result *Result `json:"result"`
 }
 
 // PlayerView is what everyone may see of a player.
@@ -41,6 +43,7 @@ func (g *Game) ViewFor(seat int) View {
 	if g.Winner != NoWinner {
 		w := g.Winner
 		v.Winner = &w
+		v.Result = g.Result()
 	}
 	for i, pile := range g.Build {
 		v.Build[i] = len(pile)

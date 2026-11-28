@@ -101,6 +101,21 @@ export function Gallery() {
     </Section>
   )
 
+  const gameOver = (title: string, v: GameView, players: RoomPlayer[]) => (
+    <Section title={title} stage>
+      <AppRoot theme={theme} {...size}>
+        <GameOver
+          view={v}
+          players={players.map((p, i) => ({ ...p, ready: i === 0 }))}
+          host={0}
+          onRematch={() => {}}
+          onStartNow={() => {}}
+          onLeave={() => {}}
+        />
+      </AppRoot>
+    </Section>
+  )
+
   return (
     <div className="gallery" data-theme={theme}>
       <h1>Dev gallery</h1>
@@ -204,6 +219,11 @@ export function Gallery() {
       {table('Table: 4 players', view('game4p'), names(4))}
       {table('Table: pile cleared', view('pileCleared'), names(2))}
       {table('Table: game over', view('gameOver'), names(2))}
+      {gameOver(
+        'Game over: 4 players, awards and stats',
+        view('gameOver4p'),
+        names(4),
+      )}
       {stage(
         'Table: turn timer',
         <GameTable

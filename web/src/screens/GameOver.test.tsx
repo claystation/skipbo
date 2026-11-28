@@ -4,6 +4,7 @@ import { vi } from 'vitest'
 import { GameContext } from '../net/context'
 import { fakeStore } from '../net/testing'
 import gameOver from '../protocol/fixtures/game-over.json'
+import gameOver4p from '../protocol/fixtures/game-over-4p.json'
 import lobby from '../protocol/fixtures/lobby.json'
 import type { GameView, Room } from '../protocol/types'
 import { GameOver } from './GameOver'
@@ -39,7 +40,69 @@ function renderOver(
   )
 }
 
+const view4 = gameOver4p.view as GameView
+const players4 = ['Ada', 'Bo', 'Cy', 'Di'].map((name) => ({
+  name,
+  connected: true,
+  away: false,
+  ready: false,
+}))
+
 describe('GameOver', () => {
+  it('shows one different award per player, with the stats table', () => {
+    renderOver({ view: view4, players: players4 })
+    const rows = screen.getAllByRole('listitem')
+    expect(rows).toHaveLength(4)
+    const titles = screen
+      .getAllByTestId('award-title')
+      .map((e) => e.textContent)
+    expect(new Set(titles).size).toBe(4)
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    // Discards are not marked: more is not better, and not worse either.
+    const discards = screen.getByRole('row', { name: /Cards discarded/ })
+    expect(discards.querySelector('.is-best')).toBeNull()
+    // Winner first, tagged, and every player named in the table header.
+    expect(rows[0]).toHaveTextContent(players4[view4.winner!].name)
+    expect(rows[0]).toHaveTextContent('Winner')
+    for (const p of players4)
+      expect(
+        screen.getByRole('columnheader', { name: p.name }),
+      ).toBeInTheDocument()
+  })
+
+  it('does not mark a row where every player has the same value', () => {
+    const same = {
+      stats: view4.result!.stats.map((st) => ({ ...st, pilesCompleted: 1 })),
+      awards: view4.result!.awards,
+    }
+    renderOver({ view: { ...view4, result: same }, players: players4 })
+    const row = screen.getByRole('row', { name: /Build piles completed/ })
+    expect(row.querySelector('.is-best')).toBeNull()
+  })
+
+  it('falls back to the stock list for a malformed result', () => {
+    renderOver({ view: { ...view, result: {} as GameView['result'] } })
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(view.players.length)
+  })
+
+  it('falls back to the stock list when result entries are not objects', () => {
+    const bad = {
+      stats: [null, null],
+      awards: [null, null],
+    } as unknown as GameView['result']
+    renderOver({ view: { ...view, result: bad } })
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(view.players.length)
+  })
+
+  it('falls back to the stock list when the server sends no result', () => {
+    renderOver({ view: { ...view, result: null } })
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryAllByTestId('award-title')).toHaveLength(0)
+    expect(screen.getAllByRole('listitem')).toHaveLength(view.players.length)
+  })
+
   it('announces the winner and lists final stock counts, closest first', () => {
     renderOver()
     expect(screen.getAllByRole('status')[0]).toHaveTextContent(

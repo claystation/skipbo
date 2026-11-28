@@ -106,12 +106,16 @@ func (g *Game) Play(player int, from Source, build int) error {
 	if err != nil {
 		return err
 	}
-	if c := (*pile)[pos]; !fits(c, g.Build[build]) {
+	card := (*pile)[pos]
+	if !fits(card, g.Build[build]) {
 		return ErrIllegalPlay
 	}
 	g.passes = 0
+	onEmpty := len(g.Build[build]) == 0
 	g.Build[build] = append(g.Build[build], removeAt(pile, pos))
-	if len(g.Build[build]) == MaxValue {
+	completed := len(g.Build[build]) == MaxValue
+	g.recordPlay(player, from.Kind, card, onEmpty, completed)
+	if completed {
 		g.recycleBuild(build)
 	}
 	switch {
@@ -119,6 +123,9 @@ func (g *Game) Play(player int, from Source, build int) error {
 		g.Winner = player // the game ends the instant a stock pile is empty
 	case len(p.Hand) == 0:
 		g.drawTo(p, g.Config.HandSize)
+		if from.Kind == FromHand && len(p.Hand) > 0 { // the hand was emptied by playing and then refilled
+			g.tallyFor(player).bonusDraws++
+		}
 	}
 	return nil
 }
@@ -138,7 +145,11 @@ func (g *Game) Discard(player, handIndex, pile int) error {
 		return ErrBadTarget
 	}
 	g.passes = 0
+	t := g.tallyFor(player)
+	cold := t.turnPlays == 0 && !g.canPlayAny(p) // judged before the card leaves the hand
+	t.Discarded++
 	p.Discard[pile] = append(p.Discard[pile], removeAt(hand, pos))
+	g.closeTurn(player, true, cold)
 	g.endTurn()
 	return nil
 }
@@ -157,6 +168,7 @@ func (g *Game) Pass(player int) error {
 	if g.passes++; g.passes >= len(g.Players) {
 		g.breakStalemate()
 	}
+	g.closeTurn(player, false, false)
 	g.endTurn()
 	return nil
 }

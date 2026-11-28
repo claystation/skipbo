@@ -1,0 +1,164 @@
+{
+  "type": "game_state",
+  "view": {
+    "you": 0,
+    "players": [
+      {
+        "stockCount": 15,
+        "stockTop": 11,
+        "handCount": 0,
+        "hand": [],
+        "discard": [
+          [
+            11,
+            10,
+            8,
+            9,
+            6,
+            5,
+            3,
+            6,
+            5,
+            12,
+            8
+          ],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "stockCount": 25,
+        "stockTop": 12,
+        "handCount": 2,
+        "hand": null,
+        "discard": [
+          [],
+          [
+            3,
+            2,
+            9,
+            8,
+            7,
+            10,
+            2,
+            10,
+            11,
+            2,
+            11,
+            7,
+            3,
+            3,
+            5
+          ],
+          [],
+          []
+        ]
+      },
+      {
+        "stockCount": 15,
+        "stockTop": 3,
+        "handCount": 0,
+        "hand": null,
+        "discard": [
+          [],
+          [],
+          [
+            9,
+            12,
+            4,
+            3,
+            9,
+            2,
+            5
+          ],
+          []
+        ]
+      },
+      {
+        "stockCount": 0,
+        "stockTop": null,
+        "handCount": 5,
+        "hand": null,
+        "discard": [
+          [],
+          [],
+          [],
+          [
+            12,
+            5,
+            4,
+            8,
+            2,
+            5,
+            12,
+            9
+          ]
+        ]
+      }
+    ],
+    "build": [
+      0,
+      5,
+      0,
+      10
+    ],
+    "drawCount": 44,
+    "current": 3,
+    "winner": 3,
+    "result": {
+      "stats": [
+        {
+          "cardsPlayed": 81,
+          "stockPlayed": 15,
+          "discarded": 21,
+          "wildsPlayed": 38,
+          "pilesCompleted": 10,
+          "mostInTurn": 14
+        },
+        {
+          "cardsPlayed": 78,
+          "stockPlayed": 5,
+          "discarded": 22,
+          "wildsPlayed": 42,
+          "pilesCompleted": 4,
+          "mostInTurn": 18
+        },
+        {
+          "cardsPlayed": 75,
+          "stockPlayed": 15,
+          "discarded": 22,
+          "wildsPlayed": 30,
+          "pilesCompleted": 4,
+          "mostInTurn": 13
+        },
+        {
+          "cardsPlayed": 99,
+          "stockPlayed": 30,
+          "discarded": 21,
+          "wildsPlayed": 39,
+          "pilesCompleted": 7,
+          "mostInTurn": 29
+        }
+      ],
+      "awards": [
+        {
+          "id": "pile_closer",
+          "value": 10
+        },
+        {
+          "id": "wild_child",
+          "value": 42
+        },
+        {
+          "id": "discard_dumper",
+          "value": 22
+        },
+        {
+          "id": "combo_king",
+          "value": 29
+        }
+      ]
+    }
+  }
+}
