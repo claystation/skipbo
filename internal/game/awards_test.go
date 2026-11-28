@@ -177,6 +177,17 @@ func TestFreshHandsOnlyCountsRealRefills(t *testing.T) {
 	if got := g.tallyFor(0).bonusDraws; got != 0 {
 		t.Fatalf("bonusDraws = %d, want 0 without a refill", got)
 	}
+
+	// Starting a turn with an empty hand and completing a pile from stock draws
+	// cards too, but the player did not empty their hand by playing.
+	g = fixture()
+	g.Players[0].Stock = []Card{9, 12}
+	g.Players[1].Hand = []Card{5}
+	g.Build[0] = slices.Repeat([]Card{1}, 11) // only the length matters to the engine
+	mustOK(t, g.Play(0, Source{FromStock, 0}, 0))
+	if got := g.tallyFor(0).bonusDraws; got != 0 {
+		t.Fatalf("bonusDraws = %d, want 0: the hand was not emptied by a hand play", got)
+	}
 }
 
 func TestPassDoesNotCountAsStuck(t *testing.T) {
@@ -251,5 +262,24 @@ func TestResultCloneCopiesTheStuckCard(t *testing.T) {
 	*c.Awards[0].Card = 1
 	if card != 7 {
 		t.Fatal("clone shares the card pointer with the original")
+	}
+}
+
+// A title named for the best value never goes to a runner-up.
+func TestMostAndFewestOnlyClaimTheBest(t *testing.T) {
+	all := []facts{
+		{tally: tally{PlayerStats: PlayerStats{WildsPlayed: 6, Discarded: 3}}},
+		{tally: tally{PlayerStats: PlayerStats{WildsPlayed: 5, Discarded: 9}}},
+		{tally: tally{PlayerStats: PlayerStats{WildsPlayed: 6, Discarded: 3}}},
+	}
+	wild := most(2, func(f facts) int { return f.WildsPlayed })
+	clean := fewest(func(f facts) int { return f.Discarded })
+	for i, want := range []float64{1, 0, 1} {
+		if got := wild(all, all[i]).strength; got != want {
+			t.Errorf("seat %d most wilds strength = %v, want %v", i, got, want)
+		}
+		if got := clean(all, all[i]).strength; got != want {
+			t.Errorf("seat %d fewest discards strength = %v, want %v", i, got, want)
+		}
 	}
 }

@@ -102,8 +102,9 @@ var catalogue = []awardDef{
 	{AwardTableRegular, fallback},
 }
 
-// most claims the award for whoever has the highest value, provided it
-// reaches atLeast so that "most wilds" is never given for a single wild.
+// most claims the award for whoever has the highest value (all of them, on a
+// tie), provided it reaches atLeast so that "most wilds" is never given for a
+// single wild.
 func most(atLeast int, get func(facts) int) func([]facts, facts) claim {
 	return func(all []facts, f facts) claim {
 		top := 0
@@ -111,10 +112,10 @@ func most(atLeast int, get func(facts) int) func([]facts, facts) claim {
 			top = max(top, get(o))
 		}
 		v := get(f)
-		if v < atLeast || top == 0 {
+		if v < atLeast || v < top { // only the best (or a tie for best) can wear the title
 			return claim{value: v}
 		}
-		return claim{strength: float64(v) / float64(top), value: v}
+		return claim{strength: 1, value: v}
 	}
 }
 
@@ -127,10 +128,10 @@ func fewest(get func(facts) int) func([]facts, facts) claim {
 			lo, hi = min(lo, get(o)), max(hi, get(o))
 		}
 		v := get(f)
-		if hi == lo {
+		if hi == lo || v > lo {
 			return claim{value: v}
 		}
-		return claim{strength: float64(hi-v) / float64(hi-lo), value: v}
+		return claim{strength: 1, value: v}
 	}
 }
 

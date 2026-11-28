@@ -123,7 +123,7 @@ func (g *Game) Play(player int, from Source, build int) error {
 		g.Winner = player // the game ends the instant a stock pile is empty
 	case len(p.Hand) == 0:
 		g.drawTo(p, g.Config.HandSize)
-		if len(p.Hand) > 0 { // with nothing left to draw there is no fresh hand to count
+		if from.Kind == FromHand && len(p.Hand) > 0 { // the hand was emptied by playing and then refilled
 			g.tallyFor(player).bonusDraws++
 		}
 	}
