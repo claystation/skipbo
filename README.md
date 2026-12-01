@@ -46,6 +46,24 @@ docker run -d -p 8080:8080 ghcr.io/claystation/skipbo:latest
 
 The image is published with each release; until the first one is out, build it yourself with `docker build -t skipbo .`. Configuration, running behind a TLS-terminating reverse proxy (Caddy and nginx examples, including the WebSocket upgrade) and the release process are in [`docs/deployment.md`](docs/deployment.md).
 
+### Custom card backs
+
+To use your own artwork for the back of the cards, keep the images outside the repo and mount the directory at `/card-backs`:
+
+```bash
+docker run -d -p 8080:8080 -v /srv/skipbo/card-backs:/card-backs:ro ghcr.io/claystation/skipbo:latest
+```
+
+With Docker Compose, add `volumes: ["./card-backs:/card-backs:ro"]` to the service (there is a commented example in `docker-compose.yml`). Without Docker, run `bin/skipbo -card-backs ./my-backs` or set `SKIPBO_CARD_BACKS_DIR`.
+
+- Supported files: `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.avif`, `.svg`; portrait, ideally 5:7 like a playing card (images are scaled to cover the card).
+- With several images, a random one is picked **each time a card back is shown**, not once per game. With one image, every back uses it. With none (or no mount), the built-in design is used.
+- Add or remove images at any time; no restart is needed. Players see the change after reloading the page.
+- The files must be readable by the container's non-root user (`chmod a+r`). Symlinks work only if they stay inside the directory.
+- The file names are visible to anyone who opens the site.
+
+More detail: [`docs/deployment.md`](docs/deployment.md#custom-card-backs).
+
 ## Layout
 
 ```
