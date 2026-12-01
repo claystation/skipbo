@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.1.0](https://github.com/claystation/skipbo/compare/v2.0.0...v2.1.0) (2026-12-01)
+
+
+### Features
+
+* **web:** wider table gutters and Clays SkipBo Paradijs HUD title ([#117](https://github.com/claystation/skipbo/issues/117)) ([29d8d26](https://github.com/claystation/skipbo/commit/29d8d26add22cf9037c7387a58b95e2a8b68d9ec))
+
+
+### Bug Fixes
+
+* **web:** copy invite link on insecure origins ([#119](https://github.com/claystation/skipbo/issues/119)) ([34c40b1](https://github.com/claystation/skipbo/commit/34c40b12237deb5ddf1e7a920fd57dbe1c1f9771))
+* **web:** move draw pile count below the pile and align its caption ([#120](https://github.com/claystation/skipbo/issues/120)) ([524e0f5](https://github.com/claystation/skipbo/commit/524e0f509c4658490e04a6f81a64183af2f40a34))
+
 ## [2.0.0](https://github.com/claystation/skipbo/compare/v1.0.0...v2.0.0) (2026-11-28)
 
 
