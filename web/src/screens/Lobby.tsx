@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { useGame, useGameStore } from '../net/context'
 import { errorText } from '../net/errors'
@@ -41,13 +41,30 @@ export function LobbyView({
   const isHost = room.you === room.host
   const enough = room.players.length >= room.minPlayers
 
+  const inputRef = useRef<HTMLInputElement>(null)
+
   const copy = async () => {
+    let ok = false
     try {
       await navigator.clipboard.writeText(link)
+      ok = true
+    } catch {
+      // navigator.clipboard is missing on insecure origins (plain http) or
+      // may be denied: fall back to selecting the field and execCommand.
+      const input = inputRef.current
+      if (input) {
+        input.focus()
+        input.select()
+        try {
+          ok = document.execCommand('copy')
+        } catch {
+          // The link stays selected so the user can copy it manually.
+        }
+      }
+    }
+    if (ok) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // No clipboard permission: the link is also shown in a selectable field.
     }
   }
 
@@ -67,6 +84,7 @@ export function LobbyView({
           <div className="sb-lobby__invite">
             <input
               id="invite"
+              ref={inputRef}
               className="sb-input"
               readOnly
               value={link}
