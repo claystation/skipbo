@@ -16,7 +16,7 @@ main {
   padding: var(--space-6);
 }
 
-/* The design root draws its own felt and manages its own padding. */
-.sb-app main {
+/* The design root draws its own felt and manages its own padding (the game table sets its gutters in components.css; this rule must not outrank them). */
+.sb-app main:not(.sb-table) {
   padding: 0;
 }
