@@ -1249,9 +1249,53 @@ button.sb-pile--selectable:hover > .sb-card,
 }
 .sb-hud__right {
   justify-content: flex-end;
+  gap: var(--space-3);
 }
-.sb-hud .sb-wordmark {
+/* Compact lockup of the start-screen title: CLAYS, gold SkipBo, ice Paradijs */
+.sb-hud__brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-family: var(--font-show);
+  line-height: 1;
+  white-space: nowrap;
+}
+.sb-hud__clays {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-show-white);
+  text-shadow: 0 0 10px var(--color-show-magenta);
+}
+.sb-hud__l1,
+.sb-hud__l2 {
   font-size: 26px;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.sb-hud__l1 {
+  background-image: linear-gradient(
+    180deg,
+    var(--color-show-gold-chrome-1) 0%,
+    var(--color-show-gold-chrome-2) 38%,
+    var(--color-show-gold-chrome-3) 50%,
+    var(--color-show-gold-chrome-2) 58%,
+    var(--color-show-gold-chrome-4) 100%
+  );
+}
+.sb-hud__l2 {
+  font-size: 20px;
+  background-image: linear-gradient(
+    180deg,
+    var(--color-show-ice-chrome-1) 0%,
+    var(--color-show-ice-chrome-2) 38%,
+    var(--color-show-ice-chrome-3) 50%,
+    var(--color-show-ice-chrome-2) 58%,
+    var(--color-show-ice-chrome-4) 100%
+  );
 }
 .sb-roomchip {
   display: inline-flex;
@@ -1365,6 +1409,25 @@ button.sb-pile--selectable:hover > .sb-card,
   height: 100%;
   gap: var(--space-4);
   padding: var(--space-4) var(--space-5) var(--space-5);
+}
+/* Wide: side gutters scale with the width so the HUD, board and hand don't
+   hug the edges. The settings button (absolute) lines up with the HUD row. */
+@container sb (min-width: 601px) {
+  .sb-table {
+    --sb-gutter: clamp(24px, 4cqw, 80px);
+    padding-inline: var(--sb-gutter);
+    padding-top: var(--space-5);
+    padding-bottom: var(--space-6);
+  }
+  .sb-app:has(.sb-table) .sb-settings-btn {
+    --sb-gutter: clamp(24px, 4cqw, 80px);
+    top: calc(var(--space-5) + 4px);
+    right: var(--sb-gutter);
+  }
+  .sb-app:has(.sb-table) .sb-settings {
+    --sb-gutter: clamp(24px, 4cqw, 80px);
+    right: var(--sb-gutter);
+  }
 }
 /* Too short for everything: scroll instead of overlapping or clipping. Not at
    taller sizes, where the hand's fan bleeds a few px and would add a scrollbar. */
@@ -1529,7 +1592,7 @@ button.sb-pile--selectable:hover > .sb-card,
     grid-template-rows: auto auto minmax(min-content, 1fr) auto !important;
     grid-template-areas: 'hud' 'opps' 'center' 'mine' !important;
   }
-  .sb-hud .sb-wordmark,
+  .sb-hud__brand,
   .sb-hud__leave,
   .sb-turn__sub {
     display: none;
@@ -2200,6 +2263,12 @@ button.sb-pile.is-inert {
 }
 .sb-app:has(.sb-settings-btn) .sb-hud {
   padding-right: 52px;
+}
+/* Wide: the button sits in the gutter, so the HUD only reserves its width plus a gap. */
+@container sb (min-width: 601px) {
+  .sb-app:has(.sb-settings-btn) .sb-hud {
+    padding-right: calc(40px + var(--space-4));
+  }
 }
 .sb-settings {
   position: absolute;
