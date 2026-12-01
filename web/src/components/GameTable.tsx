@@ -114,8 +114,10 @@ export function GameTable({
       <header className="sb-hud">
         <div className="sb-hud__left">
           <h1 className="sb-vh">Skip-Bo</h1>
-          <span className="sb-wordmark" aria-hidden="true">
-            Skip-Bo
+          <span className="sb-hud__brand" aria-hidden="true">
+            <span className="sb-hud__clays">Clays</span>
+            <span className="sb-hud__l1">SkipBo</span>
+            <span className="sb-hud__l2">Paradijs</span>
           </span>
           <span className="sb-roomchip">
             <span>Room</span>
