@@ -27,6 +27,8 @@ interface PileBaseProps extends PileProps {
   top: CardValue | null | undefined
   emptyHint?: string
   count?: number
+  /** A face-down top card picks a new back image when this changes. */
+  backKey?: unknown
   depthLevel: number
   aria: string
   caption?: ReactNode
@@ -42,6 +44,7 @@ function Pile({
   top,
   emptyHint,
   count,
+  backKey,
   depthLevel,
   aria,
   caption,
@@ -67,7 +70,7 @@ function Pile({
   if (disabled || !onSelect) classes.push('is-inert')
   const inner = (
     <>
-      <Card value={top} size={size} emptyHint={emptyHint} />
+      <Card value={top} size={size} emptyHint={emptyHint} backKey={backKey} />
       {count !== undefined && count > 0 && (
         <span
           className={`sb-pile__badge${size ? ' sb-pile__badge--sm' : ''}${count > 1 || kind !== 'discard' ? '' : ' is-hidden'}`}
@@ -241,6 +244,7 @@ export function DrawPile({ count }: { count: number }) {
   return (
     <Pile
       kind="draw"
+      backKey={count}
       top={count > 0 ? null : undefined}
       depthLevel={3}
       aria="Draw pile"

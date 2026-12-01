@@ -44,9 +44,13 @@ function pick(): string | undefined {
 /**
  * Picks a random back image when the card mounts (so each newly shown card
  * back gets a fresh pick), and keeps it for the card's lifetime. If the list
- * arrives after mount, the pick is made then.
+ * arrives after mount, the pick is made then. A changed `repickKey` (e.g. the
+ * draw pile's count) draws a fresh pick, so a pile shows a new back per card.
  */
-export function useCardBack(enabled: boolean): string | undefined {
+export function useCardBack(
+  enabled: boolean,
+  repickKey?: unknown,
+): string | undefined {
   const [img, setImg] = useState<string | undefined>(() =>
     enabled ? pick() : undefined,
   )
@@ -59,7 +63,7 @@ export function useCardBack(enabled: boolean): string | undefined {
       listeners.delete(fill)
       setImg(undefined) // a card turned face-up and back later gets a fresh pick
     }
-  }, [enabled])
+  }, [enabled, repickKey])
   return enabled ? img : undefined
 }
 

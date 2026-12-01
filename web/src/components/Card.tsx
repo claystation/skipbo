@@ -9,6 +9,8 @@ export interface CardProps {
   size?: 'sm' | 'xs'
   /** Shown on an empty well instead of a card (`value` is `undefined`). */
   emptyHint?: string
+  /** Face-down cards pick a new back image when this changes (e.g. a pile's count). */
+  backKey?: unknown
   selected?: boolean
   disabled?: boolean
   /** Fan transform for hand cards. */
@@ -51,6 +53,7 @@ export function Card({
   value,
   size,
   emptyHint,
+  backKey,
   selected,
   disabled,
   fan,
@@ -58,7 +61,7 @@ export function Card({
   dragId,
 }: CardProps) {
   const text = value === 0 ? 'W' : String(value)
-  const backImg = useCardBack(value === null)
+  const backImg = useCardBack(value === null, backKey)
   const classes = ['sb-card']
   if (size) classes.push(`sb-card--${size}`)
   if (value === null)
