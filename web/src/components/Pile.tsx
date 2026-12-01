@@ -68,13 +68,9 @@ function Pile({
   const inner = (
     <>
       <Card value={top} size={size} emptyHint={emptyHint} />
-      {count !== undefined && (kind === 'draw' || count > 0) && (
+      {count !== undefined && count > 0 && (
         <span
-          className={
-            kind === 'draw'
-              ? 'sb-draw__count'
-              : `sb-pile__badge${size ? ' sb-pile__badge--sm' : ''}${count > 1 || kind !== 'discard' ? '' : ' is-hidden'}`
-          }
+          className={`sb-pile__badge${size ? ' sb-pile__badge--sm' : ''}${count > 1 || kind !== 'discard' ? '' : ' is-hidden'}`}
         >
           {count}
         </span>
@@ -248,8 +244,11 @@ export function DrawPile({ count }: { count: number }) {
       top={count > 0 ? null : undefined}
       depthLevel={3}
       aria="Draw pile"
-      caption="Draw pile"
-      count={count}
+      caption={
+        <>
+          Draw pile <b className="sb-draw__count">{count}</b>
+        </>
+      }
     />
   )
 }
