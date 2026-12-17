@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/claystation/skipbo/compare/v2.1.0...v2.1.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **web:** restore table gutters, refresh draw pile backs, stack HUD title ([#121](https://github.com/claystation/skipbo/issues/121)) ([6e34f59](https://github.com/claystation/skipbo/commit/6e34f593c3646f6d2346378c39eac8e5390dc13e))
+
 ## [2.1.0](https://github.com/claystation/skipbo/compare/v2.0.0...v2.1.0) (2026-12-01)
 
 
