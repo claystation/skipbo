@@ -22,6 +22,11 @@ Pure Go, no I/O, no goroutines, no clock. Same `Config` + seed always gives the 
 - House rules sit in one place each: free jokers in `checkTiles`, tie-breaks in `blockedWinner`. There is no 3-tile penalty anywhere; `Draw` always takes one tile.
 - Error texts are shown to players. `ErrTileUnavailable` must stay the same for a tile in the pool, in another rack, used twice or not existing.
 
+## Views
+
+- `Game.ViewFor(seat)` is the only way state reaches a client. It shows the table, pool size, rack counts and `opened` flags; the viewer's own rack is the only rack listed. An out-of-range seat (any, not only -1) is a spectator with `you` -1 and every `rack` null.
+- `ViewFor` never writes to the game and shares no memory with it. `result` is null while running and `{}` once there is a winner; `Result` is empty until the stats are added.
+
 ## Testing
 
 - Tests sit beside the code. Prefer fixed seeds; when you build state by hand, run `Validate()` on it. `buildGame` in `move_test.go` makes a game from racks and a table and puts the rest in the pool; `tableWithout` makes a table that leaves the pool empty.
