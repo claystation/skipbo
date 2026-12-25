@@ -27,7 +27,7 @@ type PlayerStats struct {
 type Result struct {
 	Reason string        `json:"reason"` // ReasonEmptyRack or ReasonBlocked
 	Stats  []PlayerStats `json:"stats"`  // by seat
-	Awards []Award       `json:"awards"` // by seat; filled in by the awards
+	Awards []Award       `json:"awards"` // by seat; no two seats share an ID (see awards.go)
 }
 
 // Award is one title given at the end of a game.
@@ -156,7 +156,7 @@ func (g *Game) result() *Result {
 		reason = ReasonEmptyRack
 	}
 	winnerTotal := RackPoints(g.Racks[g.Winner])
-	res := &Result{Reason: reason, Stats: make([]PlayerStats, len(g.Racks)), Awards: []Award{}}
+	res := &Result{Reason: reason, Stats: make([]PlayerStats, len(g.Racks)), Awards: g.awardsFor()}
 	winnerScore := 0
 	for seat, rack := range g.Racks {
 		s := g.tallyAt(seat).PlayerStats

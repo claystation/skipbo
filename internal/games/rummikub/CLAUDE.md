@@ -25,7 +25,7 @@ Pure Go, no I/O, no goroutines, no clock. Same `Config` + seed always gives the 
 ## Views
 
 - `Game.ViewFor(seat)` is the only way state reaches a client. It shows the table, pool size, rack counts and `opened` flags; the viewer's own rack is the only rack listed. An out-of-range seat (any, not only -1) is a spectator with `you` -1 and every `rack` null.
-- `ViewFor` never writes to the game and shares no memory with it. `result` is null while running and, once there is a winner, `Result` from `stats.go`: `reason`, `stats` by seat, and `awards` (an empty list for now).
+- `ViewFor` never writes to the game and shares no memory with it. `result` is null while running and, once there is a winner, `Result` from `stats.go`: `reason`, `stats` by seat, and `awards` by seat from `awards.go`.
 
 ## Stats
 
@@ -38,3 +38,9 @@ Pure Go, no I/O, no goroutines, no clock. Same `Config` + seed always gives the 
 
 - Tests sit beside the code. Prefer fixed seeds; when you build state by hand, run `Validate()` on it. `buildGame` in `move_test.go` makes a game from racks and a table and puts the rest in the pool; `tableWithout` makes a table that leaves the pool empty.
 - Run: `go test ./internal/games/rummikub -count=1` (add `-race` before pushing). Fuzz `Evaluate` with `-fuzz=FuzzEvaluate` when changing it.
+
+## Awards
+
+- `awards.go` holds the catalogue in tie-break order. Each entry scores a seat's claim from `awardFacts` (counters, rack counts and `opened`), and `awards.Assign` (the shared package) picks one distinct award per seat. Ties go to the winner, then the lower rack total, then the lower seat.
+- Award facts are counts only, so they may be sent after the game. Racks are read, never listed.
+- `TestAwardEarnedAndMissed` needs an earning and a missing case for every award; add one when the catalogue grows.
