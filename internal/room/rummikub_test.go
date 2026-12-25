@@ -2,11 +2,13 @@ package room
 
 import (
 	"encoding/json"
+	"math/rand"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/claystation/skipbo/internal/games/rummikub"
+	"github.com/claystation/skipbo/internal/games/rummikub/rummikubtest"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -64,9 +66,9 @@ type rummikubRig struct {
 	r    *Room
 }
 
-// startRummikub opens a Rummikub room with one player per rack, sets the timer
-// when timer is not empty, starts a game and swaps in the prepared one.
-func startRummikub(t *testing.T, cfg Config, timer string, racks, table [][]rummikub.Tile) rummikubRig {
+// openRummikub opens a Rummikub room for players, sets the timer when timer is
+// not empty and starts a game (the room deals it; callers swap it in).
+func openRummikub(t *testing.T, cfg Config, timer string, players int) (*Manager, string, []player, *Room) {
 	t.Helper()
 	m := newManagerWith(t, cfg)
 	host := connect(m)
@@ -76,7 +78,7 @@ func startRummikub(t *testing.T, cfg Config, timer string, racks, table [][]rumm
 		t.Fatal("host not joined")
 	}
 	ps := []player{host}
-	for i := 1; i < len(racks); i++ {
+	for i := 1; i < players; i++ {
 		p := connect(m)
 		p.do(protocol.JoinRoom, []string{"Ada", "Bo", "Cy", "Di"}[i], j.Code)
 		ps = append(ps, p)
@@ -85,14 +87,51 @@ func startRummikub(t *testing.T, cfg Config, timer string, racks, table [][]rumm
 		host.s.Handle(protocol.ClientMessage{Type: protocol.SetSettings, Settings: &protocol.Settings{Timer: timer}})
 	}
 	host.do(protocol.StartGame, "", "")
-	r := m.find(j.Code)
+	return m, j.Code, ps, m.find(j.Code)
+}
+
+// startRummikub opens a Rummikub room with one player per rack, sets the timer
+// when timer is not empty, starts a game and swaps in the prepared one.
+func startRummikub(t *testing.T, cfg Config, timer string, racks, table [][]rummikub.Tile) rummikubRig {
+	t.Helper()
+	m, code, ps, r := openRummikub(t, cfg, timer, len(racks))
 	g := rigRummikub(t, racks, table)
 	r.exec(func() {
 		r.game = rummikub.Wrap(g)
 		r.resetTurnTimer()
 		r.broadcastGame()
 	})
-	return rummikubRig{m, j.Code, ps, r}
+	return rummikubRig{m, code, ps, r}
+}
+
+// startSeededRummikub is startRummikub with a fresh engine game dealt from seed.
+// It returns the game too: only the room goroutine may touch it, through r.exec.
+func startSeededRummikub(t *testing.T, players int, seed int64) (rummikubRig, *rummikub.Game) {
+	t.Helper()
+	m, code, ps, r := openRummikub(t, DefaultConfig(), "", players)
+	g, err := rummikub.New(rummikub.DefaultConfig(players), seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.exec(func() {
+		r.game = rummikub.Wrap(g)
+		r.resetTurnTimer()
+		r.broadcastGame()
+	})
+	return rummikubRig{m, code, ps, r}, g
+}
+
+// botMove is the bot's move object for the current seat: its table, else a
+// draw, else a pass. Call it on the room goroutine.
+func botMove(g *rummikub.Game, rng *rand.Rand) json.RawMessage {
+	if table := rummikubtest.Table(g, rng); table != nil {
+		raw, _ := json.Marshal(map[string]any{"kind": "play", "sets": table})
+		return raw
+	}
+	if len(g.Pool) > 0 {
+		return json.RawMessage(`{"kind":"draw"}`)
+	}
+	return json.RawMessage(`{"kind":"pass"}`)
 }
 
 // rview returns the Rummikub view of the last game_state p received.
@@ -279,5 +318,64 @@ func TestRummikubBlockedGameEndsWhileTheServerPlaysForAnAwaySeat(t *testing.T) {
 	}
 	if roomOf(t, rg.ps[0]).Phase != protocol.PhaseFinished {
 		t.Error("room not finished after the blocked game")
+	}
+}
+
+// Three players play a whole game through room messages: on each turn the bot
+// computes the move on the room goroutine and the seat sends it as a move
+// message, until game_over. A rematch then deals a new game.
+func TestRummikubThreePlayersPlayAWholeGame(t *testing.T) {
+	const seed = 7
+	rg, g := startSeededRummikub(t, 3, seed)
+	rng := rand.New(rand.NewSource(seed))
+
+	var winner int
+	for turns := 0; ; turns++ {
+		if turns == 2000 {
+			t.Fatal("no game_over after 2000 turns")
+		}
+		var seat int
+		var move json.RawMessage
+		over := false
+		rg.r.exec(func() {
+			if g.Winner != rummikub.NoWinner {
+				over, winner = true, g.Winner
+				return
+			}
+			seat = g.Current
+			move = botMove(g, rng)
+		})
+		if over {
+			break
+		}
+		rg.ps[seat].s.Handle(protocol.ClientMessage{Type: protocol.Move, Move: move})
+	}
+
+	for i, p := range rg.ps {
+		if !hasEvent(p.conn, protocol.EventGameOver, winner) {
+			t.Errorf("player %d got no game_over for seat %d", i, winner)
+		}
+		for _, m := range p.conn.all() {
+			if e, ok := m.(protocol.Error); ok {
+				t.Errorf("player %d got an error during the game: %+v", i, e)
+			}
+		}
+	}
+	v := rview(t, rg.ps[0])
+	if v.Winner == nil || *v.Winner != winner || v.Result == nil {
+		t.Fatalf("finished view: winner %v, result %v", v.Winner, v.Result)
+	}
+	if roomOf(t, rg.ps[0]).Phase != protocol.PhaseFinished {
+		t.Fatal("room not finished after game_over")
+	}
+
+	for _, p := range rg.ps {
+		p.do(protocol.Rematch, "", "")
+	}
+	if roomOf(t, rg.ps[0]).Phase != protocol.PhasePlaying {
+		t.Fatal("rematch did not start")
+	}
+	if v := rview(t, rg.ps[1]); v.Winner != nil || v.Result != nil || len(v.Players[1].Rack) != rummikub.DefaultConfig(3).RackSize {
+		t.Errorf("rematch view: winner %v, result %v, rack %d", v.Winner, v.Result, len(v.Players[1].Rack))
 	}
 }

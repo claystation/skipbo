@@ -5,6 +5,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"reflect"
 	"regexp"
 	"sort"
 	"strconv"
@@ -154,5 +155,75 @@ func TestTypesMirrorProtocol(t *testing.T) {
 	}
 	if m[1] != version {
 		t.Errorf("protocol version: go %s, ts %s", version, m[1])
+	}
+}
+
+// rummikubStructs maps the Go structs of the Rummikub view to their TypeScript
+// interfaces. The Go structs live in another package, which this package cannot
+// import (that package imports this one), so their json tags are read from the
+// source, like goConsts reads protocol.go.
+var rummikubStructs = map[string]string{
+	"View":        "RummikubView",
+	"PlayerView":  "RummikubPlayerView",
+	"PlayerStats": "RummikubStats",
+	"Result":      "RummikubResult",
+}
+
+// goJSONFields returns the json names of the fields of the named structs in the
+// given Go files, keyed by struct name.
+func goJSONFields(t *testing.T, files []string, names map[string]string) map[string][]string {
+	t.Helper()
+	fset := token.NewFileSet()
+	out := map[string][]string{}
+	for _, file := range files {
+		f, err := parser.ParseFile(fset, file, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, d := range f.Decls {
+			gd, ok := d.(*ast.GenDecl)
+			if !ok || gd.Tok != token.TYPE {
+				continue
+			}
+			for _, spec := range gd.Specs {
+				ts := spec.(*ast.TypeSpec)
+				st, ok := ts.Type.(*ast.StructType)
+				if _, want := names[ts.Name.Name]; !ok || !want {
+					continue
+				}
+				for _, field := range st.Fields.List {
+					if field.Tag == nil {
+						t.Fatalf("%s: field of %s has no json tag", file, ts.Name.Name)
+					}
+					tag, _ := strconv.Unquote(field.Tag.Value)
+					name := strings.Split(reflect.StructTag(tag).Get("json"), ",")[0]
+					if name == "" || name == "-" {
+						t.Fatalf("%s: field of %s has no json name", file, ts.Name.Name)
+					}
+					out[ts.Name.Name] = append(out[ts.Name.Name], name)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// TestRummikubTypesMirrorGo checks that the field names of the Rummikub view
+// types in types.ts are the json names the Go structs marshal to.
+func TestRummikubTypesMirrorGo(t *testing.T) {
+	raw, err := os.ReadFile(tsTypesPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(raw)
+	goFields := goJSONFields(t, []string{"../games/rummikub/view.go", "../games/rummikub/stats.go"}, rummikubStructs)
+	for goName, tsName := range rummikubStructs {
+		if len(goFields[goName]) == 0 {
+			t.Fatalf("no fields found for Go struct %s", goName)
+		}
+		ts := tsMatches(tsBlock(t, src, tsName), `(?m)^\s+(\w+)\??:`)
+		if g, w := strings.Join(sorted(ts), ","), strings.Join(sorted(goFields[goName]), ","); g != w {
+			t.Errorf("%s fields differ from Go %s json tags\n go: %s\n ts: %s", tsName, goName, w, g)
+		}
 	}
 }

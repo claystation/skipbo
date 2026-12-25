@@ -6,10 +6,10 @@ import game2p from '../protocol/fixtures/game-2p.json'
 import game3p from '../protocol/fixtures/game-3p.json'
 import game4p from '../protocol/fixtures/game-4p.json'
 import lobby from '../protocol/fixtures/lobby.json'
-import type { GameView, Room } from '../protocol/types'
+import type { SkipboView, Room } from '../protocol/types'
 import { GameScreen } from './GameScreen'
 
-function renderGame(view: GameView | null, n: number) {
+function renderGame(view: SkipboView | null, n: number) {
   const base = lobby.room as Room
   const room: Room = {
     ...base,
@@ -44,7 +44,7 @@ describe('GameScreen', () => {
     [3, game3p],
     [4, game4p],
   ])('renders a live %ip game', (n, fixture) => {
-    renderGame(fixture.view as GameView, n)
+    renderGame(fixture.view as SkipboView, n)
     expect(screen.getByRole('main')).toHaveClass(`sb-table--${n}p`)
     // One panel per opponent, four build piles, the hand and its discards.
     expect(screen.getAllByLabelText(/cards in stock/)).toHaveLength(n - 1)

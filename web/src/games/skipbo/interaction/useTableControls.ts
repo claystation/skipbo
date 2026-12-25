@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ClientMessage, GameView } from '../../../protocol/types'
+import type { ClientMessage, SkipboView } from '../../../protocol/types'
 import {
   canPlay,
   cardAt,
@@ -51,7 +51,7 @@ function same(a: Selection | null, b: Selection): boolean {
  * events). Both paths end in `resolveMove`, so they agree on what is legal.
  */
 export function useTableControls(
-  view: GameView,
+  view: SkipboView,
   send: (msg: ClientMessage) => void,
   /** Changes when the server rejects a message, which ends the wait for a reply. */
   errorId: number | undefined,
@@ -60,7 +60,7 @@ export function useTableControls(
   // so a stale hand index can never point at a different card.
   const [picked, setPicked] = useState<{
     sel: Selection
-    view: GameView
+    view: SkipboView
   } | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [ghost, setGhost] = useState<Ghost | null>(null)
@@ -80,7 +80,7 @@ export function useTableControls(
   })
   // After a message goes out, hand indexes are stale until the next snapshot
   // (or an error) arrives: a second move now could play a different card.
-  const inflight = useRef<{ view: GameView; errorId?: number } | null>(null)
+  const inflight = useRef<{ view: SkipboView; errorId?: number } | null>(null)
   const waiting = () =>
     inflight.current?.view === latest.current.view &&
     inflight.current.errorId === latest.current.errorId

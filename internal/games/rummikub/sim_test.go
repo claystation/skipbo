@@ -1,4 +1,4 @@
-package rummikub
+package rummikub_test
 
 import (
 	"fmt"
@@ -7,209 +7,19 @@ import (
 	"slices"
 	"sync"
 	"testing"
+
+	"github.com/claystation/skipbo/internal/games/rummikub"
+	"github.com/claystation/skipbo/internal/games/rummikub/rummikubtest"
 )
-
-// The bot below uses only exported API (Racks, Table, Opened, Current, Config,
-// Pool, Evaluate and the tile helpers) so that other packages can reuse it.
-
-// botTable returns the complete new table the current seat should play, or
-// nil when the bot has no play and should draw or pass. It never changes g,
-// and the same state and rng always give the same answer.
-func botTable(g *Game, rng *rand.Rand) [][]Tile {
-	seat := g.Current
-	rack := slices.Clone(g.Racks[seat])
-	rng.Shuffle(len(rack), func(i, j int) { rack[i], rack[j] = rack[j], rack[i] })
-
-	fresh, rest := findSets(rack)
-	if !g.Opened[seat] {
-		points := 0
-		for _, set := range fresh {
-			_, p := Evaluate(set)
-			points += p
-		}
-		if len(fresh) == 0 || points < g.Config.InitialMeld {
-			return nil
-		}
-		return append(copyTable(g.Table), fresh...)
-	}
-
-	trial := append(copyTable(g.Table), fresh...)
-	if rng.Intn(4) == 0 {
-		trial = splitLongRun(trial, rng)
-	}
-	placed := attach(trial, rest)
-	if placed == 0 && len(fresh) == 0 {
-		return nil
-	}
-	return trial
-}
-
-// findSets greedily takes valid sets from rack: maximal runs of three or more
-// consecutive numbers per colour, then groups of one value, then sets that
-// use one joker. It returns the sets and the tiles that were not used.
-func findSets(rack []Tile) ([][]Tile, []Tile) {
-	free := slices.Clone(rack)
-	var sets [][]Tile
-	take := func(set []Tile) {
-		sets = append(sets, set)
-		free = slices.DeleteFunc(free, func(t Tile) bool { return slices.Contains(set, t) })
-	}
-
-	for colour := range Colours {
-		for v := 1; v <= MaxValue; v++ {
-			var run []Tile
-			for w := v; w <= MaxValue; w++ {
-				t, ok := numberedTile(free, colour, w)
-				if !ok {
-					break
-				}
-				run = append(run, t)
-			}
-			if len(run) >= minSet {
-				take(run)
-				v += len(run) - 1
-			}
-		}
-	}
-
-	for v := 1; v <= MaxValue; v++ {
-		var group []Tile
-		var used [Colours]bool
-		for _, t := range free {
-			if Value(t) == v && !used[Colour(t)] {
-				used[Colour(t)] = true
-				group = append(group, t)
-			}
-		}
-		if len(group) >= minSet {
-			take(group)
-		}
-	}
-
-	for _, j := range slices.Clone(free) {
-		if !IsJoker(j) || !slices.Contains(free, j) {
-			continue
-		}
-		if set := jokerSet(free, j); set != nil {
-			take(set)
-		}
-	}
-	return sets, free
-}
-
-// numberedTile returns a tile of the given colour and value from tiles.
-func numberedTile(tiles []Tile, colour, value int) (Tile, bool) {
-	for _, t := range tiles {
-		if !IsJoker(t) && Colour(t) == colour && Value(t) == value {
-			return t, true
-		}
-	}
-	return 0, false
-}
-
-// jokerSet returns a valid set made of j and two numbered tiles from free, or nil.
-func jokerSet(free []Tile, j Tile) []Tile {
-	for i, a := range free {
-		for _, b := range free[i+1:] {
-			if IsJoker(a) || IsJoker(b) || !near(a, b) {
-				continue
-			}
-			lo, hi := a, b
-			if Value(hi) < Value(lo) {
-				lo, hi = hi, lo
-			}
-			for _, cand := range [][]Tile{{lo, hi, j}, {lo, j, hi}, {j, lo, hi}} {
-				if kind, _ := Evaluate(cand); kind != Invalid {
-					return cand
-				}
-			}
-		}
-	}
-	return nil
-}
-
-// near reports whether two numbered tiles could share a set with one joker: the
-// same value, or the same colour with values at most two apart.
-func near(a, b Tile) bool {
-	if Value(a) == Value(b) {
-		return true
-	}
-	gap := Value(a) - Value(b)
-	return Colour(a) == Colour(b) && gap >= -2 && gap <= 2
-}
-
-// attach puts each tile of rest on the table where a set accepts it, and
-// returns how many it placed. It edits table in place; the sets must be copies.
-func attach(table [][]Tile, rest []Tile) int {
-	placed := 0
-	for _, t := range rest {
-		for i, set := range table {
-			if ext, ok := extend(set, t); ok {
-				table[i] = ext
-				placed++
-				break
-			}
-		}
-	}
-	return placed
-}
-
-// extend returns set with t added at either end, if the result is a valid set.
-func extend(set []Tile, t Tile) ([]Tile, bool) {
-	for _, cand := range [][]Tile{append(slices.Clone(set), t), append([]Tile{t}, set...)} {
-		if kind, _ := Evaluate(cand); kind != Invalid {
-			return cand, true
-		}
-	}
-	return nil, false
-}
-
-// splitLongRun splits one run of six or more tiles into two runs of at least
-// three tiles each, if it can. The table is returned unchanged otherwise.
-func splitLongRun(table [][]Tile, rng *rand.Rand) [][]Tile {
-	var long []int
-	for i, set := range table {
-		if len(set) >= 6 {
-			if kind, _ := Evaluate(set); kind == Run {
-				long = append(long, i)
-			}
-		}
-	}
-	if len(long) == 0 {
-		return table
-	}
-	i := long[rng.Intn(len(long))]
-	set := table[i]
-	k := 3 + rng.Intn(len(set)-5) // both pieces keep at least three tiles
-	left, right := slices.Clone(set[:k]), slices.Clone(set[k:])
-	for _, piece := range [][]Tile{left, right} {
-		if kind, _ := Evaluate(piece); kind == Invalid {
-			return table
-		}
-	}
-	out := make([][]Tile, 0, len(table)+1)
-	out = append(out, table[:i]...)
-	out = append(out, left, right)
-	return append(out, table[i+1:]...)
-}
-
-// copyTable returns a deep copy of table.
-func copyTable(table [][]Tile) [][]Tile {
-	out := make([][]Tile, len(table))
-	for i, set := range table {
-		out[i] = slices.Clone(set)
-	}
-	return out
-}
 
 // simTurn lets the current seat act: the bot's table if it has one, else a
 // draw, else a pass. A passive game never plays, so it ends blocked.
-func simTurn(t testing.TB, g *Game, rng *rand.Rand, passive bool) {
+func simTurn(t testing.TB, g *rummikub.Game, rng *rand.Rand, passive bool) {
 	t.Helper()
 	seat := g.Current
-	var table [][]Tile
+	var table [][]rummikub.Tile
 	if !passive {
-		table = botTable(g, rng)
+		table = rummikubtest.Table(g, rng)
 	}
 	var err error
 	switch {
@@ -232,7 +42,7 @@ const simMaxTurns = 2000
 
 // checkSimState checks the invariants after a turn and, once the game is over,
 // the end-of-game recap.
-func checkSimState(t testing.TB, g *Game) {
+func checkSimState(t testing.TB, g *rummikub.Game) {
 	t.Helper()
 	if err := g.Validate(); err != nil {
 		t.Fatalf("invalid state: %v", err)
@@ -240,7 +50,7 @@ func checkSimState(t testing.TB, g *Game) {
 	for seat := -1; seat <= len(g.Racks); seat++ {
 		_ = g.ViewFor(seat)
 	}
-	if g.Winner == NoWinner {
+	if g.Winner == rummikub.NoWinner {
 		return
 	}
 	res := g.ViewFor(-1).Result
@@ -254,9 +64,9 @@ func checkSimState(t testing.TB, g *Game) {
 	if sum != 0 {
 		t.Errorf("scores sum to %d, want 0", sum)
 	}
-	want := ReasonBlocked
+	want := rummikub.ReasonBlocked
 	if len(g.Racks[g.Winner]) == 0 {
-		want = ReasonEmptyRack
+		want = rummikub.ReasonEmptyRack
 	}
 	if res.Reason != want {
 		t.Errorf("reason %q, want %q", res.Reason, want)
@@ -288,14 +98,14 @@ func runSimGames(t testing.TB, players, games int) simTally {
 	t.Helper()
 	var tally simTally
 	for seed := range games {
-		g, err := New(DefaultConfig(players), int64(seed))
+		g, err := rummikub.New(rummikub.DefaultConfig(players), int64(seed))
 		if err != nil {
 			t.Fatal(err)
 		}
 		rng := rand.New(rand.NewSource(int64(seed)))
 		passive := seed%10 == 9
 		turns := 0
-		for ; g.Winner == NoWinner; turns++ {
+		for ; g.Winner == rummikub.NoWinner; turns++ {
 			if turns == simMaxTurns {
 				t.Fatalf("%d players, seed %d: no winner after %d turns", players, seed, turns)
 			}
@@ -303,7 +113,7 @@ func runSimGames(t testing.TB, players, games int) simTally {
 			checkSimState(t, g)
 		}
 		res := g.ViewFor(-1).Result
-		if res.Reason == ReasonEmptyRack {
+		if res.Reason == rummikub.ReasonEmptyRack {
 			tally.emptied++
 		} else {
 			tally.blocked++
@@ -332,7 +142,7 @@ func TestSimulatedGames(t *testing.T) {
 	var mu sync.Mutex
 	var total simTally
 	t.Run("players", func(t *testing.T) {
-		for players := MinPlayers; players <= MaxPlayers; players++ {
+		for players := rummikub.MinPlayers; players <= rummikub.MaxPlayers; players++ {
 			t.Run(fmt.Sprint(players), func(t *testing.T) {
 				t.Parallel()
 				tally := runSimGames(t, players, games)
@@ -382,7 +192,7 @@ func (c *cursor) index(n int) (int, bool) {
 }
 
 // seat returns the player to move most of the time and a raw value otherwise.
-func (c *cursor) seat(g *Game) int {
+func (c *cursor) seat(g *rummikub.Game) int {
 	if c.byte()%4 == 3 {
 		return c.int()
 	}
@@ -391,12 +201,12 @@ func (c *cursor) seat(g *Game) int {
 
 // rawTable builds up to four sets of up to five tiles. Ids run from -4 to 109,
 // so invalid ids occur.
-func (c *cursor) rawTable() [][]Tile {
-	sets := make([][]Tile, c.byte()%5)
+func (c *cursor) rawTable() [][]rummikub.Tile {
+	sets := make([][]rummikub.Tile, c.byte()%5)
 	for i := range sets {
-		set := make([]Tile, c.byte()%6)
+		set := make([]rummikub.Tile, c.byte()%6)
 		for j := range set {
-			set[j] = Tile(int(c.byte())%(TileCount+8) - 4)
+			set[j] = rummikub.Tile(int(c.byte())%(rummikub.TileCount+8) - 4)
 		}
 		sets[i] = set
 	}
@@ -405,7 +215,7 @@ func (c *cursor) rawTable() [][]Tile {
 
 // mutate changes table a few steps, each one close to a legal table: a tile
 // dropped, a rack tile added, sets swapped, split or merged.
-func (c *cursor) mutate(table [][]Tile, rack []Tile) [][]Tile {
+func (c *cursor) mutate(table [][]rummikub.Tile, rack []rummikub.Tile) [][]rummikub.Tile {
 	for steps := int(c.byte() % 4); steps > 0; steps-- {
 		switch c.byte() % 6 {
 		case 0:
@@ -427,7 +237,7 @@ func (c *cursor) mutate(table [][]Tile, rack []Tile) [][]Tile {
 			if c.byte()%2 == 0 {
 				table[i] = append(slices.Clone(table[i]), rack[r])
 			} else {
-				table[i] = append([]Tile{rack[r]}, table[i]...)
+				table[i] = append([]rummikub.Tile{rack[r]}, table[i]...)
 			}
 		case 3:
 			i, ok := c.index(len(table))
@@ -445,7 +255,7 @@ func (c *cursor) mutate(table [][]Tile, rack []Tile) [][]Tile {
 				continue
 			}
 			left, right := slices.Clone(table[i][:j]), slices.Clone(table[i][j:])
-			out := make([][]Tile, 0, len(table)+1)
+			out := make([][]rummikub.Tile, 0, len(table)+1)
 			out = append(out, table[:i]...)
 			out = append(out, left, right)
 			table = append(out, table[i+1:]...)
@@ -455,7 +265,7 @@ func (c *cursor) mutate(table [][]Tile, rack []Tile) [][]Tile {
 			}
 			i, _ := c.index(len(table) - 1)
 			merged := slices.Concat(table[i], table[i+1])
-			table = slices.Concat(table[:i], [][]Tile{merged}, table[i+2:])
+			table = slices.Concat(table[:i], [][]rummikub.Tile{merged}, table[i+2:])
 		}
 	}
 	return table
@@ -471,28 +281,28 @@ func FuzzMoves(f *testing.F) {
 	f.Add(int64(1), uint8(2), []byte{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11})
 	f.Add(int64(9), uint8(4), []byte{255, 0, 17, 3, 200, 1, 1, 1, 1, 9, 2, 2, 2, 2, 5, 6, 7})
 	f.Fuzz(func(t *testing.T, seed int64, players uint8, data []byte) {
-		g, err := New(DefaultConfig(MinPlayers+int(players)%(MaxPlayers-MinPlayers+1)), seed)
+		g, err := rummikub.New(rummikub.DefaultConfig(rummikub.MinPlayers+int(players)%(rummikub.MaxPlayers-rummikub.MinPlayers+1)), seed)
 		if err != nil {
 			t.Fatal(err)
 		}
 		rng := rand.New(rand.NewSource(seed))
 		c := &cursor{data}
 		for ops := 0; c.more() && ops < fuzzMaxOps; ops++ {
-			before := cloneGame(g)
+			before := rummikub.CloneGame(g)
 			seat := c.seat(g)
 			var err error
 			switch c.byte() % 6 {
 			case 0:
 				err = g.Play(seat, c.rawTable())
 			case 1:
-				table := botTable(g, rng)
+				table := rummikubtest.Table(g, rng)
 				if table == nil {
 					table = copyTable(g.Table)
 				}
 				err = g.Play(seat, c.mutate(table, g.Racks[g.Current]))
 			case 2:
-				if g.Winner == NoWinner {
-					if table := botTable(g, rng); table != nil {
+				if g.Winner == rummikub.NoWinner {
+					if table := rummikubtest.Table(g, rng); table != nil {
 						if err := g.Play(g.Current, table); err != nil {
 							t.Fatalf("bot proposal %v refused: %v", table, err)
 						}
@@ -514,4 +324,13 @@ func FuzzMoves(f *testing.F) {
 			_ = g.ViewFor(seat)
 		}
 	})
+}
+
+// copyTable returns a deep copy of table.
+func copyTable(table [][]rummikub.Tile) [][]rummikub.Tile {
+	out := make([][]rummikub.Tile, len(table))
+	for i, set := range table {
+		out[i] = slices.Clone(set)
+	}
+	return out
 }

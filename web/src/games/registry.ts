@@ -1,5 +1,20 @@
-import { skipbo } from './skipbo'
+import type { GameView } from '../protocol/types'
+import { skipbo as skipboModule } from './skipbo'
 import type { GameModule } from './types'
+
+/**
+ * Widens a module to the type the shared screens take. This is the one cast of
+ * its kind. It is safe because a module is always looked up by the id of the
+ * game whose view it gets (see moduleFor), so it never receives another game's
+ * view. Without the cast, a module for one view type is not assignable to
+ * GameModule<GameView>: its props take the view contravariantly.
+ */
+function shared<V extends GameView>(m: GameModule<V>): GameModule {
+  return m as unknown as GameModule
+}
+
+/** Skip-Bo as the shared screens take it. */
+export const skipbo = shared(skipboModule)
 
 /**
  * Every game this build of the page knows. A `Map`, so an id such as

@@ -1,4 +1,4 @@
-import type { Card, ClientMessage, GameView } from '../../../protocol/types'
+import type { Card, ClientMessage, SkipboView } from '../../../protocol/types'
 
 /** Where a card is picked up. */
 export type Selection =
@@ -16,7 +16,7 @@ export function canPlay(card: Card, buildHeight: number): boolean {
 }
 
 /** The card a selection points at, or null if it no longer exists. */
-export function cardAt(view: GameView, sel: Selection): Card | null {
+export function cardAt(view: SkipboView, sel: Selection): Card | null {
   const me = view.players[view.you]
   switch (sel.kind) {
     case 'hand':
@@ -32,7 +32,7 @@ export type Resolution = { send: ClientMessage } | { notice: string }
 
 /** Turns "this card onto that pile" into a message, or a hint on why it won't work. */
 export function resolveMove(
-  view: GameView,
+  view: SkipboView,
   sel: Selection,
   target: Target,
 ): Resolution {

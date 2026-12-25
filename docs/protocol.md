@@ -74,29 +74,49 @@ Messages are validated strictly: unknown fields, unknown types, missing fields a
 
 ### `room_state.room`
 
-`code`, `game` (the game id the room plays, `"skipbo"` for now), `phase` (`lobby` / `playing` / `finished`), `you` (the recipient's seat), `host` (seat), `minPlayers`, `maxPlayers`, `settings` (the host's rules, see `set_settings`; for Skip-Bo `{stock: "classic" | "quick", timer: "off" | "30s"}`; `timer` is always sent, `stock` is left out for a game that has no stock setting), and `players[]` of `{seat, name, connected, away, ready}`. `ready` is `true` once the player has asked for a rematch after a game ended (always `false` otherwise). `connected: false` with `away: false` is a player inside the reconnect grace period; `away: true` means the grace period expired, or the player timed out twice in a row (see Turn timer), and the server plays that seat's turns until they return.
+`code`, `game` (the game id the room plays, `"skipbo"` or `"rummikub"`), `phase` (`lobby` / `playing` / `finished`), `you` (the recipient's seat), `host` (seat), `minPlayers`, `maxPlayers`, `settings` (the host's rules, see `set_settings`; for Skip-Bo `{stock: "classic" | "quick", timer: "off" | "30s"}`; for Rummikub `{tiles: "classic" | "quick", timer: "off" | "60s" | "120s"}`; `timer` is always sent, and a field the room's game does not have is left out: `stock` for Rummikub, `tiles` for Skip-Bo), and `players[]` of `{seat, name, connected, away, ready}`. `ready` is `true` once the player has asked for a rematch after a game ended (always `false` otherwise). `connected: false` with `away: false` is a player inside the reconnect grace period; `away: true` means the grace period expired, or the player timed out twice in a row (see Turn timer), and the server plays that seat's turns until they return.
 
 ### `game_state.view`
 
-The recipient's redacted snapshot; this is the anti-cheat boundary. Defined by `skipbo.View` (`internal/games/skipbo`):
+The recipient's redacted snapshot; this is the anti-cheat boundary. Its shape depends on the room's game, and `game` tells them apart: `skipbo.View` (`internal/games/skipbo`) or `rummikub.View` (`internal/games/rummikub`). Clients type it as `GameView` in `web/src/protocol/types.ts`. Both carry `game`, `you`, `current`, `winner` and `result`.
 
-- `game`: the game id, always `"skipbo"` here. `you`: the recipient's seat. `current`: whose turn it is. `winner`: seat or `null`.
+#### Skip-Bo view
+
+- `game`: `"skipbo"`. `you`: the recipient's seat. `current`: whose turn it is. `winner`: seat or `null`.
 - `build[]`: height of each of the 4 build piles, which is also the number on top (0 = empty). A wild counts as the number it stands for.
 - `drawCount`: cards left to draw, including completed piles waiting to be reshuffled.
 - `players[]` indexed by seat: `stockCount`, `stockTop` (`null` when empty), `handCount`, `hand` (own cards, otherwise `null`) and `discard` (4 piles, bottom to top, public).
 - `result`: `null` while the game is running; once there is a winner, the same value for every recipient (see below).
 - Cards are numbers: 1–12, and `0` is a Skip-Bo wild.
 
+#### Rummikub view
+
+- `game`: `"rummikub"`. `you`: the recipient's seat. `current`: whose turn it is. `winner`: seat or `null`.
+- `table[]`: every set on the table, in order; each set is a list of tile ids (0–105, see [rummikub.md](rummikub.md)). `[]` when empty.
+- `pool`: tiles left in the pool. Its tiles and order are never sent.
+- `players[]` indexed by seat: `rackCount`, `rack` (the recipient's own tiles, `[]` when empty; `null` for every other player) and `opened` (the player has made the opening play).
+- `result`: as for Skip-Bo, below.
+
+A Rummikub move ends the turn, so `current` moves on after every accepted play, draw or pass (not after the one that ends the game), and the tiles a player has drawn show only in their own `rack`.
+
 #### `result` (stats and awards)
 
-Only present once `winner` is set, and always sent as part of the final `view` (also after a rejoin). It carries counts and, for one award, a single stock card value; it never carries hands or draw-pile order:
+Only present once `winner` is set, and always sent as part of the final `view` (also after a rejoin). It carries counts and, for one award, a single stock card value; it never carries hands or draw-pile order. Rummikub's `result` carries counts and rack totals only, never tiles.
+
+Skip-Bo (`game` = `skipbo`):
 
 - `stats[]` indexed by seat: `cardsPlayed` (plays onto build piles), `stockPlayed`, `discarded`, `wildsPlayed`, `pilesCompleted` (build piles that player took to 12) and `mostInTurn` (most plays in one turn).
 - `awards[]` indexed by seat: `{id, value, card?}`. Every seat gets a different `id`; the server picks the assignment, so all clients show the same thing. `value` is the number behind the title (for `stuck`, the number of turns, and `card` the stock card that stayed on top). Clients own the wording and must show a neutral title for an `id` they do not know.
 - Award ids: `wild_child`, `combo_king`, `pile_closer`, `fresh_hands`, `architect`, `stock_sprinter`, `clean_desk`, `so_close`, `hoarder`, `leaning_tower`, `cold_hands`, `dragons_hoard`, `discard_dumper`, `stuck`, `wild_on_a_one`, `bottom_of_pile`, `stock_slacker`, `nothing_to_see` and the fallbacks `steady_hand`, `good_sport`, `cool_customer`, `table_regular`. New ids can be added without a version bump.
 - `dragons_hoard` (wilds still held in hand) and `cold_hands` (turns on which no card in hand, stock or discard could be played) are derived from hidden hands. `cold_hands` is tallied turn by turn and `dragons_hoard` is read from the final hands; only the resulting counts are sent, and only once `winner` is set. `stuck` sends `card`, the stock card that stayed on top; `0` is a Skip-Bo.
 
-A player's hand is refilled at the start of their own turn, so `handCount` of the player who just discarded is below 5 until their next turn.
+Rummikub (`game` = `rummikub`):
+
+- `reason`: `empty_rack` (the winner emptied their rack) or `blocked` (every player passed in a row with the pool empty; the lowest rack total won).
+- `stats[]` indexed by seat: `score` (see "End and score" in [rummikub.md](rummikub.md); the scores of a game sum to 0), `tilesPlayed` (from the rack to the table), `setsLaid` (sets made only of the player's own tiles), `tilesMoved` (table tiles rearranged), `jokersPlayed`, `tilesDrawn`, `mostInTurn` (most tiles played in one turn) and `tilesLeft` (on the rack at the end, a count).
+- `awards[]` indexed by seat: `{id, value}`, with no `card`. No two seats share an `id`, and `value` is the number behind the title. The 19 ids are `table_turner`, `big_drop`, `grand_opening`, `joker_juggler`, `long_train`, `set_dresser`, `on_a_roll`, `early_bird`, `almost_there`, `tile_magnet`, `joker_hostage`, `heavy_luggage`, `late_bloomer`, `never_joined`, `wallflower`, and the fallbacks `steady_hand`, `good_sport`, `cool_customer`, `table_regular`. Unknown ids get a neutral title, as for Skip-Bo.
+
+In Skip-Bo, a player's hand is refilled at the start of their own turn, so `handCount` of the player who just discarded is below 5 until their next turn.
 
 Snapshots are complete, not diffs. Clients animate by diffing consecutive snapshots and may use events as hints.
 
@@ -110,7 +130,7 @@ Events describing a transition are sent immediately **before** the `game_state` 
 | `pile_cleared`        | `pile`          | Build pile `pile` reached 12 and was recycled.                  |
 | `card_discarded`      | `seat`, `pile`, `card` | `card` went onto the seat's discard pile `pile`; the turn ended. |
 | `turn_changed`        | `seat`          | It is now `seat`'s turn.                                        |
-| `game_over`           | `seat`          | `seat` emptied their stock pile and won.                        |
+| `game_over`           | `seat`          | `seat` won. Skip-Bo: `seat` emptied their stock pile. Rummikub: `seat` emptied their rack, or the game is blocked and `seat` has the lowest rack total. A blocked game can end on any player's pass, so `seat` is not necessarily the one who passed. |
 | `player_disconnected` | `seat`          | Connection lost; the grace period started.                      |
 | `player_reconnected`  | `seat`          | The seat is connected again.                                    |
 | `player_away`         | `seat`          | The grace period expired, or the player timed out twice in a row; the server now plays this seat's turns. |
@@ -123,7 +143,7 @@ Events describing a transition are sent immediately **before** the `game_state` 
 
 ### Turn timer
 
-With `settings.timer` = `30s`, every turn lasts 30 seconds and the clock restarts after every card played or discarded. `game_state.turnMs` is the time left in the current turn in milliseconds; clients count down from the moment they receive it (device clocks need not agree) and treat a missing `turnMs` as "no timer". When the time runs out the server announces `turn_timeout` and plays the turn like it does for an away seat: it discards the first hand card on the first discard pile, or passes with an empty hand. The clock keeps running while a player is disconnected. If every player in a game is away after timeouts the clock stops, and the room is closed after the server's idle timeout (10 minutes by default) like a room nobody is connected to; a player who is back before that restarts it. After a game ends, a connected player who is away still holds their seat in the rematch: the others wait for them to ask for it, or the host starts it without waiting. Two timeouts in a row mark the seat `away` (`player_away`), after which the server plays that seat's turns at once until the player is back: a move, a reaction, a rematch request or `resume`, or a rejoin.
+With `settings.timer` = `30s` (Skip-Bo), every turn lasts 30 seconds and the clock restarts after every card played or discarded. With `60s` or `120s` (Rummikub only), every turn lasts that long. The clock covers the whole turn, including the time spent arranging tiles, and restarts only when the next turn starts, since every Rummikub move ends a turn. `game_state.turnMs` is the time left in the current turn in milliseconds; clients count down from the moment they receive it (device clocks need not agree) and treat a missing `turnMs` as "no timer". When the time runs out the server announces `turn_timeout` and plays the turn like it does for an away seat. Skip-Bo: it discards the first hand card on the first discard pile, or passes with an empty hand. Rummikub: it draws one tile, or passes when the pool is empty, and `tile_drawn` or `turn_passed` follows. Rearranging that was not submitted is lost; there is no 3-tile penalty. The clock keeps running while a player is disconnected. If every player in a game is away after timeouts the clock stops, and the room is closed after the server's idle timeout (10 minutes by default) like a room nobody is connected to; a player who is back before that restarts it. After a game ends, a connected player who is away still holds their seat in the rematch: the others wait for them to ask for it, or the host starts it without waiting. Two timeouts in a row mark the seat `away` (`player_away`), after which the server plays that seat's turns at once until the player is back: a move, a reaction, a rematch request or `resume`, or a rejoin.
 
 ### Error codes
 
@@ -160,7 +180,7 @@ With `settings.timer` = `30s`, every turn lasts 30 seconds and the clock restart
 
 - A dropped connection keeps its seat for a grace period (server flag `-grace`, default 1 minute). Others see `connected: false` in `room_state` and, in a game, a `player_disconnected` event.
 - `rejoin` with the stored token restores the seat at any time while the room exists; a connection still attached to that seat is closed. In a lobby the seat is freed once the grace period ends, so the token stops working.
-- In a game, when the grace period ends the seat is `away` (`player_away`): the server plays its turns (it discards the first hand card on the first discard pile, or passes with an empty hand) until the player rejoins. `leave` during a game forfeits the seat the same way, at once (`player_left`), and the token stops working.
+- In a game, when the grace period ends the seat is `away` (`player_away`): the server plays its turns (Skip-Bo: it discards the first hand card on the first discard pile, or passes with an empty hand; Rummikub: it draws one tile, or passes when the pool is empty) until the player rejoins. `leave` during a game forfeits the seat the same way, at once (`player_left`), and the token stops working.
 - A room with nobody connected is deleted after the idle timeout (`-idle`, default 10 minutes), and a finished room as soon as the last player disconnects. Rejoining a deleted room answers `bad_token`, the same as an unknown token.
 
 ## Limits
@@ -188,3 +208,11 @@ The server defends itself against misbehaving clients; the defaults are configur
 | `game-over-4p.json`   | `game_state` of a finished 4-player game, with awards and stats     |
 | `events.json`         | array with one `event` of every kind                                |
 | `error.json`          | `error`                                                             |
+| `rummikub-lobby.json` | `room_state`, Rummikub lobby with 3 players, `quick` tiles and a `60s` timer; recipient is seat 1 |
+| `rummikub-start.json` | `game_state`, just dealt, empty table, 2 players; recipient is seat 0 |
+| `rummikub-2p.json`, `rummikub-3p.json`, `rummikub-4p.json` | `game_state` mid-game, at least 2 sets on the table; seat 0 has opened and is on turn |
+| `rummikub-full.json`  | `game_state`, 4 players, still running, at least 15 sets on the table with a joker among them; recipient is seat 0 |
+| `rummikub-over.json`  | `game_state`, 4 players, finished with `reason` `empty_rack`; recipient is seat 0 |
+| `rummikub-blocked.json` | `game_state`, 2 players, finished with `reason` `blocked`; recipient is seat 0 |
+
+The Rummikub game fixtures are real server output from games the bot in `internal/games/rummikub/rummikubtest` played: the first seed (counting from 0) that meets each condition. `TestRummikubFixturesShowOnlyTheRecipientsRack` checks that only the recipient's rack is visible.

@@ -6,7 +6,7 @@ import { GameContext } from '../net/context'
 import { fakeStore } from '../net/testing'
 import game2p from '../protocol/fixtures/game-2p.json'
 import lobby from '../protocol/fixtures/lobby.json'
-import type { GameId, GameView, Room } from '../protocol/types'
+import type { GameId, GameView, SkipboView, Room } from '../protocol/types'
 import { GameScreen } from './GameScreen'
 import { Lobby } from './Lobby'
 
@@ -22,13 +22,13 @@ describe('a game this page does not know', () => {
       'table',
       <GameScreen />,
       { ...room, phase: 'playing' },
-      { ...(game2p.view as GameView), game },
+      { ...(game2p.view as SkipboView), game } as GameView,
     ],
     [
       'game over',
       <GameScreen />,
       { ...room, phase: 'finished' },
-      { ...(game2p.view as GameView), game, winner: 0 },
+      { ...(game2p.view as SkipboView), game, winner: 0 } as GameView,
     ],
   ] as const)('asks for a reload instead of the %s', (_, ui, room, view) => {
     const { store } = fakeStore({ room, view })
