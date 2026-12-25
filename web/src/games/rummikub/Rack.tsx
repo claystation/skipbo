@@ -1,4 +1,10 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import type { TileId } from '../../protocol/types'
 import { sortRack, type RackSort } from './rack'
 import { Tile } from './Tile'
@@ -50,6 +56,26 @@ function useNewTiles(tiles: readonly TileId[]) {
   }
 }
 
+/**
+ * Marks a rack wider than its ledge. Only then may a finger on a tile scroll it
+ * sideways (`touch-action`), at the cost of dragging sideways.
+ */
+function useOverflow() {
+  const ref = useRef<HTMLDivElement>(null)
+  const measure = () => {
+    const el = ref.current
+    el?.classList.toggle('is-overflowing', el.scrollWidth > el.clientWidth)
+  }
+  useLayoutEffect(measure)
+  useLayoutEffect(() => {
+    if (!ref.current || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [])
+  return ref
+}
+
 export function Rack({
   tiles,
   selected,
@@ -61,6 +87,7 @@ export function Rack({
   actions,
 }: RackProps) {
   const fresh = useNewTiles(tiles)
+  const planks = useOverflow()
   const canPutBack = !disabled && selected.length > 0
   const putBack = () => {
     fresh.clear()
@@ -102,6 +129,7 @@ export function Rack({
       <div className="rk-rack__main">
         <div className="rk-rack__stand">
           <div
+            ref={planks}
             className="rk-rack__planks"
             data-target="rack"
             onClick={(e) => {

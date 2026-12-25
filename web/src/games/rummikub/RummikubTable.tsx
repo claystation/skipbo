@@ -3,7 +3,7 @@ import { AwayBanner } from '../../components/AwayBanner'
 import { TableHeader } from '../../components/TableHeader'
 import { Toast } from '../../components/Toast'
 import { useReactionBubbles } from '../../components/useReactionBubbles'
-import type { ShownReaction } from '../../net/store'
+import type { GameEvent, ShownReaction } from '../../net/store'
 import type {
   ReactionId,
   RoomPlayer,
@@ -19,6 +19,7 @@ import { Rack } from './Rack'
 import { useRackSort } from './rack'
 import { recap } from './recap'
 import { rulesBadge } from './rules'
+import { TableMotion } from './TableMotion'
 
 type PlayerInfo = Pick<RoomPlayer, 'name' | 'connected' | 'away'>
 
@@ -38,6 +39,8 @@ export interface RummikubControls {
   onToggle: (id: TileId) => void
   onMove: (to: Target) => void
   onPointerDown?: PointerEventHandler
+  /** Tiles are following the pointer right now. */
+  dragging?: boolean
   /** The turn's buttons, beside or under the rack. */
   actions?: ReactNode
 }
@@ -63,6 +66,8 @@ export interface RummikubTableProps {
   }
   /** Why the last move was refused. */
   problem?: { text: string; onDismiss: () => void }
+  /** The latest snapshot's events, to animate what happened. */
+  motion?: { events: GameEvent[]; seq: number }
 }
 
 const noop = () => {}
@@ -78,6 +83,7 @@ export function RummikubTable({
   controls,
   reactions,
   problem,
+  motion,
 }: RummikubTableProps) {
   const bubbles = useReactionBubbles(reactions?.items ?? [], !!reactions?.show)
   const [sort, setSort] = useRackSort()
@@ -94,9 +100,18 @@ export function RummikubTable({
   const active =
     controls && !controls.disabled && mine && !over ? controls : undefined
 
+  const refusal = problem && (
+    <Toast
+      tone="error"
+      title="Can’t do that"
+      text={problem.text}
+      onDismiss={problem.onDismiss}
+    />
+  )
+
   return (
     <main
-      className="rk-table"
+      className={`rk-table${active?.dragging ? ' is-dragging' : ''}`}
       aria-label="Rummikub game table"
       onPointerDown={active?.onPointerDown}
     >
@@ -187,15 +202,17 @@ export function RummikubTable({
         />
       </section>
 
-      {problem && (
-        <div className="sb-toasts">
-          <Toast
-            tone="error"
-            title="Can’t do that"
-            text={problem.text}
-            onDismiss={problem.onDismiss}
-          />
-        </div>
+      {motion ? (
+        <TableMotion
+          view={view}
+          events={motion.events}
+          seq={motion.seq}
+          nameOf={(seat) => info(seat).name}
+        >
+          {refusal}
+        </TableMotion>
+      ) : (
+        refusal && <div className="sb-toasts">{refusal}</div>
       )}
     </main>
   )

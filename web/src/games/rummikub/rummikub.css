@@ -164,9 +164,15 @@ button.rk-tile[aria-disabled='true'] {
 .rk-set.is-target {
   border-color: var(--tile-fresh);
 }
+.rk-set.is-invalid {
+  justify-content: center;
+  min-inline-size: 6.5rem;
+}
+/* Takes the width the tiles give the set, and never adds to it. */
 .rk-set__warning {
   display: flex;
-  flex-basis: 100%;
+  inline-size: 0;
+  min-inline-size: 100%;
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
@@ -190,6 +196,12 @@ button.rk-tile[aria-disabled='true'] {
   color: var(--color-on-seat);
   font: var(--font-weight-bold) var(--font-size-lg) / 1 var(--font-body);
   cursor: pointer;
+}
+/* A finger-sized hit area, mostly above and outside the set. */
+.rk-set__add::before {
+  content: '';
+  position: absolute;
+  inset: -14px -10px -6px;
 }
 .rk-set__add:focus-visible {
   outline: 3px solid var(--color-focus);
@@ -671,5 +683,99 @@ button.rk-tile[aria-disabled='true'] {
   }
   .rk-board__sets {
     gap: var(--space-2);
+  }
+}
+
+/* ---- Tap and drag ---- */
+.rk-board,
+.rk-rack {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* A finger on a tile drags it; the space between sets still scrolls. */
+.rk-table button.rk-tile {
+  touch-action: none;
+}
+.rk-table button.rk-tile[aria-disabled='true'] {
+  touch-action: manipulation;
+}
+.rk-rack__planks.is-overflowing button.rk-tile:not([aria-disabled='true']) {
+  touch-action: pan-x;
+}
+.rk-table.is-dragging {
+  cursor: grabbing;
+}
+.rk-table.is-dragging .rk-tile.is-selected {
+  opacity: 0.35;
+}
+.rk-table [data-target][data-over] {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+  background-color: var(--color-surface-3);
+}
+.rk-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  gap: 2px;
+  margin: calc(var(--tile-w-md) * -1) 0 0 calc(var(--tile-w-md) / -2);
+  pointer-events: none;
+  filter: drop-shadow(0 6px 4px var(--color-accent-glow));
+}
+.rk-ghost__count {
+  position: absolute;
+  top: calc(var(--space-3) * -1);
+  right: calc(var(--space-3) * -1);
+  min-width: var(--space-5);
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  text-align: center;
+  font-size: var(--font-size-sm);
+}
+
+/* ---- Action bar ---- */
+.rk-rack__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(5.5rem, 1fr));
+}
+/* Play on top, Undo and Reset side by side, Draw or Pass underneath. */
+.rk-rack__actions .rk-actions__play,
+.rk-rack__actions .rk-actions__btn:last-child {
+  grid-column: 1 / -1;
+}
+.rk-actions__btn {
+  padding-inline: var(--space-3);
+}
+.rk-actions__play {
+  flex-direction: column;
+  gap: 0;
+}
+.rk-actions__points {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+@container sb (max-width: 600px) {
+  .rk-rack__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+  .rk-rack__actions .rk-actions__btn {
+    flex: 1 1 auto;
+    padding-inline: var(--space-2);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+  }
+  .rk-rack__actions .rk-actions__confirm {
+    flex-basis: 100%;
   }
 }
