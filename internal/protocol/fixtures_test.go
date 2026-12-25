@@ -169,6 +169,9 @@ func fixtures(t *testing.T) map[string]any {
 			{Type: protocol.TypeEvent, Kind: protocol.EventPlayerLeft, Seat: intp(2)},
 			{Type: protocol.TypeEvent, Kind: protocol.EventReaction, Seat: intp(1), Reaction: "clap"},
 			{Type: protocol.TypeEvent, Kind: protocol.EventTurnTimeout, Seat: intp(1)},
+			{Type: protocol.TypeEvent, Kind: protocol.EventTilesPlayed, Seat: intp(0), Count: intp(3)},
+			{Type: protocol.TypeEvent, Kind: protocol.EventTileDrawn, Seat: intp(1)},
+			{Type: protocol.TypeEvent, Kind: protocol.EventTurnPassed, Seat: intp(2)},
 		},
 		"error": protocol.NewError(protocol.ErrIllegalMove, "card does not continue the build pile"),
 	}
@@ -279,6 +282,9 @@ func TestParseClient(t *testing.T) {
 		`{"type":"start_game"}`,
 		`{"type":"rematch"}`,
 		`{"type":"set_settings","settings":{"stock":"quick","timer":"30s"}}`,
+		`{"type":"set_settings","settings":{"tiles":"quick","timer":"120s"}}`,
+		`{"type":"set_settings","settings":{"tiles":"any game value"}}`, // presets are checked by the game
+		`{"type":"set_settings","settings":{"timer":"60s"}}`,
 		`{"type":"set_settings","settings":{"stock":"classic","timer":"off"}}`,
 		`{"type":"resume"}`,
 		`{"type":"set_settings","settings":{"stock":"any game value"}}`, // presets are checked by the game
@@ -313,6 +319,7 @@ func TestParseClient(t *testing.T) {
 		`{"type":"set_settings"}`,
 		`{"type":"set_settings","settings":{"stock":"` + strings.Repeat("x", 300) + `"}}`,
 		`{"type":"set_settings","settings":{"timer":"` + strings.Repeat("x", 300) + `"}}`,
+		`{"type":"set_settings","settings":{"tiles":"` + strings.Repeat("x", 300) + `"}}`,
 		`{"type":"set_settings","settings":{"stock":"quick","extra":1}}`,
 		`{"type":"react","reaction":"hello world"}`,
 		`{"type":"react","reaction":"CLAP"}`,

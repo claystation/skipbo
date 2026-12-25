@@ -21,13 +21,27 @@ One WebSocket per player at `/ws`. Every frame is a single JSON text message wit
 | `move`        | `move` (a JSON object)                                | Make a move in the room's game. The shape of `move` depends on the game; see Moves below. Every game's moves go through this message. |
 | `rematch`     |                                                       | After a game ends: mark yourself ready for another game. When every connected player is ready (at least 2), the next game starts at once. Repeating it is harmless. |
 | `react`       | `reaction`                                            | During a running game: show a quick reaction to everyone. `reaction` is one of `clap`, `wow`, `upside_down`, `nice_one`, `hurry_up` (clients choose the emoji or label). Rate limited per seat (burst of 3, then 1 per second, else `rate_limited`); refused with `not_in_game` outside a running game. A reaction also brings back a seat the server was playing for after timeouts. Never stored or logged. |
-| `set_settings` | `settings` (`{stock, timer}`)                       | Host only, in the lobby: choose the rules for the room. Which settings a game has, and the values they take, depend on the game (`room.game`). Skip-Bo has `settings.stock`, `classic` (30 stock cards, the official rules) or `quick` (15), and `settings.timer`, `off` or `30s` (see Turn timer below). The server only checks the shape of `settings` (at most 256 bytes per string, no unknown fields); the room's game decides which fields and values are allowed. Each field may be omitted to keep the room's current value, so a client sends only the rule that changed. Applies to every game in the room, rematches included. `not_host` for anyone else, `game_started` once a game has begun, `bad_request` for a value the game does not allow. Everyone gets the new `room_state`. The server's `-stock-size` testing flag overrides the preset. |
+| `set_settings` | `settings` (`{stock, tiles, timer}`)                       | Host only, in the lobby: choose the rules for the room. Which settings a game has, and the values they take, depend on the game (`room.game`). Skip-Bo has `settings.stock`, `classic` (30 stock cards, the official rules) or `quick` (15), and `settings.timer`, `off` or `30s` (see Turn timer below). Rummikub has `settings.tiles`, `classic` (14 tiles each to start) or `quick` (10). Its timer values are `off`, `60s` and `120s`. A setting or value of the other game is refused with `bad_request`. The server only checks the shape of `settings` (at most 256 bytes per string, no unknown fields); the room's game decides which fields and values are allowed. Each field may be omitted to keep the room's current value, so a client sends only the rule that changed. Applies to every game in the room, rematches included. `not_host` for anyone else, `game_started` once a game has begun, `bad_request` for a value the game does not allow. Everyone gets the new `room_state`. The server's `-stock-size` testing flag overrides the preset. |
 | `resume`      |                                                       | During a game (a no-op otherwise): tell the server you are back after it marked your seat away because of timeouts (see Turn timer). Moves, reactions and rematch requests also count. |
 | `leave`       |                                                       | Leave the room. In a lobby the seat is freed; in a game the player forfeits the seat to the server (see `player_left`). |
 
 ### Moves
 
 `move` carries the game's own move object. The room passes it on unread; the game decodes it strictly. The protocol only checks that `move` is a JSON object: a missing, `null`, string, array or number `move` is `bad_request`. A move object with an unknown field, a missing field, or a value out of range is `bad_request` too, and changes nothing.
+
+Rummikub moves (`room.game` = `rummikub`), one example per kind. Tiles are the integer ids of [docs/rummikub.md](rummikub.md) (0–105):
+
+```json
+{"type":"move","move":{"kind":"play","sets":[[0,13,39],[1,2,3]]}}
+{"type":"move","move":{"kind":"draw"}}
+{"type":"move","move":{"kind":"pass"}}
+```
+
+- `play`: `sets` is the complete new table, one array per set. A run is listed low to high, a group in any order. Every tile that was on the table must still be there, and at least one tile must come from the mover's rack. The sets must also be valid under [docs/rummikub.md](rummikub.md).
+- `draw`: takes one tile from the pool and ends the turn. Always allowed instead of playing.
+- `pass`: ends the turn. Only allowed when the pool is empty.
+
+A tile id that is neither on the table nor in the mover's rack is refused with a single `illegal_move` message, whether the tile is in the pool or in someone else's rack. A malformed `move` (for example a tile id above 105) is `bad_request`.
 
 Skip-Bo moves (`room.game` = `skipbo`), one example per kind:
 
@@ -103,6 +117,9 @@ Events describing a transition are sent immediately **before** the `game_state` 
 | `player_left`         | `seat`          | The player left the game for good.                              |
 | `turn_timeout`        | `seat`          | `seat` ran out of time; the server played their turn (see Turn timer). |
 | `reaction`            | `seat`, `reaction` | `seat` sent a quick reaction (see `react`). Sent to everyone including the sender, on its own: no `game_state` follows, so clients must not treat it as part of a snapshot. |
+| `tiles_played`        | `seat`, `count` | Rummikub: `seat` put `count` tiles from its rack on the table. The tile values are not in the event. |
+| `tile_drawn`          | `seat`          | Rummikub: `seat` drew a tile from the pool. Never carries the tile; only the owner sees it, in its own rack. |
+| `turn_passed`         | `seat`          | Rummikub: `seat` passed (the pool was empty). |
 
 ### Turn timer
 

@@ -18,7 +18,8 @@ const Version = 2
 
 // Game ids. A room plays one of these; see docs/PLATFORM.md.
 const (
-	GameSkipbo = "skipbo"
+	GameSkipbo   = "skipbo"
+	GameRummikub = "rummikub"
 )
 
 // Client → server message types.
@@ -65,6 +66,9 @@ const (
 	EventPlayerAway         = "player_away"
 	EventReaction           = "reaction"
 	EventTurnTimeout        = "turn_timeout"
+	EventTilesPlayed        = "tiles_played"
+	EventTileDrawn          = "tile_drawn"
+	EventTurnPassed         = "turn_passed"
 )
 
 // Reactions lists the quick reactions a player can send during a game. The
@@ -78,13 +82,22 @@ const (
 	StockQuick   = "quick"   // short game: 15 stock cards
 )
 
+// Rack size presets a host can choose for Rummikub (Settings.Tiles).
+const (
+	TilesClassic = "classic" // official rules: 106 tiles, 14 each to start
+	TilesQuick   = "quick"   // short game: 10 each to start
+)
+
 // Turn timer choices for Settings.Timer.
 const (
 	TimerOff = "off"
-	Timer30  = "30s" // 30 seconds per turn, restarted after every card
+	Timer30  = "30s"  // 30 seconds per turn, restarted after every card, for Skip-Bo only
+	Timer60  = "60s"  // 60 seconds per turn, for Rummikub only
+	Timer120 = "120s" // 120 seconds per turn, for Rummikub only
 )
 
-// TimerPresets lists the valid values of Settings.Timer.
+// TimerPresets lists the Settings.Timer values the Skip-Bo adapter accepts.
+// Other games accept their own lists; Timer60 and Timer120 are not here.
 var TimerPresets = []string{TimerOff, Timer30}
 
 // StockPresets lists the valid values of Settings.Stock.
@@ -144,7 +157,7 @@ func (m *ClientMessage) validate() error {
 	if len(m.Name) > maxFieldBytes || len(m.Code) > maxFieldBytes || len(m.Token) > maxFieldBytes || len(m.Reaction) > maxFieldBytes || len(m.Game) > maxFieldBytes {
 		return errors.New("field too long")
 	}
-	if m.Settings != nil && (len(m.Settings.Stock) > maxFieldBytes || len(m.Settings.Timer) > maxFieldBytes) {
+	if m.Settings != nil && (len(m.Settings.Stock) > maxFieldBytes || len(m.Settings.Tiles) > maxFieldBytes || len(m.Settings.Timer) > maxFieldBytes) {
 		return errors.New("field too long")
 	}
 	switch m.Type {
@@ -228,7 +241,8 @@ type Settings struct {
 	// Which fields a game has, and their values, depend on the game (see
 	// docs/protocol.md). A game without a stock option omits stock.
 	Stock string `json:"stock,omitempty"` // one of StockPresets, Skip-Bo only
-	Timer string `json:"timer"`           // one of TimerPresets, every game
+	Tiles string `json:"tiles,omitempty"` // one of TilesClassic or TilesQuick, Rummikub only
+	Timer string `json:"timer"`           // a timer constant the room's game accepts
 }
 
 // RoomPlayer is one seat in a room. Away means the connection has been gone
@@ -257,11 +271,12 @@ type GameState struct {
 // Event is a hint for animations and toasts. Seat, Pile and Card are set only
 // where they apply to Kind. Events precede the game_state that results from them.
 type Event struct {
-	Type string `json:"type"`
-	Kind string `json:"kind"`
-	Seat *int   `json:"seat,omitempty"`
-	Pile *int   `json:"pile,omitempty"` // build pile for card_played/pile_cleared, discard pile for card_discarded
-	Card *int   `json:"card,omitempty"` // 0 is a Skip-Bo wild
+	Type  string `json:"type"`
+	Kind  string `json:"kind"`
+	Seat  *int   `json:"seat,omitempty"`
+	Pile  *int   `json:"pile,omitempty"`  // build pile for card_played/pile_cleared, discard pile for card_discarded
+	Card  *int   `json:"card,omitempty"`  // 0 is a Skip-Bo wild
+	Count *int   `json:"count,omitempty"` // tiles_played: how many tiles the seat put on the table
 	// Reaction is one of Reactions, set for kind "reaction" (Seat is the sender).
 	Reaction string `json:"reaction,omitempty"`
 }

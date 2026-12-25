@@ -8,8 +8,11 @@ export const PROTOCOL_VERSION = 2
 /** 1-12, or 0 for a Skip-Bo wild. */
 export type Card = number
 
-/** The games a room can play. Skip-Bo is the only one so far (see docs/PLATFORM.md). */
-export type GameId = 'skipbo'
+/** The games a room can play (see docs/PLATFORM.md). */
+export type GameId = 'skipbo' | 'rummikub'
+
+/** 0-105; see docs/rummikub.md for what an id means. */
+export type TileId = number
 
 // ---- client → server ----
 
@@ -24,7 +27,7 @@ export type ClientMessage =
   | { type: 'join_room'; name: string; code: string }
   | { type: 'rejoin'; code: string; token: string }
   | { type: 'start_game' }
-  | { type: 'move'; move: SkipboMove }
+  | { type: 'move'; move: SkipboMove | RummikubMove }
   | { type: 'rematch' }
   | { type: 'react'; reaction: ReactionId }
   | { type: 'set_settings'; settings: Partial<RoomSettings> }
@@ -40,6 +43,13 @@ export type SkipboMove =
   | { kind: 'discard'; handIndex: number; pile: number }
   | { kind: 'pass' }
 
+/**
+ * A Rummikub move, the `move` field of a `move` message. A run is listed low to
+ * high; a group in any order. See docs/protocol.md and docs/rummikub.md.
+ */
+export type RummikubMove =
+  { kind: 'play'; sets: TileId[][] } | { kind: 'draw' } | { kind: 'pass' }
+
 /** Quick reactions a player can send during a game; see docs/protocol.md. */
 export const REACTION_IDS = [
   'clap',
@@ -53,8 +63,14 @@ export type ReactionId = (typeof REACTION_IDS)[number]
 /** The stock-size presets a host can pick: classic = 30 stock cards, quick = 15. */
 export type StockPreset = 'classic' | 'quick'
 
-/** Turn timer: off, or 30 seconds per turn, restarted after every card. */
-export type TimerPreset = 'off' | '30s'
+/** Rummikub tile set: classic = 14 tiles each to start, quick = 10. */
+export type TilesPreset = 'classic' | 'quick'
+
+/**
+ * Turn timer: off, or seconds per turn. 30s is Skip-Bo only and restarts after
+ * every card; 60s and 120s are Rummikub only.
+ */
+export type TimerPreset = 'off' | '30s' | '60s' | '120s'
 
 /**
  * The rules the host chose; they apply to every game in the room, rematches included.
@@ -63,6 +79,8 @@ export type TimerPreset = 'off' | '30s'
  */
 export interface RoomSettings {
   stock?: StockPreset
+  /** Rummikub only; absent for other games. */
+  tiles?: TilesPreset
   timer: TimerPreset
 }
 
@@ -166,6 +184,9 @@ export type EventKind =
   | 'player_left'
   | 'reaction'
   | 'turn_timeout'
+  | 'tiles_played'
+  | 'tile_drawn'
+  | 'turn_passed'
 
 export type ErrorCode =
   | 'bad_request'
@@ -202,6 +223,8 @@ export type ServerMessage =
       /** Build pile for card_played/pile_cleared, discard pile for card_discarded. */
       pile?: number
       card?: Card
+      /** For kind 'tiles_played': how many tiles the seat put on the table. */
+      count?: number
       /** For kind 'reaction'; `seat` is the sender. */
       reaction?: ReactionId
     }

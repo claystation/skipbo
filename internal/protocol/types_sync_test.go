@@ -64,6 +64,8 @@ func goConsts(t *testing.T) (groups map[string][]string, version string) {
 					groups["timer presets"] = append(groups["timer presets"], val)
 				case strings.HasPrefix(name, "Stock"):
 					groups["stock presets"] = append(groups["stock presets"], val)
+				case strings.HasPrefix(name, "Tiles"):
+					groups["tiles presets"] = append(groups["tiles presets"], val)
 				default:
 					groups["client message types"] = append(groups["client message types"], val)
 				}
@@ -120,6 +122,7 @@ func TestTypesMirrorProtocol(t *testing.T) {
 		"server message types": tsMatches(tsBlock(t, src, "ServerMessage"), `type: '(\w+)'`),
 		"client message types": tsMatches(tsBlock(t, src, "ClientMessage"), `type: '(\w+)'`),
 		"stock presets":        tsMatches(tsBlock(t, src, "StockPreset"), `'(\w+)'`),
+		"tiles presets":        tsMatches(tsBlock(t, src, "TilesPreset"), `'(\w+)'`),
 		"timer presets":        tsMatches(tsBlock(t, src, "TimerPreset"), `'(\w+)'`),
 		"game ids":             tsMatches(tsBlock(t, src, "GameId"), `'(\w+)'`),
 	}
