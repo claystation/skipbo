@@ -1,7 +1,7 @@
-# Clays Spellen Paradijs
+# Clays Spellen Planeet
 
 Multi-game platform. Games include Skip-Bo and Rummikub.
-On screen the platform is called "Clays Spellen Planeet", Skip-Bo "Clays SkipBo Paradijs" and Rummikub "Clays Cijfer Polonaise".
+On screen Skip-Bo is called "Clays SkipBo Paradijs" and Rummikub "Clays Cijfer Polonaise".
 
 ## Project facts
 - Stack: Go 1.24 WebSocket server, React 19 + TypeScript + Vite in `web/` (Node 22), plain CSS, embedded into one binary and Docker image. No database.
