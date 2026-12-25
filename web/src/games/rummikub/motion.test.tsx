@@ -1,4 +1,4 @@
-import { render, renderHook, screen } from '@testing-library/react'
+import { act, render, renderHook, screen } from '@testing-library/react'
 import { vi } from 'vitest'
 import type { GameEvent } from '../../net/store'
 import type { RummikubView, TileId } from '../../protocol/types'
@@ -224,5 +224,60 @@ describe('TableMotion', () => {
     const { rerender } = render(scene({ v: view([]), events: [], seq: 1 }))
     rerender(scene(play(fourteen)))
     expect(animate).not.toHaveBeenCalled()
+  })
+})
+
+describe('a drawn tile in flight', () => {
+  afterEach(() => {
+    delete (Element.prototype as { animate?: unknown }).animate
+  })
+
+  it('is removed once it has landed', () => {
+    const moves: { cancel: () => void; onfinish?: () => void }[] = []
+    Element.prototype.animate = (() => {
+      const move = { cancel: () => {} }
+      moves.push(move)
+      return move
+    }) as never
+    const { rerender, container } = render(
+      scene({ v: view([]), events: [], seq: 1 }),
+    )
+    rerender(
+      scene({
+        v: view([], 0),
+        events: [ev({ kind: 'tile_drawn', seat: 1 })],
+        seq: 2,
+      }),
+    )
+    expect(container.querySelector('.rk-flight')).not.toBeNull()
+    act(() => moves.forEach((m) => m.onfinish?.()))
+    expect(container.querySelector('.rk-flight')).toBeNull()
+  })
+})
+
+describe('the your-turn toast', () => {
+  const turn = ev({ kind: 'turn_changed', seat: 0 })
+  const toast = (events: GameEvent[]) => {
+    render(
+      <TableMotion view={view([], 0)} events={events} seq={2} nameOf={name} />,
+    )
+    return screen.getByRole('status')
+  }
+
+  it('says what the player before you did', () => {
+    const played = ev({ kind: 'tiles_played', seat: 1, count: 4 })
+    expect(toast([played, turn])).toHaveTextContent('Bo played 4 tiles.')
+  })
+
+  it('leaves it to the timeout toast when time ran out', () => {
+    const timedOut = ev({ kind: 'turn_timeout', seat: 1 })
+    const drew = ev({ kind: 'tile_drawn', seat: 1 })
+    expect(toast([timedOut, drew, turn])).toHaveTextContent(
+      'Bo ran out of time',
+    )
+  })
+
+  it('falls back to what you can do', () => {
+    expect(toast([turn])).toHaveTextContent('or draw one')
   })
 })

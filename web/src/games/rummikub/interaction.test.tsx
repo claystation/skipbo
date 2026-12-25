@@ -51,6 +51,7 @@ function renderTable(view = table()) {
       state = { ...state, ...patch }
       listeners.forEach((l) => l())
     })
+  let errors = 0
   const sent: unknown[] = []
   const store: GameStore = {
     getState: () => state,
@@ -77,7 +78,8 @@ function renderTable(view = table()) {
     sent,
     /** A new game_state from the server. */
     snapshot: (v: RummikubView) => set({ view: v, seq: state.seq + 1 }),
-    fail: (msg: string) => set({ error: { id: 1, code: 'illegal_move', msg } }),
+    fail: (msg: string) =>
+      set({ error: { id: ++errors, code: 'illegal_move', msg } }),
   }
 }
 
@@ -244,9 +246,26 @@ describe('undo, snapshots and sending', () => {
     await click(button(/^Play/))
     fail('that is not allowed')
     expect(setOf(42)).toBe('0')
-    expect(screen.getByRole('alert')).toHaveTextContent('that is not allowed')
+    expect(screen.getByRole('alert')).toHaveTextContent('That is not allowed.')
     await click(button(/^Play/))
     expect(sent).toHaveLength(2)
+  })
+
+  it('drops the refusal once the draft changes, and still sends only once', async () => {
+    const { sent, fail } = renderTable()
+    await addFour()
+    await click(button(/^Play/))
+    fail('that is not allowed')
+    await click(button('Undo'))
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    await addFour()
+    await click(button(/^Play/))
+    fail('that is not allowed')
+    await click(button('Draw tile'))
+    await click(button(/put your tiles back/))
+    await click(button('Draw tile'))
+    expect(sent).toHaveLength(3)
   })
 
   it('sends nothing out of turn', () => {

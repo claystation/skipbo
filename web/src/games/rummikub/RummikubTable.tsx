@@ -20,6 +20,7 @@ import { useRackSort } from './rack'
 import { recap } from './recap'
 import { rulesBadge } from './rules'
 import { TableMotion } from './TableMotion'
+import { useLastPlayed } from './tableDiff'
 
 type PlayerInfo = Pick<RoomPlayer, 'name' | 'connected' | 'away'>
 
@@ -95,6 +96,9 @@ export function RummikubTable({
       away: false,
     }
   const over = view.winner !== null
+  // What you placed this turn; until then, what the last player put down.
+  const lastPlayed = useLastPlayed(view)
+  const marked = controls?.fresh?.size ? controls.fresh : lastPlayed
   const mine = view.current === view.you
   // Only your own turn, in a running game, can change anything.
   const active =
@@ -133,7 +137,7 @@ export function RummikubTable({
           name: info(view.current).name,
           away: info(view.current).away,
         }}
-        turnSub="Play tiles from your rack, or draw one"
+        turnSub={`Play tiles from your rack, or ${view.pool > 0 ? 'draw one' : 'pass'}`}
         over={
           over
             ? {
@@ -177,7 +181,7 @@ export function RummikubTable({
       <Board
         sets={controls?.sets ?? view.table}
         selected={active?.selected}
-        fresh={controls?.fresh}
+        fresh={marked}
         setStates={controls?.setStates}
         targets={active?.targets}
         onToggle={active?.onToggle}

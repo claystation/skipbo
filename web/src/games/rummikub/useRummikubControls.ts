@@ -48,8 +48,6 @@ export interface Drag {
 }
 
 export interface RummikubTurn extends RummikubControls {
-  /** Changes when the turn or what you can see of it does. */
-  turnKey: string
   undo: () => void
   reset: () => void
   play: () => void
@@ -155,15 +153,19 @@ export function useRummikubControls(
     errorId?: number
   } | null>(null)
   const inflight = useRef(sent)
-  const waiting = sent?.view === view && sent.errorId === errorId
+  // The last error seen, kept after it is dismissed: dismissing one is neither
+  // an answer nor a reason to wait again.
+  const [lastError, setLastError] = useState(errorId)
+  if (errorId !== undefined && errorId !== lastError) setLastError(errorId)
+  const unanswered = (m: typeof sent) =>
+    m?.view === view && m.errorId === lastError
+  const waiting = unanswered(sent)
 
   const [drag, setDrag] = useState<Drag | null>(null)
   const stop = useRef<(() => void) | null>(null)
   const suppressClick = useRef(false)
 
-  const blocked = () =>
-    !mine ||
-    (inflight.current?.view === view && inflight.current.errorId === errorId)
+  const blocked = () => !mine || unanswered(inflight.current)
 
   const update = (patch: Partial<State>) =>
     setState((s) => ({ ...s, notice: null, confirm: false, ...patch }))
@@ -228,7 +230,7 @@ export function useRummikubControls(
   const reset = () => back(state.history.slice(0, 1), 'Your turn is reset')
 
   const post = (msg: ClientMessage) => {
-    inflight.current = { view, errorId }
+    inflight.current = { view, errorId: lastError }
     setSent(inflight.current)
     send(msg)
   }
@@ -396,7 +398,6 @@ export function useRummikubControls(
   const composing = mine && state.history.length > 1
   const selected = mine ? state.selected : []
   return {
-    turnKey: key,
     sets: draft.sets,
     rack: draft.rack,
     selected,

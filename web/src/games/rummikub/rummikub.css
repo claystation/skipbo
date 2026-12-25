@@ -166,16 +166,18 @@ button.rk-tile[aria-disabled='true'] {
 }
 .rk-set.is-invalid {
   justify-content: center;
-  min-inline-size: 6.5rem;
 }
 /* Takes the width the tiles give the set, and never adds to it. */
 .rk-set__warning {
   display: flex;
   inline-size: 0;
   min-inline-size: 100%;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+  column-gap: var(--space-1);
+  line-height: 1.2;
+  text-align: center;
   color: var(--color-warning);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
@@ -378,6 +380,19 @@ button.rk-tile[aria-disabled='true'] {
 .rk-table .sb-roomchip b {
   font-weight: var(--font-weight-regular);
   letter-spacing: 0.08em;
+}
+/* Toasts sit at the foot of the board, clear of the header, turn and clock, and
+   let taps through to the tiles under them. */
+.rk-table > .sb-toasts {
+  grid-area: board;
+  top: auto;
+  bottom: var(--space-2);
+}
+.rk-table > .sb-toasts .sb-toast {
+  pointer-events: none;
+}
+.rk-table > .sb-toasts .sb-toast__close {
+  pointer-events: auto;
 }
 .rk-opps {
   grid-area: opps;

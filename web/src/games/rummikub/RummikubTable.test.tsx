@@ -121,3 +121,40 @@ describe('RummikubTable', () => {
     expect(screen.queryByRole('button', { name: 'New set' })).toBeNull()
   })
 })
+
+describe('tiles to look at', () => {
+  const view = (table: number[][], current: number): RummikubView => ({
+    ...(game4p.view as RummikubView),
+    table,
+    current,
+  })
+  const table = (v: RummikubView, fresh?: ReadonlySet<number>) => (
+    <RummikubTable
+      view={v}
+      players={players}
+      code="K7QWM"
+      controls={{
+        sets: v.table,
+        rack: [],
+        selected: [],
+        fresh,
+        disabled: false,
+        onToggle: () => {},
+        onMove: () => {},
+      }}
+    />
+  )
+  const marked = (el: HTMLElement) =>
+    [...el.querySelectorAll('.rk-board .is-fresh')].map((t) =>
+      Number(t.getAttribute('data-tile')),
+    )
+
+  it('marks what the last player played, until you place a tile yourself', () => {
+    const { rerender, container } = render(table(view([], 1)))
+    const next = view([[1, 2, 3]], 0)
+    rerender(table(next, new Set()))
+    expect(marked(container)).toEqual([1, 2, 3])
+    rerender(table(next, new Set([2])))
+    expect(marked(container)).toEqual([2])
+  })
+})

@@ -188,6 +188,8 @@ class Animator extends Component<AnimatorProps> {
 /** A face-down tile from the pool to an opponent: which one it is, nobody says. */
 function Flight({ seat, index }: { seat: number; index: number }) {
   const ref = useRef<HTMLDivElement>(null)
+  // Gone once it has landed: no hidden tile or inline style stays behind.
+  const [done, setDone] = useState(false)
   useLayoutEffect(() => {
     const el = ref.current
     const layer = el?.parentElement
@@ -217,8 +219,10 @@ function Flight({ seat, index }: { seat: number; index: number }) {
         fill: 'both',
       },
     )
+    move.onfinish = () => setDone(true)
     return () => move.cancel()
   }, [seat, index])
+  if (done) return null
   return (
     <div
       ref={ref}
@@ -271,6 +275,14 @@ export function TableMotion({
     .filter((t) => t !== null)
     .join('. ')
   const myTurn = events.some((e) => e.kind === 'turn_changed' && e.seat === you)
+  // The turn pill already says whose turn it is: the toast says what led to it.
+  const before = events.find(
+    (e) =>
+      e.seat !== you &&
+      (e.kind === 'tiles_played' ||
+        e.kind === 'tile_drawn' ||
+        e.kind === 'turn_passed'),
+  )
   const timeout = events.find((e) => e.kind === 'turn_timeout')
   // What the server did for them follows the timeout.
   const forced = events.find(
@@ -295,14 +307,17 @@ export function TableMotion({
         {spoken}
       </div>
       <div className="sb-toasts">
-        {recent && myTurn && (
+        {/* A timeout has its own toast, which tells what happened. */}
+        {recent && myTurn && !timeout && (
           <Toast
             tone="event"
             title="Your turn"
             text={
-              view.pool > 0
-                ? 'Play tiles from your rack, or draw one.'
-                : 'Play tiles from your rack, or pass.'
+              before
+                ? `${say(before)}.`
+                : view.pool > 0
+                  ? 'Play tiles from your rack, or draw one.'
+                  : 'Play tiles from your rack, or pass.'
             }
           />
         )}

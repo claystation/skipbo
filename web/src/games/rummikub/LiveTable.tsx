@@ -23,13 +23,13 @@ export function LiveTable({ view, room }: { view: RummikubView; room: Room }) {
   const turnEndsAt = useGame((s) => s.turnEndsAt)
   useTurnWarning(turnEndsAt, view.current === view.you)
   const turn = useRummikubControls(view, store.send, error?.id)
-  // A refusal is about the turn it was made in; drop it once that has moved on.
-  const turnKey = useRef(turn.turnKey)
+  // A refusal is about the draft it was made with; drop it once that has changed.
+  const refused = useRef(turn.sets)
   useEffect(() => {
-    if (turnKey.current === turn.turnKey) return
-    turnKey.current = turn.turnKey
+    if (refused.current === turn.sets) return
+    refused.current = turn.sets
     store.dismissError()
-  }, [turn.turnKey, store])
+  }, [turn.sets, store])
   // A local hint explains an attempt that was never sent; otherwise show the server's reason.
   const problem = turn.notice
     ? { text: turn.notice, onDismiss: turn.clearNotice }
