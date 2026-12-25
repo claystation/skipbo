@@ -1,0 +1,308 @@
+/* Tiles, sets and the rack of Clays Cijfer Polonaise (design/RUMMIKUB.md).
+   Every measure of a tile follows from its width, --rk-w. */
+
+/* ---- Tile ---- */
+.rk-tile {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: var(--rk-w);
+  height: calc(var(--rk-w) * var(--tile-ratio));
+  margin: 0;
+  padding: 0 0 calc(var(--rk-w) * 0.1);
+  border: 1px solid var(--tile-line);
+  border-radius: calc(var(--rk-w) * 0.2);
+  background: linear-gradient(var(--tile-face) 60%, var(--tile-face-lo));
+  box-shadow: inset 0 calc(var(--rk-w) * -0.1) 0 var(--tile-edge);
+  font-family: var(--font-body);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--ink);
+  user-select: none;
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease-spring),
+    box-shadow var(--motion-duration-fast);
+}
+.rk-tile--sm {
+  --rk-w: var(--tile-w-sm);
+}
+.rk-tile--md {
+  --rk-w: var(--tile-w-md);
+}
+.rk-tile--lg {
+  --rk-w: var(--tile-w-lg);
+}
+.rk-tile--black {
+  --ink: var(--tile-black);
+  --mark: var(--tile-black-mark);
+}
+.rk-tile--blue {
+  --ink: var(--tile-blue);
+  --mark: var(--tile-blue-mark);
+}
+.rk-tile--orange {
+  --ink: var(--tile-orange);
+  --mark: var(--tile-orange-mark);
+}
+.rk-tile--red {
+  --ink: var(--tile-red);
+  --mark: var(--tile-red-mark);
+}
+.rk-tile--joker {
+  --mark: var(--tile-joker-1);
+}
+button.rk-tile {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button.rk-tile[aria-disabled='true'] {
+  cursor: default;
+}
+.rk-tile__num {
+  font-size: calc(var(--rk-w) * 0.7);
+  font-variant-numeric: tabular-nums;
+}
+.rk-tile--wide .rk-tile__num {
+  font-size: calc(var(--rk-w) * 0.64);
+  letter-spacing: -0.04em;
+}
+.rk-tile__shape {
+  width: calc(var(--rk-w) * 0.27);
+  height: calc(var(--rk-w) * 0.27);
+  margin-top: calc(var(--rk-w) * 0.06);
+  fill: var(--mark);
+}
+.rk-tile__mask {
+  width: calc(var(--rk-w) * 0.78);
+  height: calc(var(--rk-w) * 0.7);
+}
+.rk-mask-1 {
+  fill: var(--tile-joker-1);
+}
+.rk-mask-2 {
+  fill: var(--tile-joker-2);
+}
+.rk-mask-hole {
+  fill: var(--tile-face);
+}
+.rk-tile--back {
+  padding: calc(var(--rk-w) * 0.1) calc(var(--rk-w) * 0.1)
+    calc(var(--rk-w) * 0.18);
+}
+.rk-tile__back {
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--rk-w) * 0.12);
+  background: var(--tile-back-2);
+  fill: var(--tile-back-1);
+}
+
+/* Picked up: raised and tilted, so it differs by more than colour. */
+.rk-tile.is-selected {
+  z-index: 2;
+  transform: translateY(calc(var(--rk-w) * -0.26)) rotate(3deg);
+  outline: 2px solid var(--tile-selected);
+  box-shadow:
+    inset 0 calc(var(--rk-w) * -0.1) 0 var(--tile-edge),
+    0 calc(var(--rk-w) * 0.16) 0 var(--color-border);
+}
+/* Just placed: teal inner edge and a star on the corner. */
+.rk-tile.is-fresh {
+  box-shadow:
+    inset 0 0 0 max(2px, calc(var(--rk-w) * 0.07)) var(--tile-fresh),
+    inset 0 calc(var(--rk-w) * -0.1) 0 var(--tile-edge);
+}
+.rk-tile__star {
+  position: absolute;
+  top: calc(var(--rk-w) * -0.14);
+  right: calc(var(--rk-w) * -0.1);
+  width: calc(var(--rk-w) * 0.42);
+  height: calc(var(--rk-w) * 0.42);
+  overflow: visible;
+  fill: var(--tile-fresh);
+  stroke: var(--tile-face);
+  stroke-width: 1.5;
+  paint-order: stroke;
+}
+.rk-tile__new {
+  position: absolute;
+  top: calc(var(--rk-w) * -0.24);
+  left: 50%;
+  translate: -50% 0;
+  padding: 1px var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-xs);
+}
+.rk-tile:focus-visible {
+  z-index: 3;
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ---- Set ---- */
+.rk-set {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) 2px;
+  max-inline-size: 100%;
+  padding: var(--space-1);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+}
+.rk-set.is-selectable {
+  cursor: pointer;
+}
+.rk-set.is-invalid {
+  border: 2px dashed var(--color-warning);
+}
+.rk-set.is-target {
+  border-color: var(--tile-fresh);
+}
+.rk-set__warning {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  color: var(--color-warning);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+.rk-set__add {
+  position: absolute;
+  top: calc(var(--space-3) * -1);
+  right: calc(var(--space-3) * -1);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  padding: 0;
+  border: 2px solid var(--color-on-seat);
+  border-radius: var(--radius-pill);
+  background: var(--tile-fresh);
+  color: var(--color-on-seat);
+  font: var(--font-weight-bold) var(--font-size-lg) / 1 var(--font-body);
+  cursor: pointer;
+}
+.rk-set__add:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ---- Rack ---- */
+.rk-rack {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.rk-rack__bar,
+.rk-rack__sort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.rk-rack__bar {
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+.rk-rack__btn[aria-pressed='true'] {
+  background: var(--color-surface-3);
+  text-decoration: underline 3px;
+  text-underline-offset: 4px;
+}
+.rk-rack__planks {
+  --rk-ledge: 10px;
+  --rk-gap: 2px;
+  --rk-pad: var(--space-2);
+  --rk-max: var(--tile-w-lg);
+  container-type: inline-size;
+  overflow: auto hidden;
+  border: 2px solid var(--color-border-strong);
+  border-bottom: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--rack-paint);
+}
+.rk-rack__tiles {
+  --rk-w: clamp(
+    var(--tile-w-sm),
+    (100cqi - 2 * var(--rk-pad) - (var(--rk-cols) - 1) * var(--rk-gap)) /
+      var(--rk-cols),
+    var(--rk-max)
+  );
+  --rk-lift: calc(var(--rk-w) * 0.4);
+  --rk-h: calc(var(--rk-w) * var(--tile-ratio));
+  --rk-row: calc(var(--rk-lift) + var(--rk-h) + var(--rk-ledge));
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: calc(var(--rk-lift) + var(--rk-ledge)) var(--rk-gap);
+  inline-size: max(
+    100%,
+    var(--rk-cols) * (var(--rk-w) + var(--rk-gap)) - var(--rk-gap) + 2 *
+      var(--rk-pad)
+  );
+  min-block-size: calc(2 * var(--rk-row));
+  padding: var(--rk-lift) var(--rk-pad) var(--rk-ledge);
+  /* A lip and a ledge under each of the two rows. */
+  background: repeating-linear-gradient(
+    transparent 0 calc(var(--rk-row) - var(--rk-ledge)),
+    var(--rack-lip) 0 calc(var(--rk-row) - var(--rk-ledge) / 2),
+    var(--rack-ledge) 0 var(--rk-row)
+  );
+}
+.rk-rack__tiles > .rk-tile {
+  --rk-w: inherit;
+}
+/* Diamond trim, with bare wood at the bottom. */
+.rk-rack::after {
+  content: '';
+  display: block;
+  height: var(--space-5);
+  border: 2px solid var(--color-border-strong);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background:
+    conic-gradient(
+        from 45deg,
+        var(--rack-trim-1) 25%,
+        var(--rack-trim-2) 0 50%,
+        var(--rack-trim-1) 0 75%,
+        var(--rack-trim-2) 0
+      )
+      0 0 / 14px 14px repeat-x,
+    var(--rack-wood);
+}
+
+/* Phones: 42 px tiles, two rows of seven. */
+@container sb (max-width: 600px) {
+  .rk-set {
+    column-gap: 1px;
+  }
+  .rk-rack__planks {
+    --rk-gap: 1px;
+    --rk-max: 42px;
+  }
+  .rk-rack__tiles {
+    --rk-w: clamp(
+      var(--tile-w-sm),
+      (
+          100cqi - 2 * var(--rk-pad) - (max(7, var(--rk-cols)) - 1) *
+            var(--rk-gap)
+        ) /
+        max(7, var(--rk-cols)),
+      var(--rk-max)
+    );
+    inline-size: calc(
+      max(7, var(--rk-cols)) * (var(--rk-w) + var(--rk-gap)) - var(--rk-gap) +
+        2 * var(--rk-pad)
+    );
+    margin-inline: auto;
+  }
+}

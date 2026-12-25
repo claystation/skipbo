@@ -1,5 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import './gallery.css'
+import { RummikubSpecimens, RummikubRacks } from './rummikubGallery'
 import { AppRoot } from '../components/AppRoot'
 import { skipbo } from '../games/registry'
 import { Card } from '../games/skipbo/components/Card'
@@ -191,6 +192,9 @@ export function Gallery() {
           Shared screens: {themedGames[look]}
         </button>
       </div>
+
+      {stage('Rummikub: tiles and sets', <RummikubSpecimens />, 'rummikub')}
+      {stage('Rummikub: racks', <RummikubRacks />, 'rummikub')}
 
       <Section title="Cards">
         <Row>
