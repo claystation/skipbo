@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.0.0](https://github.com/claystation/skipbo/compare/v2.1.1...v3.0.0) (2026-12-25)
+
+
+### ⚠ BREAKING CHANGES
+
+* Clays Spellen Planeet home page with a game picker ([#170](https://github.com/claystation/skipbo/issues/170))
+
+### Features
+
+* Clays Spellen Planeet home page with a game picker ([#170](https://github.com/claystation/skipbo/issues/170)) ([2445fed](https://github.com/claystation/skipbo/commit/2445fed869d3b0dccfc37df69dc2a976bf57f93a))
+* **server:** let rooms run any game ([#169](https://github.com/claystation/skipbo/issues/169)) ([f268e2a](https://github.com/claystation/skipbo/commit/f268e2a7d77895883972327c5b300700d9c3d32a))
+* **server:** Rummikub rules, scoring and awards ([#171](https://github.com/claystation/skipbo/issues/171)) ([7642184](https://github.com/claystation/skipbo/commit/7642184e40e5b2a0b57aa2706f72baabd6d9c578))
+
 ## [2.1.1](https://github.com/claystation/skipbo/compare/v2.1.0...v2.1.1) (2026-12-01)
 
 
