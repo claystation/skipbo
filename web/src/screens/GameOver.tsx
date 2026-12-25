@@ -1,9 +1,11 @@
 import type { CSSProperties } from 'react'
 import type { GameView, RoomPlayer, RoomSettings } from '../protocol/types'
-import { describeRules, rulesBadge } from '../games/skipbo/components/rules'
-import { AwardBadge, StatsTable } from '../games/skipbo/screens/Recap'
+import type { GameModule } from '../games/types'
+import { AwardBadge, StatsTable } from './Recap'
 
 export interface GameOverProps {
+  /** The game that was played. */
+  module: GameModule
   view: GameView
   players: Pick<RoomPlayer, 'name' | 'connected' | 'away' | 'ready'>[]
   /** Seat of the host, who can start the rematch without waiting for everyone. */
@@ -16,17 +18,11 @@ export interface GameOverProps {
   onLeave: () => void
 }
 
-const STAT_KEYS = [
-  'cardsPlayed',
-  'stockPlayed',
-  'discarded',
-  'wildsPlayed',
-  'pilesCompleted',
-  'mostInTurn',
-] as const
-
 /** Whether the view carries a result that can be laid out for every seat. */
-function usableResult(view: GameView): boolean {
+function usableResult(
+  view: GameView,
+  rows: GameModule['recap']['rows'],
+): boolean {
   const r = view.result
   const isObject = (x: unknown) => typeof x === 'object' && x !== null
   return (
@@ -34,8 +30,9 @@ function usableResult(view: GameView): boolean {
     Array.isArray(r?.awards) &&
     r.stats.length === view.players.length &&
     r.awards.length === view.players.length &&
-    r.stats.every((st) =>
-      STAT_KEYS.every((k) => typeof st?.[k] === 'number'),
+    r.stats.every(
+      (st) =>
+        isObject(st) && rows.every((row) => typeof row.get(st) === 'number'),
     ) &&
     r.awards.every(
       (a) =>
@@ -50,9 +47,10 @@ function usableResult(view: GameView): boolean {
 /**
  * Winner announcement, one award per player, the stats table and who is
  * ready for a rematch. Without a result (an older server) it falls back to the
- * plain list of final stock counts.
+ * plain list of final standings.
  */
 export function GameOver({
+  module,
   view,
   players,
   host,
@@ -61,6 +59,7 @@ export function GameOver({
   onStartNow,
   onLeave,
 }: GameOverProps) {
+  const { recap } = module
   const name = (seat: number) => players[seat]?.name ?? `Player ${seat + 1}`
   // The avatar and name every player row starts with.
   const seatLabel = (seat: number) => (
@@ -76,10 +75,7 @@ export function GameOver({
   )
   const winner = view.winner
   const youWon = winner === view.you
-  // Fewest stock cards left first: that is how close each player came.
-  const standings = view.players
-    .map((p, seat) => ({ seat, left: p.stockCount }))
-    .sort((a, b) => a.left - b.left || a.seat - b.seat)
+  const standings = recap.standings(view)
   // Players who dropped a moment ago still hold their seat and are waited for.
   const present = players.filter((p) => !p.away)
   const readyCount = present.filter((p) => p.ready).length
@@ -95,7 +91,7 @@ export function GameOver({
     return p?.connected ? 'Waiting' : 'Reconnecting…'
   }
   // A result that does not cover every seat cannot be laid out; show the plain list instead.
-  const result = usableResult(view) ? view.result : null
+  const result = usableResult(view, recap.rows) ? view.result : null
   const seats = view.players.map((_, seat) => seat)
   const names = seats.map(name)
   return (
@@ -116,18 +112,18 @@ export function GameOver({
         <p className="sb-help">
           {winner === null
             ? 'The game ended.'
-            : `${youWon ? 'You emptied' : `${name(winner)} emptied`} the stock pile first.`}
+            : recap.winnerLine(view, name(winner), youWon)}
         </p>
-        {rules && rulesBadge(rules) && (
+        {rules && module.rulesBadge(rules) && (
           <p className="sb-help">
-            Rules: {describeRules(rules)}. A rematch keeps them.
+            Rules: {module.describeRules(rules)}. A rematch keeps them.
           </p>
         )}
         {result ? (
           <>
             <h2 className="sb-label">Awards</h2>
             <ol className="sb-awards">
-              {standings.map(({ seat, left }, i) => (
+              {standings.map(({ seat, value }, i) => (
                 <li
                   key={seat}
                   className={`sb-award${seat === winner ? ' is-winner' : ''}`}
@@ -141,27 +137,34 @@ export function GameOver({
                     <span className="sb-lobby__status">{statusOf(seat)}</span>
                   </div>
                   {result.awards[seat] && (
-                    <AwardBadge award={result.awards[seat]} />
+                    <AwardBadge
+                      award={recap.describeAward(result.awards[seat])}
+                    />
                   )}
                   <div className="sb-award__foot">
-                    <span>Cards left in stock</span>
-                    <b>{left}</b>
+                    <span>{recap.standingLabel}</span>
+                    <b>{value}</b>
                   </div>
                 </li>
               ))}
             </ol>
             <h2 className="sb-label">The numbers</h2>
-            <StatsTable stats={result.stats} names={names} seats={seats} />
+            <StatsTable
+              rows={recap.rows}
+              stats={result.stats}
+              names={names}
+              seats={seats}
+            />
           </>
         ) : (
           <>
-            <h2 className="sb-label">Cards left in stock</h2>
+            <h2 className="sb-label">{recap.standingLabel}</h2>
             <ol className="sb-lobby__players">
-              {standings.map(({ seat, left }) => (
+              {standings.map(({ seat, value }) => (
                 <li key={seat} className="sb-lobby__player">
                   {seatLabel(seat)}
                   <span className="sb-lobby__status">{statusOf(seat)}</span>
-                  <b>{left}</b>
+                  <b>{value}</b>
                 </li>
               ))}
             </ol>

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import './gallery.css'
 import { AppRoot } from '../components/AppRoot'
+import { skipbo } from '../games/skipbo'
 import { Card } from '../games/skipbo/components/Card'
 import { DiscoBall } from '../games/skipbo/components/DiscoBall'
 import { GameTable } from '../games/skipbo/components/GameTable'
@@ -17,6 +18,7 @@ import { TurnIndicator } from '../components/TurnIndicator'
 import { fixtures } from '../protocol/fixtures'
 import { GameOver } from '../screens/GameOver'
 import { LobbyView } from '../screens/Lobby'
+import { UnknownGame } from '../screens/UnknownGame'
 import type { GameView, RoomPlayer, RoomSettings } from '../protocol/types'
 
 /** Stage sizes from the design boards; the table lays out by container query. */
@@ -110,6 +112,7 @@ export function Gallery() {
     <Section title={title} stage>
       <AppRoot theme={theme} {...size}>
         <GameOver
+          module={skipbo}
           view={v}
           players={players.map((p, i) => ({ ...p, ready: i === 0 }))}
           host={0}
@@ -266,6 +269,7 @@ export function Gallery() {
       {stage(
         'Lobby: host picks the rules',
         <LobbyView
+          module={skipbo}
           room={{ ...lobby, you: lobby.host }}
           onStart={() => {}}
           onLeave={() => {}}
@@ -274,11 +278,17 @@ export function Gallery() {
       )}
       {stage(
         'Lobby: guest sees the rules',
-        <LobbyView room={lobby} onStart={() => {}} onLeave={() => {}} />,
+        <LobbyView
+          module={skipbo}
+          room={lobby}
+          onStart={() => {}}
+          onLeave={() => {}}
+        />,
       )}
       {stage(
         'Game over: Quick rules',
         <GameOver
+          module={skipbo}
           view={view('gameOver')}
           players={names(2)}
           host={0}
@@ -288,6 +298,7 @@ export function Gallery() {
           onLeave={() => {}}
         />,
       )}
+      {stage('A game this page does not know', <UnknownGame />)}
       {table(
         'Table: disconnected players',
         view('game3p'),

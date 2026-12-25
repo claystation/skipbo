@@ -1,0 +1,63 @@
+import type { ComponentType } from 'react'
+import type {
+  Award,
+  GameId,
+  GameView,
+  Room,
+  RoomSettings,
+} from '../protocol/types'
+
+/** How an award is shown: skill awards are gold, funny ones purple, fallbacks plain. */
+export type AwardTone = 'skill' | 'funny' | 'plain'
+
+export interface AwardText {
+  title: string
+  /** The number behind the title, as a short phrase. */
+  reason: string
+  tone: AwardTone
+  /** Decorative; the title carries the meaning. */
+  glyph: string
+}
+
+/** One player's numbers in the result of a finished game with view `V`. */
+export type StatsOf<V extends GameView> = NonNullable<
+  V['result']
+>['stats'][number]
+
+/** One row of the statistics table on the game-over screen. */
+export interface RecapRow<S> {
+  label: string
+  get: (s: S) => number
+  /** Mark the highest value. Off where more is not better or worse. */
+  markMost?: boolean
+}
+
+/** Everything the shared screens need to know about one game. */
+export interface GameModule<V extends GameView = GameView> {
+  id: GameId
+  /** Full name, for the page title and headings. */
+  name: string
+  /** Decorative title block on the landing screen, backdrop included. Contains the h1. */
+  Hero: ComponentType
+  /** The live table. Reads events, reactions and errors from the store itself. */
+  Table: ComponentType<{ view: V; room: Room }>
+  /** The host's rule controls in the lobby. */
+  LobbyRules: ComponentType<{
+    settings: RoomSettings
+    onChange: (patch: Partial<RoomSettings>) => void
+  }>
+  /** The rules in one line. */
+  describeRules: (s: RoomSettings) => string
+  /** Short badge for rules that are not the defaults, or null. */
+  rulesBadge: (s: RoomSettings) => string | null
+  recap: {
+    /** One sentence under "X wins!". */
+    winnerLine: (v: V, winner: string, youWon: boolean) => string
+    /** Best first. */
+    standings: (v: V) => { seat: number; value: number }[]
+    /** Label for `value` above. */
+    standingLabel: string
+    rows: RecapRow<StatsOf<V>>[]
+    describeAward: (a: Award) => AwardText
+  }
+}

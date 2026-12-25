@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
+import { skipbo } from '../games/skipbo'
 import { GameContext } from '../net/context'
 import { fakeStore } from '../net/testing'
 import type { State } from '../net/store'
@@ -63,16 +64,29 @@ describe('LobbyView', () => {
   it('lets only the host start, once there are enough players', async () => {
     const onStart = vi.fn()
     const { rerender } = render(
-      <LobbyView room={room} onStart={onStart} onLeave={() => {}} />,
+      <LobbyView
+        module={skipbo}
+        room={room}
+        onStart={onStart}
+        onLeave={() => {}}
+      />,
     )
     expect(
       screen.queryByRole('button', { name: 'Start game' }),
     ).not.toBeInTheDocument()
-    rerender(<LobbyView room={host} onStart={onStart} onLeave={() => {}} />)
+    rerender(
+      <LobbyView
+        module={skipbo}
+        room={host}
+        onStart={onStart}
+        onLeave={() => {}}
+      />,
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Start game' }))
     expect(onStart).toHaveBeenCalled()
     rerender(
       <LobbyView
+        module={skipbo}
         room={{ ...host, players: host.players.slice(0, 1) }}
         onStart={onStart}
         onLeave={() => {}}
@@ -85,6 +99,7 @@ describe('LobbyView', () => {
     const onSettings = vi.fn()
     const { rerender } = render(
       <LobbyView
+        module={skipbo}
         room={host}
         onStart={() => {}}
         onLeave={() => {}}
@@ -100,6 +115,7 @@ describe('LobbyView', () => {
 
     rerender(
       <LobbyView
+        module={skipbo}
         room={room}
         onStart={() => {}}
         onLeave={() => {}}
@@ -113,7 +129,14 @@ describe('LobbyView', () => {
   })
 
   it('shows the roster and an invite link', () => {
-    render(<LobbyView room={room} onStart={() => {}} onLeave={() => {}} />)
+    render(
+      <LobbyView
+        module={skipbo}
+        room={room}
+        onStart={() => {}}
+        onLeave={() => {}}
+      />,
+    )
     expect(screen.getAllByRole('listitem')).toHaveLength(room.players.length)
     expect(screen.getByLabelText('Invite link')).toHaveValue(
       `${location.origin}/r/${room.code}`,

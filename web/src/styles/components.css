@@ -1867,6 +1867,13 @@ button.sb-pile.is-inert {
   position: relative;
   isolation: isolate;
   align-content: safe center;
+}
+/* Backdrop, beams and glitter are fixed behind the stage, so they stay put when it scrolls. */
+.sb-stage__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     radial-gradient(
       ellipse 60% 40% at 50% 0%,
