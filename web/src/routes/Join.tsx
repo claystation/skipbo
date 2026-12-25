@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { AppRoot } from '../components/AppRoot'
+import { PlanetScene } from '../screens/PlanetScene'
 import { RoomForm } from '../screens/RoomForm'
 import { SettingsButton } from '../settings/SettingsPanel'
 
@@ -9,16 +10,15 @@ import { SettingsButton } from '../settings/SettingsPanel'
  */
 export function JoinScreen({ code }: { code?: string }) {
   return (
-    <main className="sb-screen">
-      <section className="sb-panel sb-landing sb-home">
-        <h1 className="sb-wordmark sb-landing__title">Clays Spellen Planeet</h1>
-        <h2 className="sb-label">Join with a code</h2>
-        <RoomForm initialCode={code} />
-        <Link className="sb-home__all" to="/">
-          All games
-        </Link>
+    <PlanetScene>
+      <section className="sb-planet__join" aria-labelledby="join-title">
+        <h2 id="join-title">Join your friends</h2>
+        <RoomForm initialCode={code} className="sb-planet__form" />
       </section>
-    </main>
+      <Link className="sb-home__all" to="/">
+        All games
+      </Link>
+    </PlanetScene>
   )
 }
 

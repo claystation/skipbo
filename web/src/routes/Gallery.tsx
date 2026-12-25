@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import './gallery.css'
 import { AppRoot } from '../components/AppRoot'
 import { skipbo } from '../games/skipbo'
@@ -24,6 +24,7 @@ import { LobbyView } from '../screens/Lobby'
 import { UnknownGame } from '../screens/UnknownGame'
 import { HomeScreen } from './Home'
 import { JoinScreen } from './Join'
+import { sampleGames } from './sampleGames'
 import type {
   GameId,
   GameView,
@@ -242,7 +243,17 @@ export function Gallery() {
         </div>
       </Section>
 
-      {stage('Home: pick a game', withInertStore(<HomeScreen />), 'planet')}
+      {[1, 2, 4].map((n) => (
+        <Fragment key={n}>
+          {stage(
+            `Home: ${n} ${n === 1 ? 'game' : 'games'}`,
+            withInertStore(
+              <HomeScreen games={[skipbo, ...sampleGames].slice(0, n)} />,
+            ),
+            'planet',
+          )}
+        </Fragment>
+      ))}
       {stage(
         'Join: invite link with the code filled in',
         withInertStore(<JoinScreen code={code} />),

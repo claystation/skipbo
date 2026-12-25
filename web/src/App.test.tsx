@@ -159,7 +159,7 @@ describe('App routes', () => {
       await screen.findByRole('heading', { name: 'Dev gallery' }),
     ).toBeInTheDocument()
     for (const title of [
-      'Home: pick a game',
+      'Home: 1 game',
       'Join: invite link with the code filled in',
       'Game landing: create a room or join one',
       'Table: 2 players',

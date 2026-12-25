@@ -40,3 +40,68 @@
   background: var(--color-surface-3);
   box-shadow: var(--shadow-focus);
 }
+/* Stand-in home page cards (sampleGames.tsx); real games bring their own. */
+.gallery-game {
+  --game-bg: #ffcb3d;
+  --game-ink: #3a1230;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 4px solid var(--game-ink);
+  border-radius: inherit;
+  background: var(--game-bg);
+  color: var(--game-ink);
+}
+.gallery-game--sea {
+  --game-bg: #bfe9f2;
+  --game-ink: #0c3a4a;
+}
+.gallery-game--plum {
+  --game-bg: #5b2a6e;
+  --game-ink: #ffe6f4;
+}
+.gallery-game__art {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.gallery-game__art i {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 71px;
+  border: 3px solid var(--game-ink);
+  border-radius: 11px;
+  background: #fffaf0;
+  color: #3a1230;
+  font: 400 32px var(--font-show);
+}
+.gallery-game b {
+  display: block;
+  font: 400 26px/1.1 var(--font-show);
+}
+.gallery-game small {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+@container sb (max-width: 600px) {
+  .gallery-game {
+    flex-direction: row-reverse;
+    align-items: center;
+    padding: var(--space-3) var(--space-4);
+  }
+  .gallery-game__art i {
+    width: 38px;
+    height: 50px;
+    font-size: 22px;
+  }
+  .gallery-game b {
+    font-size: 21px;
+  }
+}
+/* Keep what is fixed to the screen (the landing stage's backdrop) inside its own frame. */
+.gallery .sb-app {
+  contain: layout;
+}

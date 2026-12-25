@@ -7,14 +7,14 @@ export function GameLanding({ module }: { module: GameModule }) {
   const { Hero } = module
   return (
     <main className="sb-screen sb-stage">
+      <Link className="sb-home__all sb-home__all--corner" to="/">
+        <span aria-hidden="true">← </span>All games
+      </Link>
       <div className="sb-stage__col">
         <Hero />
         <div className="sb-stage__ring">
           <RoomForm game={module.id} className="sb-stage__form" />
         </div>
-        <Link className="sb-home__all" to="/">
-          All games
-        </Link>
       </div>
     </main>
   )

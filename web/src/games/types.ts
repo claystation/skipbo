@@ -41,6 +41,13 @@ export interface GameModule<V extends GameView = GameView> {
   tagline: string
   /** Whether the home page offers this game. Unlisted games still resolve by id. */
   listed: boolean
+  /**
+   * The inside of the game's card on the home page, in the game's own colours
+   * and type, name included. Decorative: the link around it carries the
+   * accessible name. The page around it has the planet's tokens, so use only
+   * tokens the planet theme leaves alone, or the game's own.
+   */
+  Card: ComponentType
   /** Decorative title block on the landing screen, backdrop included. Contains the h1. */
   Hero: ComponentType
   /** The live table. Reads events, reactions and errors from the store itself. */
