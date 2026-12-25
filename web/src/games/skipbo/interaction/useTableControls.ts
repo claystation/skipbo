@@ -177,7 +177,7 @@ export function useTableControls(
     pass: () => {
       if (waiting()) return
       inflight.current = { view, errorId }
-      send({ type: 'pass' })
+      send({ type: 'move', move: { kind: 'pass' } })
     },
     onPointerDown,
     ghost,

@@ -103,15 +103,15 @@ describe('GameClient', () => {
     last().open()
     client.stop()
     client.start()
-    expect(client.send({ type: 'pass' })).toBe(false)
+    expect(client.send({ type: 'rematch' })).toBe(false)
   })
 
   it('does not send while offline and stops cleanly', () => {
     const { client } = make()
     client.start()
-    expect(client.send({ type: 'pass' })).toBe(false)
+    expect(client.send({ type: 'rematch' })).toBe(false)
     last().open()
-    expect(client.send({ type: 'pass' })).toBe(true)
+    expect(client.send({ type: 'rematch' })).toBe(true)
     client.stop()
     vi.advanceTimersByTime(60_000)
     expect(FakeSocket.all).toHaveLength(1)

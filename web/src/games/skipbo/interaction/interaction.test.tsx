@@ -60,7 +60,10 @@ describe('rules hint', () => {
     expect(
       resolveMove(v, { kind: 'hand', index: 0 }, { kind: 'build', index: 1 }),
     ).toEqual({
-      send: { type: 'play', from: { kind: 'hand', index: 0 }, to: 1 },
+      send: {
+        type: 'move',
+        move: { kind: 'play', from: { kind: 'hand', index: 0 }, to: 1 },
+      },
     })
     expect(
       resolveMove(v, { kind: 'hand', index: 1 }, { kind: 'build', index: 1 }),
@@ -68,7 +71,10 @@ describe('rules hint', () => {
     expect(
       resolveMove(v, { kind: 'hand', index: 3 }, { kind: 'discard', index: 2 }),
     ).toEqual({
-      send: { type: 'discard', handIndex: 3, pile: 2 },
+      send: {
+        type: 'move',
+        move: { kind: 'discard', handIndex: 3, pile: 2 },
+      },
     })
     expect(
       resolveMove(v, { kind: 'stock' }, { kind: 'discard', index: 0 }),
@@ -95,7 +101,10 @@ describe('click to play', () => {
     expect(screen.getByText('Play here')).toBeInTheDocument() // only pile 2 (height 2) takes a 3
     await userEvent.click(screen.getByRole('button', { name: /Build pile 2/ }))
     expect(sent).toEqual([
-      { type: 'play', from: { kind: 'hand', index: 0 }, to: 1 },
+      {
+        type: 'move',
+        move: { kind: 'play', from: { kind: 'hand', index: 0 }, to: 1 },
+      },
     ])
   })
 
@@ -126,7 +135,9 @@ describe('click to play', () => {
     await userEvent.click(
       screen.getByRole('button', { name: /Your discard pile 3/ }),
     )
-    expect(sent).toEqual([{ type: 'discard', handIndex: 3, pile: 2 }])
+    expect(sent).toEqual([
+      { type: 'move', move: { kind: 'discard', handIndex: 3, pile: 2 } },
+    ])
   })
 
   it('deselects with Escape and by clicking again', async () => {
@@ -152,7 +163,7 @@ describe('click to play', () => {
     v.players[0] = { ...v.players[0], hand: [], handCount: 0 }
     const sent = renderTable(v)
     await userEvent.click(screen.getByRole('button', { name: 'Pass turn' }))
-    expect(sent).toEqual([{ type: 'pass' }])
+    expect(sent).toEqual([{ type: 'move', move: { kind: 'pass' } }])
   })
 })
 
@@ -168,7 +179,10 @@ describe('drag to play', () => {
     expect(card.hasAttribute('data-dragging')).toBe(true)
     fireEvent.pointerUp(window, { clientX: 60, clientY: 60 })
     expect(sent).toEqual([
-      { type: 'play', from: { kind: 'hand', index: 0 }, to: 1 },
+      {
+        type: 'move',
+        move: { kind: 'play', from: { kind: 'hand', index: 0 }, to: 1 },
+      },
     ])
     expect(document.querySelector('.sb-ghost')).toBeNull()
     expect(card.hasAttribute('data-dragging')).toBe(false)
