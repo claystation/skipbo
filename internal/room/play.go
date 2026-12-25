@@ -16,7 +16,7 @@ func (r *Room) play(m *member, from protocol.SourceRef, build int) *protocol.Err
 		return err
 	}
 	defer r.moving(m)()
-	src := from.GameSource()
+	src := gameSource(from)
 	card, _ := g.Players[seat].Peek(src) // an invalid source is rejected by the engine below
 	if e := g.Play(seat, src, build); e != nil {
 		return moveError(e)
@@ -141,4 +141,17 @@ func event(kind string, seat, pile int, card skipbo.Card) protocol.Event {
 
 func turnChanged(seat int) protocol.Event {
 	return protocol.Event{Type: protocol.TypeEvent, Kind: protocol.EventTurnChanged, Seat: &seat}
+}
+
+// gameSource converts a validated play source to the engine's representation.
+// Kinds are the wire strings; the engine has its own constants.
+func gameSource(from protocol.SourceRef) skipbo.Source {
+	switch from.Kind {
+	case "stock":
+		return skipbo.Source{Kind: skipbo.FromStock}
+	case "discard":
+		return skipbo.Source{Kind: skipbo.FromDiscard, Index: *from.Index}
+	default:
+		return skipbo.Source{Kind: skipbo.FromHand, Index: *from.Index}
+	}
 }

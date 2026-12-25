@@ -5,13 +5,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/claystation/skipbo/internal/protocol"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 )
 
 // nextMove is a simple greedy bot: play whatever fits (stock first), else
 // discard, else pass. It returns nil when it is not the viewer's turn.
-func nextMove(v protocol.GameState, turn int) map[string]any {
-	view := v.View
+func nextMove(view skipbo.View, turn int) map[string]any {
 	if view.Current != view.You {
 		return nil
 	}
@@ -77,7 +76,9 @@ func TestCompleteGameOverWebSockets(t *testing.T) {
 					return
 				case "game_state":
 					raw, _ := json.Marshal(m)
-					var gs protocol.GameState
+					var gs struct {
+						View skipbo.View `json:"view"`
+					}
 					if err := json.Unmarshal(raw, &gs); err != nil {
 						res.errors = append(res.errors, err.Error())
 						return
@@ -86,7 +87,7 @@ func TestCompleteGameOverWebSockets(t *testing.T) {
 						res.winner = gs.View.Winner
 						return
 					}
-					if mv := nextMove(gs, turn); mv != nil {
+					if mv := nextMove(gs.View, turn); mv != nil {
 						c.send(mv)
 					}
 				}

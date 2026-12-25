@@ -17,7 +17,7 @@ func stockOf(t *testing.T, p player) int {
 	if !ok {
 		t.Fatal("no game_state received")
 	}
-	return gs.View.Players[gs.View.You].StockCount
+	return viewOf(gs).Players[viewOf(gs).You].StockCount
 }
 
 func TestRoomsStartWithTheClassicRules(t *testing.T) {

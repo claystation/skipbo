@@ -98,8 +98,8 @@ func TestPlayClearsPileAndBroadcastsEventsBeforeState(t *testing.T) {
 		t.Errorf("card_played = seat %d pile %d card %d", *ev.Seat, *ev.Pile, *ev.Card)
 	}
 	gs, _ := last[protocol.GameState](ps[1].conn)
-	if gs.View.Build[0] != 0 || gs.View.Players[0].HandCount != 1 {
-		t.Errorf("view after clear = %+v", gs.View)
+	if viewOf(gs).Build[0] != 0 || viewOf(gs).Players[0].HandCount != 1 {
+		t.Errorf("view after clear = %+v", viewOf(gs))
 	}
 }
 
@@ -114,8 +114,8 @@ func TestDiscardEndsTurn(t *testing.T) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 	gs, _ := last[protocol.GameState](ps[1].conn)
-	if gs.View.Current != 1 || gs.View.Players[0].Discard[2][0] != 2 || len(gs.View.Players[1].Hand) != 5 {
-		t.Errorf("view = %+v", gs.View)
+	if viewOf(gs).Current != 1 || viewOf(gs).Players[0].Discard[2][0] != 2 || len(viewOf(gs).Players[1].Hand) != 5 {
+		t.Errorf("view = %+v", viewOf(gs))
 	}
 }
 
@@ -174,8 +174,8 @@ func TestWinEndsGame(t *testing.T) {
 	if r := roomOf(t, ps[1]); r.Phase != protocol.PhaseFinished {
 		t.Errorf("phase = %q", r.Phase)
 	}
-	if gs, _ := last[protocol.GameState](ps[1].conn); gs.View.Winner == nil || *gs.View.Winner != 0 {
-		t.Errorf("winner = %v", gs.View.Winner)
+	if gs, _ := last[protocol.GameState](ps[1].conn); viewOf(gs).Winner == nil || *viewOf(gs).Winner != 0 {
+		t.Errorf("winner = %v", viewOf(gs).Winner)
 	}
 	ps[1].s.Handle(playMsg("hand", 0, 0))
 	if got := lastError(ps[1].conn); got != protocol.ErrNotInGame {
@@ -312,11 +312,11 @@ func TestRematchStartsOnceEveryoneIsReadyAndRotatesTheStart(t *testing.T) {
 			t.Errorf("player %d: ready flags survived the deal: %+v", i, rs.Players)
 		}
 		gs, _ := last[protocol.GameState](p.conn)
-		if gs.View.Winner != nil || slices.Max(gs.View.Build) != 0 {
-			t.Errorf("player %d: second game did not start fresh: %+v", i, gs.View)
+		if viewOf(gs).Winner != nil || slices.Max(viewOf(gs).Build) != 0 {
+			t.Errorf("player %d: second game did not start fresh: %+v", i, viewOf(gs))
 		}
-		if gs.View.Current != 1 { // Ada started, so Bo goes next
-			t.Errorf("player %d: first turn = seat %d, want 1", i, gs.View.Current)
+		if viewOf(gs).Current != 1 { // Ada started, so Bo goes next
+			t.Errorf("player %d: first turn = seat %d, want 1", i, viewOf(gs).Current)
 		}
 		stillSeated(t, names[i], p)
 	}
@@ -394,8 +394,8 @@ func TestRematchStartSkipsSeatsThatAreGone(t *testing.T) {
 	ps[2].do(protocol.Rematch, "", "")
 
 	gs, _ := last[protocol.GameState](ps[2].conn)
-	if rs := roomOf(t, ps[2]); rs.Phase != protocol.PhasePlaying || rs.You != 1 || gs.View.Current != 1 {
-		t.Errorf("want Cy (now seat 1) to start: room %+v, current %d", rs, gs.View.Current)
+	if rs := roomOf(t, ps[2]); rs.Phase != protocol.PhasePlaying || rs.You != 1 || viewOf(gs).Current != 1 {
+		t.Errorf("want Cy (now seat 1) to start: room %+v, current %d", rs, viewOf(gs).Current)
 	}
 	stillSeated(t, "Ada", ps[0])
 	stillSeated(t, "Cy", ps[2])
@@ -443,5 +443,23 @@ func TestRematchNeedsAFinishedGame(t *testing.T) {
 	nobody.do(protocol.Rematch, "", "")
 	if got := lastError(nobody.conn); got != protocol.ErrNotInRoom {
 		t.Errorf("no room: %q", got)
+	}
+}
+
+func TestGameSource(t *testing.T) {
+	idx := func(i int) *int { return &i }
+	cases := []struct {
+		in   protocol.SourceRef
+		want skipbo.Source
+	}{
+		{protocol.SourceRef{Kind: "hand", Index: idx(3)}, skipbo.Source{Kind: skipbo.FromHand, Index: 3}},
+		{protocol.SourceRef{Kind: "stock"}, skipbo.Source{Kind: skipbo.FromStock}},
+		{protocol.SourceRef{Kind: "stock", Index: idx(9)}, skipbo.Source{Kind: skipbo.FromStock}},
+		{protocol.SourceRef{Kind: "discard", Index: idx(2)}, skipbo.Source{Kind: skipbo.FromDiscard, Index: 2}},
+	}
+	for _, c := range cases {
+		if got := gameSource(c.in); got != c.want {
+			t.Errorf("%+v: got %v, want %v", c.in, got, c.want)
+		}
 	}
 }

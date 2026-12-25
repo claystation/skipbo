@@ -1,4 +1,4 @@
-package protocol
+package protocol_test
 
 import (
 	"bytes"
@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/claystation/skipbo/internal/games/skipbo"
+	"github.com/claystation/skipbo/internal/protocol"
 )
 
 // The fixtures are real server output handed to the frontend and to Claude
@@ -62,13 +63,13 @@ func advance(t *testing.T, g *skipbo.Game, turns int) {
 	}
 }
 
-func midGame(t *testing.T, players int) GameState {
+func midGame(t *testing.T, players int) protocol.GameState {
 	g, err := skipbo.New(skipbo.DefaultConfig(players), int64(players))
 	if err != nil {
 		t.Fatal(err)
 	}
 	advance(t, g, 3*players)
-	return GameState{Type: TypeGameState, View: g.ViewFor(0)}
+	return protocol.GameState{Type: protocol.TypeGameState, View: g.ViewFor(0)}
 }
 
 // finished plays a seeded game to the end, so the recap carries real stats and awards.
@@ -101,11 +102,11 @@ func twoPlayer(stock0 []skipbo.Card, hand0 []skipbo.Card, build0 []skipbo.Card) 
 }
 
 func fixtures(t *testing.T) map[string]any {
-	roster := func(n int) []RoomPlayer {
+	roster := func(n int) []protocol.RoomPlayer {
 		names := []string{"Ada", "Bo", "Cy", "Di"}
-		ps := make([]RoomPlayer, n)
+		ps := make([]protocol.RoomPlayer, n)
 		for i := range ps {
-			ps[i] = RoomPlayer{Seat: i, Name: names[i], Connected: true}
+			ps[i] = protocol.RoomPlayer{Seat: i, Name: names[i], Connected: true}
 		}
 		return ps
 	}
@@ -132,20 +133,20 @@ func fixtures(t *testing.T) map[string]any {
 	ready[2].Connected = false
 
 	return map[string]any{
-		"hello": NewHello(),
-		"joined": Joined{Type: TypeJoined, Code: "K7QWM", Seat: 1,
+		"hello": protocol.NewHello(),
+		"joined": protocol.Joined{Type: protocol.TypeJoined, Code: "K7QWM", Seat: 1,
 			Token: "c0ffee00c0ffee00c0ffee00c0ffee00"},
-		"lobby": RoomState{Type: TypeRoomState, Room: Room{
-			Code: "K7QWM", Phase: PhaseLobby, You: 1, Host: 0, MinPlayers: 2, MaxPlayers: 4,
-			Players: roster(3), Settings: Settings{Stock: StockQuick, Timer: Timer30}}},
-		"disconnected": RoomState{Type: TypeRoomState, Room: Room{
-			Code: "K7QWM", Phase: PhasePlaying, You: 0, Host: 0, MinPlayers: 2, MaxPlayers: 4,
-			Players: away, Settings: Settings{Stock: StockClassic, Timer: TimerOff}}},
-		"rematch": RoomState{Type: TypeRoomState, Room: Room{
-			Code: "K7QWM", Phase: PhaseFinished, You: 1, Host: 0, MinPlayers: 2, MaxPlayers: 4,
-			Players: ready, Settings: Settings{Stock: StockClassic, Timer: TimerOff}}},
+		"lobby": protocol.RoomState{Type: protocol.TypeRoomState, Room: protocol.Room{
+			Code: "K7QWM", Phase: protocol.PhaseLobby, You: 1, Host: 0, MinPlayers: 2, MaxPlayers: 4,
+			Players: roster(3), Settings: protocol.Settings{Stock: protocol.StockQuick, Timer: protocol.Timer30}}},
+		"disconnected": protocol.RoomState{Type: protocol.TypeRoomState, Room: protocol.Room{
+			Code: "K7QWM", Phase: protocol.PhasePlaying, You: 0, Host: 0, MinPlayers: 2, MaxPlayers: 4,
+			Players: away, Settings: protocol.Settings{Stock: protocol.StockClassic, Timer: protocol.TimerOff}}},
+		"rematch": protocol.RoomState{Type: protocol.TypeRoomState, Room: protocol.Room{
+			Code: "K7QWM", Phase: protocol.PhaseFinished, You: 1, Host: 0, MinPlayers: 2, MaxPlayers: 4,
+			Players: ready, Settings: protocol.Settings{Stock: protocol.StockClassic, Timer: protocol.TimerOff}}},
 		"game-2p": midGame(t, 2),
-		"game-timed": func() GameState {
+		"game-timed": func() protocol.GameState {
 			gs := midGame(t, 2)
 			ms := 24000
 			gs.TurnMs = &ms
@@ -153,23 +154,23 @@ func fixtures(t *testing.T) map[string]any {
 		}(),
 		"game-3p":      midGame(t, 3),
 		"game-4p":      midGame(t, 4),
-		"pile-cleared": GameState{Type: TypeGameState, View: cleared.ViewFor(0)},
-		"game-over":    GameState{Type: TypeGameState, View: won.ViewFor(1)},
-		"game-over-4p": GameState{Type: TypeGameState, View: finished(t, 4).ViewFor(0)},
-		"events": []Event{
-			{Type: TypeEvent, Kind: EventCardPlayed, Seat: intp(0), Pile: intp(0), Card: intp(12)},
-			{Type: TypeEvent, Kind: EventPileCleared, Pile: intp(0)},
-			{Type: TypeEvent, Kind: EventCardDiscarded, Seat: intp(0), Pile: intp(2), Card: intp(4)},
-			{Type: TypeEvent, Kind: EventTurnChanged, Seat: intp(1)},
-			{Type: TypeEvent, Kind: EventGameOver, Seat: intp(0)},
-			{Type: TypeEvent, Kind: EventPlayerDisconnected, Seat: intp(2)},
-			{Type: TypeEvent, Kind: EventPlayerReconnected, Seat: intp(2)},
-			{Type: TypeEvent, Kind: EventPlayerAway, Seat: intp(2)},
-			{Type: TypeEvent, Kind: EventPlayerLeft, Seat: intp(2)},
-			{Type: TypeEvent, Kind: EventReaction, Seat: intp(1), Reaction: "clap"},
-			{Type: TypeEvent, Kind: EventTurnTimeout, Seat: intp(1)},
+		"pile-cleared": protocol.GameState{Type: protocol.TypeGameState, View: cleared.ViewFor(0)},
+		"game-over":    protocol.GameState{Type: protocol.TypeGameState, View: won.ViewFor(1)},
+		"game-over-4p": protocol.GameState{Type: protocol.TypeGameState, View: finished(t, 4).ViewFor(0)},
+		"events": []protocol.Event{
+			{Type: protocol.TypeEvent, Kind: protocol.EventCardPlayed, Seat: intp(0), Pile: intp(0), Card: intp(12)},
+			{Type: protocol.TypeEvent, Kind: protocol.EventPileCleared, Pile: intp(0)},
+			{Type: protocol.TypeEvent, Kind: protocol.EventCardDiscarded, Seat: intp(0), Pile: intp(2), Card: intp(4)},
+			{Type: protocol.TypeEvent, Kind: protocol.EventTurnChanged, Seat: intp(1)},
+			{Type: protocol.TypeEvent, Kind: protocol.EventGameOver, Seat: intp(0)},
+			{Type: protocol.TypeEvent, Kind: protocol.EventPlayerDisconnected, Seat: intp(2)},
+			{Type: protocol.TypeEvent, Kind: protocol.EventPlayerReconnected, Seat: intp(2)},
+			{Type: protocol.TypeEvent, Kind: protocol.EventPlayerAway, Seat: intp(2)},
+			{Type: protocol.TypeEvent, Kind: protocol.EventPlayerLeft, Seat: intp(2)},
+			{Type: protocol.TypeEvent, Kind: protocol.EventReaction, Seat: intp(1), Reaction: "clap"},
+			{Type: protocol.TypeEvent, Kind: protocol.EventTurnTimeout, Seat: intp(1)},
 		},
-		"error": NewError(ErrIllegalMove, "card does not continue the build pile"),
+		"error": protocol.NewError(protocol.ErrIllegalMove, "card does not continue the build pile"),
 	}
 }
 
@@ -195,6 +196,12 @@ func TestFixtures(t *testing.T) {
 			t.Errorf("%s is stale: run `go test ./internal/protocol -update`", path)
 		}
 	}
+}
+
+func decodeStrict(raw []byte, dst any) error {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	return dec.Decode(dst)
 }
 
 // Every fixture must decode strictly into the Go types, so the wire format
@@ -223,20 +230,35 @@ func TestFixturesDecodeStrictly(t *testing.T) {
 			if err := json.Unmarshal(m, &head); err != nil {
 				t.Fatalf("%s: %v", f, err)
 			}
+			if head.Type == protocol.TypeGameState {
+				// GameState.View is any on the protocol side, so the view is
+				// checked here: strict envelope first, then strict engine view.
+				var wire struct {
+					Type   string          `json:"type"`
+					View   json.RawMessage `json:"view"`
+					TurnMs *int            `json:"turnMs,omitempty"`
+				}
+				if err := decodeStrict(m, &wire); err != nil {
+					t.Errorf("%s: %v", f, err)
+				}
+				var view skipbo.View
+				if err := decodeStrict(wire.View, &view); err != nil {
+					t.Errorf("%s: view: %v", f, err)
+				}
+				continue
+			}
 			var dst any
 			switch head.Type {
-			case TypeHello:
-				dst = new(Hello)
-			case TypeJoined:
-				dst = new(Joined)
-			case TypeRoomState:
-				dst = new(RoomState)
-			case TypeGameState:
-				dst = new(GameState)
-			case TypeEvent:
-				dst = new(Event)
-			case TypeError:
-				dst = new(Error)
+			case protocol.TypeHello:
+				dst = new(protocol.Hello)
+			case protocol.TypeJoined:
+				dst = new(protocol.Joined)
+			case protocol.TypeRoomState:
+				dst = new(protocol.RoomState)
+			case protocol.TypeEvent:
+				dst = new(protocol.Event)
+			case protocol.TypeError:
+				dst = new(protocol.Error)
 			default:
 				t.Fatalf("%s: unknown message type %q", f, head.Type)
 			}
@@ -271,7 +293,7 @@ func TestParseClient(t *testing.T) {
 		`{"type":"leave"}`,
 	}
 	for _, s := range good {
-		if _, err := ParseClient([]byte(s)); err != nil {
+		if _, err := protocol.ParseClient([]byte(s)); err != nil {
 			t.Errorf("%s: %v", s, err)
 		}
 	}
@@ -308,25 +330,8 @@ func TestParseClient(t *testing.T) {
 		`{"type":"react","reaction":""}`,
 	}
 	for _, s := range bad {
-		if _, err := ParseClient([]byte(s)); err == nil {
+		if _, err := protocol.ParseClient([]byte(s)); err == nil {
 			t.Errorf("%q: want error", s)
-		}
-	}
-}
-
-func TestGameSource(t *testing.T) {
-	cases := []struct {
-		in   SourceRef
-		want skipbo.Source
-	}{
-		{SourceRef{Kind: "hand", Index: intp(3)}, skipbo.Source{Kind: skipbo.FromHand, Index: 3}},
-		{SourceRef{Kind: "stock"}, skipbo.Source{Kind: skipbo.FromStock}},
-		{SourceRef{Kind: "stock", Index: intp(9)}, skipbo.Source{Kind: skipbo.FromStock}},
-		{SourceRef{Kind: "discard", Index: intp(2)}, skipbo.Source{Kind: skipbo.FromDiscard, Index: 2}},
-	}
-	for _, c := range cases {
-		if got := c.in.GameSource(); got != c.want {
-			t.Errorf("%+v: got %v, want %v", c.in, got, c.want)
 		}
 	}
 }

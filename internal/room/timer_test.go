@@ -92,7 +92,7 @@ func TestATimedOutTurnIsPlayedByTheServer(t *testing.T) {
 		t.Fatalf("current = %d, want Bo (1) after Ada ran out of time", got)
 	}
 	gs, _ := last[protocol.GameState](ps[0].conn)
-	if p := gs.View.Players[0]; len(p.Discard[0]) != 1 || p.Discard[0][0] != 5 || len(p.Hand) != 1 {
+	if p := viewOf(gs).Players[0]; len(p.Discard[0]) != 1 || p.Discard[0][0] != 5 || len(p.Hand) != 1 {
 		t.Errorf("Ada's first hand card (5) should be on discard pile 1: %+v", p)
 	}
 	if roomOf(t, ps[0]).Players[0].Away {

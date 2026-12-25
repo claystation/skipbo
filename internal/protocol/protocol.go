@@ -11,8 +11,6 @@ import (
 	"fmt"
 	"io"
 	"slices"
-
-	"github.com/claystation/skipbo/internal/games/skipbo"
 )
 
 // Version is the protocol version, announced in the server's hello message.
@@ -224,18 +222,6 @@ func (m *ClientMessage) validate() error {
 
 func inRange(i int) bool { return i >= 0 && i < maxIndex }
 
-// GameSource converts a validated play source to the engine's representation.
-func (s SourceRef) GameSource() skipbo.Source {
-	switch s.Kind {
-	case sourceStock:
-		return skipbo.Source{Kind: skipbo.FromStock}
-	case sourceDiscard:
-		return skipbo.Source{Kind: skipbo.FromDiscard, Index: *s.Index}
-	default:
-		return skipbo.Source{Kind: skipbo.FromHand, Index: *s.Index}
-	}
-}
-
 // Hello is the first message on every connection.
 type Hello struct {
 	Type    string `json:"type"`
@@ -287,10 +273,12 @@ type RoomPlayer struct {
 	Ready bool `json:"ready"`
 }
 
-// GameState carries the recipient's redacted view of the game.
+// GameState carries the recipient's redacted view of the game. View is the
+// game's own view type (for Skip-Bo, internal/games/skipbo.View); it is kept as
+// any so this package does not import an engine.
 type GameState struct {
-	Type string      `json:"type"`
-	View skipbo.View `json:"view"`
+	Type string `json:"type"`
+	View any    `json:"view"`
 	// TurnMs is the time left in the current turn, in milliseconds, when the room
 	// has a turn timer; absent otherwise. Clients count down from the moment they
 	// receive it, so device clocks need not agree.

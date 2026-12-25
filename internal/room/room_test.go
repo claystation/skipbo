@@ -175,10 +175,10 @@ func TestStartGame(t *testing.T) {
 			t.Errorf("player %d phase = %q", i, r.Phase)
 		}
 		gs, ok := last[protocol.GameState](p.conn)
-		if !ok || gs.View.You != i || len(gs.View.Players) != 3 {
+		if !ok || viewOf(gs).You != i || len(viewOf(gs).Players) != 3 {
 			t.Fatalf("player %d game_state = %+v", i, gs)
 		}
-		for seat, pv := range gs.View.Players {
+		for seat, pv := range viewOf(gs).Players {
 			if (pv.Hand != nil) != (seat == i) {
 				t.Errorf("player %d sees hand of seat %d: %v", i, seat, pv.Hand)
 			}
@@ -374,7 +374,7 @@ func TestSeedAndStockSizeOverrides(t *testing.T) {
 		if !ok {
 			t.Fatal("no game_state")
 		}
-		return gs.View
+		return viewOf(gs)
 	}
 	a, b := start(), start()
 	if a.Players[0].StockCount != 4 {

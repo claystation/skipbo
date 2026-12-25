@@ -47,8 +47,12 @@ func view(t *testing.T, p player) skipbo.View {
 	if !ok {
 		t.Fatal("no game_state")
 	}
-	return gs.View
+	return viewOf(gs)
 }
+
+// viewOf returns the engine view a game_state carries. Rooms always send the
+// Skip-Bo view, so the assertion cannot fail outside a broken test.
+func viewOf(gs protocol.GameState) skipbo.View { return gs.View.(skipbo.View) }
 
 func hasEvent(f *fakeConn, kind string, seat int) bool {
 	for _, m := range f.all() {
