@@ -28,7 +28,9 @@ func (s *Session) Handle(msg protocol.ClientMessage) {
 		s.enter(msg)
 	case protocol.StartGame:
 		s.move((*Room).start)
-	case protocol.Play, protocol.Discard, protocol.Pass:
+	case protocol.Move:
+		s.move(func(r *Room, m *member) *protocol.Error { return r.move(m, msg.Move) })
+	case protocol.Play, protocol.Discard, protocol.Pass: // deprecated: see legacyMove
 		s.move(func(r *Room, m *member) *protocol.Error { return r.move(m, legacyMove(msg)) })
 	case protocol.Rematch:
 		s.move((*Room).rematch)
@@ -96,15 +98,17 @@ func (s *Session) run(r *Room, stopped string, fn func() *protocol.Error) bool {
 	return true
 }
 
-// legacyMove rewrites a play, discard or pass message as the move JSON the game decodes.
+// legacyMove rewrites a play, discard or pass message as the move JSON the game
+// decodes. Fields that belong to another message are dropped, as they always were.
 func legacyMove(msg protocol.ClientMessage) json.RawMessage {
-	raw, err := json.Marshal(struct {
-		Kind      string              `json:"kind"`
-		From      *protocol.SourceRef `json:"from,omitempty"`
-		To        *int                `json:"to,omitempty"`
-		HandIndex *int                `json:"handIndex,omitempty"`
-		Pile      *int                `json:"pile,omitempty"`
-	}{msg.Type, msg.From, msg.To, msg.HandIndex, msg.Pile})
+	mv := map[string]any{"kind": msg.Type}
+	switch msg.Type {
+	case protocol.Play:
+		mv["from"], mv["to"] = msg.From, msg.To
+	case protocol.Discard:
+		mv["handIndex"], mv["pile"] = msg.HandIndex, msg.Pile
+	}
+	raw, err := json.Marshal(mv)
 	if err != nil {
 		panic(err) // strings and ints always marshal
 	}

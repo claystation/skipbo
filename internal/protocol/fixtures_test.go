@@ -293,6 +293,10 @@ func TestParseClient(t *testing.T) {
 		`{"type":"react","reaction":"clap"}`,
 		`{"type":"react","reaction":"hurry_up"}`,
 		`{"type":"leave"}`,
+		`{"type":"move","move":{"kind":"play","from":{"kind":"hand","index":2},"to":1}}`,
+		`{"type":"move","move":{"kind":"discard","handIndex":0,"pile":1}}`,
+		`{"type":"move","move":{"kind":"pass"}}`,
+		`{"type":"move","move":{}}`, // the game decides what an object means
 	}
 	for _, s := range good {
 		if _, err := protocol.ParseClient([]byte(s)); err != nil {
@@ -330,6 +334,13 @@ func TestParseClient(t *testing.T) {
 		`{"type":"react","reaction":"hello world"}`,
 		`{"type":"react","reaction":"CLAP"}`,
 		`{"type":"react","reaction":""}`,
+		`{"type":"move"}`,
+		`{"type":"move","move":null}`,
+		`{"type":"move","move":"pass"}`,
+		`{"type":"move","move":[]}`,
+		`{"type":"move","move":5}`,
+		`{"type":"move","move":true}`,
+		`{"type":"move","move":{"kind":"pass"}} {"type":"leave"}`,
 	}
 	for _, s := range bad {
 		if _, err := protocol.ParseClient([]byte(s)); err == nil {

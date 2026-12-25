@@ -27,9 +27,10 @@ const (
 	JoinRoom    = "join_room"
 	Rejoin      = "rejoin"
 	StartGame   = "start_game"
-	Play        = "play"
-	Discard     = "discard"
-	Pass        = "pass"
+	Move        = "move"    // any game's move, in the Move field
+	Play        = "play"    // deprecated: Skip-Bo only, until removed; use Move
+	Discard     = "discard" // deprecated, as Play
+	Pass        = "pass"    // deprecated, as Play
 	Rematch     = "rematch"
 	React       = "react"
 	SetSettings = "set_settings"
@@ -135,17 +136,18 @@ type SourceRef struct {
 // ClientMessage is any client → server message. Which fields are set depends
 // on Type; ParseClient checks that the required ones are present.
 type ClientMessage struct {
-	Type      string     `json:"type"`
-	Name      string     `json:"name,omitempty"`      // create_room, join_room
-	Game      string     `json:"game,omitempty"`      // create_room: a game id; empty means skipbo
-	Code      string     `json:"code,omitempty"`      // join_room, rejoin
-	Token     string     `json:"token,omitempty"`     // rejoin
-	From      *SourceRef `json:"from,omitempty"`      // play
-	To        *int       `json:"to,omitempty"`        // play: build pile
-	HandIndex *int       `json:"handIndex,omitempty"` // discard
-	Pile      *int       `json:"pile,omitempty"`      // discard: discard pile
-	Reaction  string     `json:"reaction,omitempty"`  // react: one of Reactions
-	Settings  *Settings  `json:"settings,omitempty"`  // set_settings
+	Type      string          `json:"type"`
+	Name      string          `json:"name,omitempty"`      // create_room, join_room
+	Game      string          `json:"game,omitempty"`      // create_room: a game id; empty means skipbo
+	Code      string          `json:"code,omitempty"`      // join_room, rejoin
+	Token     string          `json:"token,omitempty"`     // rejoin
+	From      *SourceRef      `json:"from,omitempty"`      // play
+	To        *int            `json:"to,omitempty"`        // play: build pile
+	HandIndex *int            `json:"handIndex,omitempty"` // discard
+	Pile      *int            `json:"pile,omitempty"`      // discard: discard pile
+	Reaction  string          `json:"reaction,omitempty"`  // react: one of Reactions
+	Settings  *Settings       `json:"settings,omitempty"`  // set_settings
+	Move      json.RawMessage `json:"move,omitempty"`      // move: a game's move object, passed on unread
 }
 
 // ParseClient decodes and validates one client message. It rejects unknown
@@ -182,6 +184,10 @@ func (m *ClientMessage) validate() error {
 	case Rejoin:
 		if m.Code == "" || m.Token == "" {
 			return errors.New("code and token required")
+		}
+	case Move:
+		if !isObject(m.Move) {
+			return errors.New("move must be a JSON object")
 		}
 	case Play:
 		if m.From == nil || m.To == nil {
@@ -222,6 +228,12 @@ func (m *ClientMessage) validate() error {
 		return fmt.Errorf("unknown message type %q", m.Type)
 	}
 	return nil
+}
+
+// isObject reports whether raw is a JSON object. A missing or null move is not.
+func isObject(raw json.RawMessage) bool {
+	raw = bytes.TrimSpace(raw)
+	return len(raw) > 0 && raw[0] == '{'
 }
 
 func inRange(i int) bool { return i >= 0 && i < maxIndex }

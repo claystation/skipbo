@@ -444,3 +444,16 @@ func TestRematchNeedsAFinishedGame(t *testing.T) {
 		t.Errorf("no room: %q", got)
 	}
 }
+
+// The old messages ignored fields that belong to another one, and still do.
+func TestDeprecatedMessagesIgnoreForeignFields(t *testing.T) {
+	ps := startRigged(t, riggedGame([]skipbo.Card{5, 9, 4}, []skipbo.Card{12, 2}, nil))
+	n := len(ps[1].conn.all())
+	msg := discardMsg(1, 2)
+	msg.To = msg.Pile
+	ps[0].s.Handle(msg)
+	want := []string{"event:card_discarded", "event:turn_changed", protocol.TypeGameState}
+	if got := kinds(ps[1].conn, n); !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}

@@ -24,14 +24,27 @@ export type ClientMessage =
   | { type: 'join_room'; name: string; code: string }
   | { type: 'rejoin'; code: string; token: string }
   | { type: 'start_game' }
+  | { type: 'move'; move: SkipboMove }
+  /** @deprecated Skip-Bo only. Send a `move` message with `kind: 'play'` instead. */
   | { type: 'play'; from: CardSource; to: number }
+  /** @deprecated Send a `move` message with `kind: 'discard'` instead. */
   | { type: 'discard'; handIndex: number; pile: number }
+  /** @deprecated Send a `move` message with `kind: 'pass'` instead. */
   | { type: 'pass' }
   | { type: 'rematch' }
   | { type: 'react'; reaction: ReactionId }
   | { type: 'set_settings'; settings: Partial<RoomSettings> }
   | { type: 'resume' }
   | { type: 'leave' }
+
+/**
+ * A Skip-Bo move, the `move` field of a `move` message. The server checks it
+ * with the engine; see docs/protocol.md.
+ */
+export type SkipboMove =
+  | { kind: 'play'; from: CardSource; to: number }
+  | { kind: 'discard'; handIndex: number; pile: number }
+  | { kind: 'pass' }
 
 /** Quick reactions a player can send during a game; see docs/protocol.md. */
 export const REACTION_IDS = [
