@@ -22,7 +22,7 @@ func startRiggedWith(t *testing.T, cfg Config, g *skipbo.Game) rig {
 	code, ps := newLobby(t, m, "Ada", "Bo")
 	ps[0].do(protocol.StartGame, "", "")
 	r := m.find(code)
-	r.exec(func() { r.game = g; r.broadcastGame() })
+	r.exec(func() { r.game = skipbo.Wrap(g); r.broadcastGame() })
 	return rig{m, code, [2]player{ps[0], ps[1]}}
 }
 
@@ -203,8 +203,7 @@ func TestFinishedRoomIsRemovedWhenEveryoneLeaves(t *testing.T) {
 	ps[0].do(protocol.StartGame, "", "")
 	r := m.find(code)
 	r.exec(func() {
-		r.game = riggedGame([]skipbo.Card{1}, []skipbo.Card{12, 2}, nil)
-		r.game.Current = 0
+		r.game = skipbo.Wrap(riggedGame([]skipbo.Card{1}, []skipbo.Card{12, 2}, nil))
 	})
 	ps[0].s.Handle(playMsg("stock", 0, 0))
 	ps[0].s.Close()
@@ -255,7 +254,7 @@ func finishedThreeWith(t *testing.T, cfg Config) []player {
 	r.exec(func() {
 		g := riggedGame([]skipbo.Card{1}, []skipbo.Card{12}, nil)
 		g.Players = append(g.Players, skipbo.Player{Stock: []skipbo.Card{4}, Hand: []skipbo.Card{5}, Discard: make([][]skipbo.Card, 4)})
-		r.game, r.starter = g, r.members[0]
+		r.game, r.starter = skipbo.Wrap(g), r.members[0]
 		r.broadcastGame()
 	})
 	ps[0].s.Handle(playMsg("stock", 0, 0)) // Ada wins
@@ -443,23 +442,5 @@ func TestRematchNeedsAFinishedGame(t *testing.T) {
 	nobody.do(protocol.Rematch, "", "")
 	if got := lastError(nobody.conn); got != protocol.ErrNotInRoom {
 		t.Errorf("no room: %q", got)
-	}
-}
-
-func TestGameSource(t *testing.T) {
-	idx := func(i int) *int { return &i }
-	cases := []struct {
-		in   protocol.SourceRef
-		want skipbo.Source
-	}{
-		{protocol.SourceRef{Kind: "hand", Index: idx(3)}, skipbo.Source{Kind: skipbo.FromHand, Index: 3}},
-		{protocol.SourceRef{Kind: "stock"}, skipbo.Source{Kind: skipbo.FromStock}},
-		{protocol.SourceRef{Kind: "stock", Index: idx(9)}, skipbo.Source{Kind: skipbo.FromStock}},
-		{protocol.SourceRef{Kind: "discard", Index: idx(2)}, skipbo.Source{Kind: skipbo.FromDiscard, Index: 2}},
-	}
-	for _, c := range cases {
-		if got := gameSource(c.in); got != c.want {
-			t.Errorf("%+v: got %v, want %v", c.in, got, c.want)
-		}
 	}
 }

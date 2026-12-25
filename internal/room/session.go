@@ -1,6 +1,7 @@
 package room
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/claystation/skipbo/internal/protocol"
@@ -27,12 +28,8 @@ func (s *Session) Handle(msg protocol.ClientMessage) {
 		s.enter(msg)
 	case protocol.StartGame:
 		s.move((*Room).start)
-	case protocol.Play:
-		s.move(func(r *Room, m *member) *protocol.Error { return r.play(m, *msg.From, *msg.To) })
-	case protocol.Discard:
-		s.move(func(r *Room, m *member) *protocol.Error { return r.discard(m, *msg.HandIndex, *msg.Pile) })
-	case protocol.Pass:
-		s.move((*Room).pass)
+	case protocol.Play, protocol.Discard, protocol.Pass:
+		s.move(func(r *Room, m *member) *protocol.Error { return r.move(m, legacyMove(msg)) })
 	case protocol.Rematch:
 		s.move((*Room).rematch)
 	case protocol.SetSettings:
@@ -97,6 +94,21 @@ func (s *Session) run(r *Room, stopped string, fn func() *protocol.Error) bool {
 		return false
 	}
 	return true
+}
+
+// legacyMove rewrites a play, discard or pass message as the move JSON the game decodes.
+func legacyMove(msg protocol.ClientMessage) json.RawMessage {
+	raw, err := json.Marshal(struct {
+		Kind      string              `json:"kind"`
+		From      *protocol.SourceRef `json:"from,omitempty"`
+		To        *int                `json:"to,omitempty"`
+		HandIndex *int                `json:"handIndex,omitempty"`
+		Pile      *int                `json:"pile,omitempty"`
+	}{msg.Type, msg.From, msg.To, msg.HandIndex, msg.Pile})
+	if err != nil {
+		panic(err) // strings and ints always marshal
+	}
+	return raw
 }
 
 // move runs a gameplay intent on the room goroutine.

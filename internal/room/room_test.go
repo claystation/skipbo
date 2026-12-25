@@ -365,7 +365,7 @@ func TestStatsAndLogsCarryNoPersonalData(t *testing.T) {
 
 func TestSeedAndStockSizeOverrides(t *testing.T) {
 	cfg := DefaultConfig()
-	cfg.Seed, cfg.StockSize = 99, 4
+	cfg.Seed, cfg.Testing.SkipboStock = 99, 4
 	start := func() skipbo.View {
 		m := newManagerWith(t, cfg)
 		_, ps := newLobby(t, m, "Ada", "Bo")
