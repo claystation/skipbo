@@ -70,3 +70,5 @@ CI (`.github/workflows/ci.yml`) runs: `make test`, golangci-lint, the web checks
 - Deployment, reverse proxy (Caddy/nginx), release steps: [docs/deployment.md](docs/deployment.md)
 - Design decisions and tokens: [design/NOTES.md](design/NOTES.md), [design/BRIEF.md](design/BRIEF.md)
 - Server flags and observability: [README](README.md)
+- How a game plugs into the platform (contract, layers, adding a game): [docs/PLATFORM.md](docs/PLATFORM.md)
+- Rummikub rules as implemented: [docs/rummikub.md](docs/rummikub.md)
