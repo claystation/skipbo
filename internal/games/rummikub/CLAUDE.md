@@ -22,6 +22,12 @@ Pure Go, no I/O, no goroutines, no clock. Same `Config` + seed always gives the 
 - House rules sit in one place each: free jokers in `checkTiles`, tie-breaks in `blockedWinner`. There is no 3-tile penalty anywhere; `Draw` always takes one tile.
 - Error texts are shown to players. `ErrTileUnavailable` must stay the same for a tile in the pool, in another rack, used twice or not existing.
 
+## Adapter (`adapter.go`)
+
+- `Definition` is the games contract. `New` applies the testing overrides (`RummikubRack`, `RummikubMeld`, when above 0) and `First` (sets both `Current` and `First`). `ApplySettings` refuses `stock` and any timer but off/60s/120s; `quick` is 10 tiles.
+- `decodeMove` is strict: `sets` on a draw or pass, a missing or null or empty `sets` on play, empty sets, null or out-of-range ids, and more than 106 sets or tiles are `games.ErrBadMove`, checked before any tile is copied.
+- Events: `tiles_played` (count = tiles that left the rack), `tile_drawn`, `turn_passed`, each followed by `turn_changed`, or `game_over` with the winner's seat (a blocked game can end on anyone's pass).
+
 ## Views
 
 - `Game.ViewFor(seat)` is the only way state reaches a client. It shows the table, pool size, rack counts and `opened` flags; the viewer's own rack is the only rack listed. An out-of-range seat (any, not only -1) is a spectator with `you` -1 and every `rack` null.
@@ -34,14 +40,14 @@ Pure Go, no I/O, no goroutines, no clock. Same `Config` + seed always gives the 
 - `Score` and `TilesLeft` are worked out in `result()`. Scores sum to 0 for both endings; in a blocked game the winner is `Winner`, not the last passer.
 - `cloneGame` in `move_test.go` clones `tallies`, so a refused move that touches a counter fails the tests.
 
-## Testing
-
-- Tests sit beside the code. Prefer fixed seeds; when you build state by hand, run `Validate()` on it. `buildGame` in `move_test.go` makes a game from racks and a table and puts the rest in the pool; `tableWithout` makes a table that leaves the pool empty.
-- Run: `go test ./internal/games/rummikub -count=1` (add `-race` before pushing). Fuzz `Evaluate` with `-fuzz=FuzzEvaluate` when changing it.
-
 ## Awards
 
 - `awards.go` holds the catalogue in tie-break order. Each entry scores a seat's claim from `awardFacts` (counters, rack counts and `opened`), and `awards.Assign` (the shared package) picks one distinct award per seat. Ties go to the winner, then the lower rack total, then the lower seat.
 - Award facts are counts only, so they may be sent after the game. Racks are read, never listed.
 - `TestAwardEarnedAndMissed` needs an earning and a missing case for every award; add one when the catalogue grows.
+
+## Testing
+
+- Tests sit beside the code. Prefer fixed seeds; when you build state by hand, run `Validate()` on it. `buildGame` in `move_test.go` makes a game from racks and a table and puts the rest in the pool; `tableWithout` makes a table that leaves the pool empty.
+- Run: `go test ./internal/games/rummikub -count=1` (add `-race` before pushing). Fuzz `Evaluate` with `-fuzz=FuzzEvaluate` when changing it.
 - `sim_test.go` plays seeded games with a bot (`botTable`, exported API only, so it can be reused from another package) and checks `Validate`, the views and the end-of-game recap after every turn. Every bot proposal must be accepted. It asserts that both endings, table rearranging and joker plays occur. `FuzzMoves` mixes raw tables, near-legal variations, bot turns, draws and passes; run it with `-fuzz=FuzzMoves` when changing the engine.

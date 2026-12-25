@@ -5,12 +5,14 @@ package catalog
 
 import (
 	"github.com/claystation/skipbo/internal/games"
+	"github.com/claystation/skipbo/internal/games/rummikub"
 	"github.com/claystation/skipbo/internal/games/skipbo"
 )
 
 // all is the list of games, in the order the lobby shows them.
 var all = []games.Definition{
 	skipbo.Definition{},
+	rummikub.Definition{},
 }
 
 // All returns the games the server offers, in display order.

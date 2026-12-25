@@ -36,7 +36,7 @@ func (c Config) Validate() error {
 		return errors.New("rack size must be positive")
 	case c.InitialMeld < 0:
 		return errors.New("initial meld must not be negative")
-	case c.Players*c.RackSize >= TileCount:
+	case c.RackSize > (TileCount-1)/c.Players: // Players*RackSize >= TileCount, checked without overflow
 		return errors.New("deck too small: the pool must hold at least one tile after dealing")
 	}
 	return nil
