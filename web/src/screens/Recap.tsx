@@ -1,37 +1,8 @@
-import type { GameResult, PlayerStats } from '../protocol/types'
-import { describeAward } from './awards'
-
-interface Row {
-  label: string
-  get: (s: PlayerStats) => number
-  /** Mark the highest value. Off where more is not better or worse (discards). */
-  markMost?: boolean
-}
-
-const ROWS: Row[] = [
-  { label: 'Cards played', get: (s) => s.cardsPlayed, markMost: true },
-  { label: 'From stock pile', get: (s) => s.stockPlayed, markMost: true },
-  { label: 'Cards discarded', get: (s) => s.discarded },
-  {
-    label: 'Skip-Bo wilds played',
-    get: (s) => s.wildsPlayed,
-    markMost: true,
-  },
-  {
-    label: 'Build piles completed',
-    get: (s) => s.pilesCompleted,
-    markMost: true,
-  },
-  {
-    label: 'Most cards in one turn',
-    get: (s) => s.mostInTurn,
-    markMost: true,
-  },
-]
+import type { AwardText, RecapRow } from '../games/types'
 
 /** A player's award: a medal, the title and the number behind it. */
-export function AwardBadge({ award }: { award: GameResult['awards'][number] }) {
-  const { title, reason, tone, glyph } = describeAward(award)
+export function AwardBadge({ award }: { award: AwardText }) {
+  const { title, reason, tone, glyph } = award
   return (
     <div className="sb-award__prize">
       <span
@@ -52,12 +23,14 @@ export function AwardBadge({ award }: { award: GameResult['awards'][number] }) {
 }
 
 /** One column per player, in seat order; the best value in each row is marked. */
-export function StatsTable({
+export function StatsTable<S>({
+  rows,
   stats,
   names,
   seats,
 }: {
-  stats: PlayerStats[]
+  rows: RecapRow<S>[]
+  stats: S[]
   names: string[]
   seats: number[]
 }) {
@@ -90,7 +63,7 @@ export function StatsTable({
           </tr>
         </thead>
         <tbody>
-          {ROWS.map((row) => {
+          {rows.map((row) => {
             const values = seats.map((seat) => row.get(stats[seat]))
             const top = Math.max(...values)
             const allEqual = values.every((x) => x === values[0])

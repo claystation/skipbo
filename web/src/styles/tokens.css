@@ -12,6 +12,22 @@
   --color-bg-0: #04100c;
   --color-bg-1: #0a1f17;
   --color-bg-2: #123428;
+  /* App background (the .sb-app root): replaceable per game or theme. */
+  --app-bg: radial-gradient(
+    90% 70% at 50% 40%,
+    var(--color-bg-2) 0%,
+    var(--color-bg-1) 52%,
+    var(--color-bg-0) 100%
+  );
+  --app-texture: radial-gradient(
+    rgba(255, 255, 255, 0.04) 1px,
+    transparent 1.3px
+  );
+  --app-vignette: radial-gradient(
+    120% 100% at 50% 45%,
+    transparent 55%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
   --color-surface-1: rgba(14, 40, 30, 0.72); /* glass panel */
   --color-surface-2: #123226; /* raised control */
   --color-surface-3: #1a4234; /* hovered control */
@@ -214,6 +230,22 @@
   --color-bg-0: #e4ddc9;
   --color-bg-1: #eee8d6;
   --color-bg-2: #f8f3e5;
+  /* App background (the .sb-app root): replaceable per game or theme. */
+  --app-bg: radial-gradient(
+    90% 70% at 50% 40%,
+    var(--color-bg-2) 0%,
+    var(--color-bg-1) 52%,
+    var(--color-bg-0) 100%
+  );
+  --app-texture: radial-gradient(
+    rgba(255, 255, 255, 0.04) 1px,
+    transparent 1.3px
+  );
+  --app-vignette: radial-gradient(
+    120% 100% at 50% 45%,
+    transparent 55%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
   --color-surface-1: rgba(255, 255, 255, 0.72);
   --color-surface-2: #fffaf0;
   --color-surface-3: #f1ead6;

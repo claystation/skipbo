@@ -1,9 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { backoffDelay, GameClient, type SocketLike } from './client'
-import { createGameStore, loadSession, type GameStore } from './store'
+import {
+  createGameStore,
+  loadSession,
+  type GameStore,
+  type StoreOptions,
+} from './store'
+import { errorText } from './errors'
 import game2p from '../protocol/fixtures/game-2p.json'
 import lobby from '../protocol/fixtures/lobby.json'
 import rematch from '../protocol/fixtures/rematch.json'
+import { PROTOCOL_VERSION } from '../protocol/types'
 
 class FakeSocket implements SocketLike {
   static all: FakeSocket[] = []
@@ -22,7 +29,7 @@ class FakeSocket implements SocketLike {
   }
   open() {
     this.onopen?.({})
-    this.recv({ type: 'hello', version: 1 })
+    this.recv({ type: 'hello', version: PROTOCOL_VERSION })
   }
   recv(msg: unknown) {
     this.onmessage?.({ data: JSON.stringify(msg) })
@@ -103,15 +110,15 @@ describe('GameClient', () => {
     last().open()
     client.stop()
     client.start()
-    expect(client.send({ type: 'pass' })).toBe(false)
+    expect(client.send({ type: 'rematch' })).toBe(false)
   })
 
   it('does not send while offline and stops cleanly', () => {
     const { client } = make()
     client.start()
-    expect(client.send({ type: 'pass' })).toBe(false)
+    expect(client.send({ type: 'rematch' })).toBe(false)
     last().open()
-    expect(client.send({ type: 'pass' })).toBe(true)
+    expect(client.send({ type: 'rematch' })).toBe(true)
     client.stop()
     vi.advanceTimersByTime(60_000)
     expect(FakeSocket.all).toHaveLength(1)
@@ -122,10 +129,11 @@ describe('game store', () => {
   let store: GameStore
   const storage = memoryStorage()
 
-  function connect(s = storage) {
+  function connect(s = storage, extra: Partial<StoreOptions> = {}) {
     store = createGameStore({
       url: 'ws://x/ws',
       storage: s,
+      ...extra,
       createClient: (o) =>
         new GameClient({
           ...o,
@@ -275,5 +283,132 @@ describe('game store', () => {
     expect(last().sent).toContainEqual({ type: 'leave' })
     expect(loadSession(s)).toBeNull()
     expect(store.getState().room).toBeNull()
+  })
+})
+
+describe('a server on another protocol version', () => {
+  let store: GameStore
+  const sessionJson = JSON.stringify({ code: 'QQQQQ', token: 'abc', seat: 0 })
+  const rejoinable = () => memoryStorage({ 'skipbo.session': sessionJson })
+  const newer = PROTOCOL_VERSION + 1
+
+  // Connects without the hello, so the test decides which one arrives.
+  function connectUnanswered(
+    s: ReturnType<typeof memoryStorage>,
+    extra: Partial<StoreOptions>,
+  ) {
+    store = createGameStore({
+      url: 'ws://x/ws',
+      storage: s,
+      ...extra,
+      createClient: (o) =>
+        new GameClient({
+          ...o,
+          createSocket: () => new FakeSocket(),
+          random: () => 1,
+        }),
+    })
+    store.connect()
+    last().onopen?.({})
+  }
+
+  it('reloads the page once and sends nothing, keeping the seat', () => {
+    const reload = vi.fn()
+    const memory = memoryStorage()
+    const s = rejoinable()
+    connectUnanswered(s, { reload, reloadMemory: memory })
+    last().recv({ type: 'hello', version: newer })
+    expect(reload).toHaveBeenCalledOnce()
+    expect(memory.getItem('skipbo.reloaded')).toBe(String(newer))
+    expect(last().sent).toEqual([])
+    expect(loadSession(s)).not.toBeNull()
+  })
+
+  it('does not reload again for a version it already reloaded for', () => {
+    const reload = vi.fn()
+    connectUnanswered(rejoinable(), {
+      reload,
+      reloadMemory: memoryStorage({ 'skipbo.reloaded': String(newer) }),
+    })
+    last().recv({ type: 'hello', version: newer })
+    expect(reload).not.toHaveBeenCalled()
+    expect(store.getState().error?.code).toBe('out_of_date')
+    expect(last().sent).toEqual([])
+  })
+
+  it('reloads for a newer version even after a reload for an older one', () => {
+    const reload = vi.fn()
+    connectUnanswered(rejoinable(), {
+      reload,
+      reloadMemory: memoryStorage({ 'skipbo.reloaded': String(newer - 1) }),
+    })
+    last().recv({ type: 'hello', version: newer })
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('does not reload when the reload cannot be remembered', () => {
+    const reload = vi.fn()
+    connectUnanswered(rejoinable(), { reload, reloadMemory: null })
+    last().recv({ type: 'hello', version: newer })
+    expect(reload).not.toHaveBeenCalled()
+    expect(store.getState().error?.code).toBe('out_of_date')
+  })
+
+  it('does not reload when sessionStorage throws', () => {
+    const reload = vi.fn()
+    const broken = {
+      getItem: () => {
+        throw new Error('denied')
+      },
+      setItem: () => {
+        throw new Error('denied')
+      },
+    }
+    connectUnanswered(rejoinable(), { reload, reloadMemory: broken })
+    last().recv({ type: 'hello', version: newer })
+    expect(reload).not.toHaveBeenCalled()
+    expect(store.getState().error?.code).toBe('out_of_date')
+  })
+
+  it('shows the out-of-date message and keeps it through dismiss and start over', () => {
+    connectUnanswered(rejoinable(), {
+      reload: vi.fn(),
+      reloadMemory: memoryStorage({ 'skipbo.reloaded': String(newer) }),
+    })
+    last().recv({ type: 'hello', version: newer })
+    const error = store.getState().error
+    expect(error && errorText(error.code, error.msg)).toBe(
+      'This page is out of date. Refresh it.',
+    )
+    store.dismissError()
+    expect(store.getState().error?.code).toBe('out_of_date')
+    store.leave()
+    expect(store.getState().error?.code).toBe('out_of_date')
+    expect(last().sent).toEqual([])
+  })
+
+  it('ignores what the server sends and does not send anything', () => {
+    connectUnanswered(rejoinable(), {
+      reload: vi.fn(),
+      reloadMemory: memoryStorage({ 'skipbo.reloaded': String(newer) }),
+    })
+    last().recv({ type: 'hello', version: newer })
+    last().recv(lobby)
+    last().recv(game2p)
+    expect(store.getState().room).toBeNull()
+    expect(store.getState().view).toBeNull()
+    store.send({ type: 'rematch' })
+    expect(last().sent).toEqual([])
+  })
+
+  it('does not reload when the versions match', () => {
+    const reload = vi.fn()
+    connectUnanswered(rejoinable(), { reload, reloadMemory: memoryStorage() })
+    last().recv({ type: 'hello', version: PROTOCOL_VERSION })
+    expect(reload).not.toHaveBeenCalled()
+    expect(last().sent).toEqual([
+      { type: 'rejoin', code: 'QQQQQ', token: 'abc' },
+    ])
+    expect(store.getState().error).toBeNull()
   })
 })

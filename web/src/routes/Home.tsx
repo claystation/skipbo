@@ -1,56 +1,48 @@
-import { useParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { AppRoot } from '../components/AppRoot'
-import { useGame, useGameStore } from '../net/context'
-import { errorText } from '../net/errors'
-import { GameScreen } from '../screens/GameScreen'
-import { Landing } from '../screens/Landing'
-import { Lobby } from '../screens/Lobby'
+import { listedModules } from '../games/registry'
+import type { GameModule } from '../games/types'
+import { PlanetScene } from '../screens/PlanetScene'
+import { RoomForm } from '../screens/RoomForm'
 import { SettingsButton } from '../settings/SettingsPanel'
 
-function Resuming() {
-  const store = useGameStore()
-  const error = useGame((s) => s.error)
+export interface HomeScreenProps {
+  /** The games on offer. */
+  games?: Pick<GameModule, 'id' | 'name' | 'tagline' | 'Card'>[]
+}
+
+/** The home page: one card per listed game, and a form to join a room by code. */
+export function HomeScreen({ games = listedModules() }: HomeScreenProps) {
   return (
-    <main className="sb-screen" role="status">
-      <div className="sb-panel sb-landing">
-        <p>Rejoining your room…</p>
-        {error && (
-          <>
-            <p className="sb-help sb-help--error">
-              {errorText(error.code, error.msg)}
-            </p>
-            <button
-              type="button"
-              className="sb-btn"
-              onClick={() => store.leave()}
+    <PlanetScene>
+      <h2 className="sb-planet__label">Pick a game</h2>
+      <ul className="sb-home__games">
+        {games.map(({ id, name, tagline, Card }) => (
+          <li key={id}>
+            <Link
+              className="sb-home__card"
+              to={`/${id}`}
+              aria-label={`${name}: ${tagline}`}
             >
-              Start over
-            </button>
-          </>
-        )}
-      </div>
-    </main>
+              <Card />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <section className="sb-planet__join" aria-labelledby="join-title">
+        <h2 id="join-title">Got a room code?</h2>
+        <RoomForm className="sb-planet__form" />
+      </section>
+    </PlanetScene>
   )
 }
 
-/** `/` and `/r/:code`: whichever screen the connection state calls for. */
+/** `/`. */
 export function Home() {
-  const { code } = useParams()
-  const room = useGame((s) => s.room)
-  const resuming = useGame((s) => s.session !== null)
   return (
-    <AppRoot>
+    <AppRoot game="planet">
       <SettingsButton />
-      {room && room.phase !== 'lobby' ? (
-        <GameScreen />
-      ) : room ? (
-        <Lobby room={room} />
-      ) : resuming ? (
-        // A stored seat is being rejoined; don't flash the landing screen.
-        <Resuming />
-      ) : (
-        <Landing initialCode={code} />
-      )}
+      <HomeScreen />
     </AppRoot>
   )
 }

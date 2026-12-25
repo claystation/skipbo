@@ -1,6 +1,7 @@
 package room
 
 import (
+	"encoding/json"
 	"slices"
 	"testing"
 	"time"
@@ -72,13 +73,28 @@ func kinds(f *fakeConn, n int) []string {
 	return out
 }
 
+// moveMsg wraps a Skip-Bo move object in the generic move message.
+func moveMsg(move map[string]any) protocol.ClientMessage {
+	raw, err := json.Marshal(move)
+	if err != nil {
+		panic(err) // maps of strings and ints always marshal
+	}
+	return protocol.ClientMessage{Type: protocol.Move, Move: raw}
+}
+
 func playMsg(kind string, index, to int) protocol.ClientMessage {
-	return protocol.ClientMessage{Type: protocol.Play, From: &protocol.SourceRef{Kind: kind, Index: &index}, To: &to}
+	from := map[string]any{"kind": kind}
+	if kind != "stock" {
+		from["index"] = index
+	}
+	return moveMsg(map[string]any{"kind": "play", "from": from, "to": to})
 }
 
 func discardMsg(hand, pile int) protocol.ClientMessage {
-	return protocol.ClientMessage{Type: protocol.Discard, HandIndex: &hand, Pile: &pile}
+	return moveMsg(map[string]any{"kind": "discard", "handIndex": hand, "pile": pile})
 }
+
+func passMsg() protocol.ClientMessage { return moveMsg(map[string]any{"kind": "pass"}) }
 
 func TestPlayClearsPileAndBroadcastsEventsBeforeState(t *testing.T) {
 	ps := startRigged(t, riggedGame([]skipbo.Card{5, 9, 4}, []skipbo.Card{12, 2}, ascending(11)))
@@ -137,7 +153,7 @@ func TestIllegalIntentsOnlyErrorTheSender(t *testing.T) {
 		{"build pile out of range", 0, playMsg("hand", 0, 9), protocol.ErrIllegalMove},
 		{"discard index out of range", 0, discardMsg(99, 0), protocol.ErrIllegalMove},
 		{"discard pile out of range", 0, discardMsg(0, 9), protocol.ErrIllegalMove},
-		{"pass with cards in hand", 0, protocol.ClientMessage{Type: protocol.Pass}, protocol.ErrIllegalMove},
+		{"pass with cards in hand", 0, passMsg(), protocol.ErrIllegalMove},
 	}
 	for _, tc := range tests {
 		ps[tc.who].s.Handle(tc.msg)
@@ -229,8 +245,8 @@ func TestStalemateBreakReportsClearedPiles(t *testing.T) {
 	ps := startRigged(t, g)
 	n := len(ps[1].conn.all())
 
-	ps[0].s.Handle(protocol.ClientMessage{Type: protocol.Pass})
-	ps[1].s.Handle(protocol.ClientMessage{Type: protocol.Pass})
+	ps[0].s.Handle(passMsg())
+	ps[1].s.Handle(passMsg())
 
 	want := []string{"event:turn_changed", protocol.TypeGameState, "event:pile_cleared", "event:turn_changed", protocol.TypeGameState}
 	if got := kinds(ps[1].conn, n); !slices.Equal(got, want) {
@@ -445,15 +461,16 @@ func TestRematchNeedsAFinishedGame(t *testing.T) {
 	}
 }
 
-// The old messages ignored fields that belong to another one, and still do.
-func TestDeprecatedMessagesIgnoreForeignFields(t *testing.T) {
+// A move object with a field that belongs to another move is refused, and
+// nothing is broadcast.
+func TestMoveWithForeignFieldIsRefused(t *testing.T) {
 	ps := startRigged(t, riggedGame([]skipbo.Card{5, 9, 4}, []skipbo.Card{12, 2}, nil))
 	n := len(ps[1].conn.all())
-	msg := discardMsg(1, 2)
-	msg.To = msg.Pile
-	ps[0].s.Handle(msg)
-	want := []string{"event:card_discarded", "event:turn_changed", protocol.TypeGameState}
-	if got := kinds(ps[1].conn, n); !slices.Equal(got, want) {
-		t.Errorf("got %v, want %v", got, want)
+	ps[0].s.Handle(moveMsg(map[string]any{"kind": "discard", "handIndex": 1, "pile": 2, "to": 2}))
+	if got := lastError(ps[0].conn); got != protocol.ErrBadRequest {
+		t.Errorf("error %q, want %q", got, protocol.ErrBadRequest)
+	}
+	if got := kinds(ps[1].conn, n); len(got) != 0 {
+		t.Errorf("broadcast after a refused move: %v", got)
 	}
 }

@@ -1,4 +1,4 @@
-import type { RoomSettings, StockPreset } from '../protocol/types'
+import type { RoomSettings, StockPreset } from '../../../protocol/types'
 
 /** Player-facing names for the stock presets a host can choose. */
 export const STOCK_PRESETS: Record<

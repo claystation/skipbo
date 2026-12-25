@@ -1,18 +1,36 @@
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import './gallery.css'
 import { AppRoot } from '../components/AppRoot'
-import { Card } from '../components/Card'
-import { DiscoBall } from '../components/DiscoBall'
-import { GameTable } from '../components/GameTable'
-import { Hand } from '../components/Hand'
-import { OpponentPanel } from '../components/OpponentPanel'
-import { BuildPile, DiscardPile, DrawPile, StockPile } from '../components/Pile'
+import { skipbo } from '../games/skipbo'
+import { Card } from '../games/skipbo/components/Card'
+import { DiscoBall } from '../games/skipbo/components/DiscoBall'
+import { GameTable } from '../games/skipbo/components/GameTable'
+import { Hand } from '../games/skipbo/components/Hand'
+import { OpponentPanel } from '../games/skipbo/components/OpponentPanel'
+import {
+  BuildPile,
+  DiscardPile,
+  DrawPile,
+  StockPile,
+} from '../games/skipbo/components/Pile'
 import { Toast } from '../components/Toast'
 import { TurnIndicator } from '../components/TurnIndicator'
 import { fixtures } from '../protocol/fixtures'
+import { GameContext } from '../net/context'
+import { fakeStore } from '../net/testing'
+import { GameLanding } from '../screens/GameLanding'
 import { GameOver } from '../screens/GameOver'
 import { LobbyView } from '../screens/Lobby'
-import type { GameView, RoomPlayer, RoomSettings } from '../protocol/types'
+import { UnknownGame } from '../screens/UnknownGame'
+import { HomeScreen } from './Home'
+import { JoinScreen } from './Join'
+import { sampleGames } from './sampleGames'
+import type {
+  GameId,
+  GameView,
+  RoomPlayer,
+  RoomSettings,
+} from '../protocol/types'
 
 /** Stage sizes from the design boards; the table lays out by container query. */
 const viewports = {
@@ -24,6 +42,12 @@ type Viewport = keyof typeof viewports
 type Theme = 'dark' | 'light'
 
 const code = 'K7QWM'
+
+/** The home and join pages read the store for their form; the gallery shows them with an inert one. */
+const inert = fakeStore({ status: 'open' }).store
+const withInertStore = (node: ReactNode) => (
+  <GameContext.Provider value={inert}>{node}</GameContext.Provider>
+)
 
 function names(n: number): RoomPlayer[] {
   return Array.from({ length: n }, (_, seat) => ({
@@ -87,15 +111,19 @@ export function Gallery() {
     rules?: RoomSettings,
   ) => (
     <Section title={title} stage>
-      <AppRoot theme={theme} {...size}>
+      <AppRoot theme={theme} game={skipbo.id} {...size}>
         <GameTable view={v} players={players} code={code} rules={rules} />
       </AppRoot>
     </Section>
   )
   const lobby = room('lobby')
-  const stage = (title: string, children: ReactNode) => (
+  const stage = (
+    title: string,
+    children: ReactNode,
+    game: GameId | 'planet' = skipbo.id,
+  ) => (
     <Section title={title} stage>
-      <AppRoot theme={theme} {...size}>
+      <AppRoot theme={theme} game={game} {...size}>
         {children}
       </AppRoot>
     </Section>
@@ -103,8 +131,9 @@ export function Gallery() {
 
   const gameOver = (title: string, v: GameView, players: RoomPlayer[]) => (
     <Section title={title} stage>
-      <AppRoot theme={theme} {...size}>
+      <AppRoot theme={theme} game={skipbo.id} {...size}>
         <GameOver
+          module={skipbo}
           view={v}
           players={players.map((p, i) => ({ ...p, ready: i === 0 }))}
           host={0}
@@ -214,6 +243,27 @@ export function Gallery() {
         </div>
       </Section>
 
+      {[1, 2, 4].map((n) => (
+        <Fragment key={n}>
+          {stage(
+            `Home: ${n} ${n === 1 ? 'game' : 'games'}`,
+            withInertStore(
+              <HomeScreen games={[skipbo, ...sampleGames].slice(0, n)} />,
+            ),
+            'planet',
+          )}
+        </Fragment>
+      ))}
+      {stage(
+        'Join: invite link with the code filled in',
+        withInertStore(<JoinScreen code={code} />),
+        'planet',
+      )}
+      {stage(
+        'Game landing: create a room or join one',
+        withInertStore(<GameLanding module={skipbo} />),
+        skipbo.id,
+      )}
       {table('Table: 2 players', g2, names(2))}
       {table('Table: 3 players', view('game3p'), names(3))}
       {table('Table: 4 players', view('game4p'), names(4))}
@@ -261,6 +311,7 @@ export function Gallery() {
       {stage(
         'Lobby: host picks the rules',
         <LobbyView
+          module={skipbo}
           room={{ ...lobby, you: lobby.host }}
           onStart={() => {}}
           onLeave={() => {}}
@@ -269,11 +320,17 @@ export function Gallery() {
       )}
       {stage(
         'Lobby: guest sees the rules',
-        <LobbyView room={lobby} onStart={() => {}} onLeave={() => {}} />,
+        <LobbyView
+          module={skipbo}
+          room={lobby}
+          onStart={() => {}}
+          onLeave={() => {}}
+        />,
       )}
       {stage(
         'Game over: Quick rules',
         <GameOver
+          module={skipbo}
           view={view('gameOver')}
           players={names(2)}
           host={0}
@@ -283,6 +340,7 @@ export function Gallery() {
           onLeave={() => {}}
         />,
       )}
+      {stage('A game this page does not know', <UnknownGame />, 'planet')}
       {table(
         'Table: disconnected players',
         view('game3p'),

@@ -1,0 +1,316 @@
+/* =====================================================================
+   planet.css: the look of Clays Spellen Planeet, the pages that belong to
+   no game (home, invite link, rejoining). Needs tokens.css and
+   components.css. Never override --motion-duration-* here.
+   ===================================================================== */
+
+.sb-app[data-game='planet'] {
+  color-scheme: dark;
+
+  /* ---- The planet's own colours ---- */
+  --planet-sky-0: #0b1130;
+  --planet-sky-1: #1b2660;
+  --planet-sky-2: #4a3f8c;
+  --planet-star: #fff3d6;
+  --planet-title: #fff3d6;
+  --planet-title-edge: #0b1130;
+  --planet-title-pop: #ffc95c;
+  --planet-rim: #ffd9a8;
+  --planet-hi: #ffb980;
+  --planet-mid: #f79a70;
+  --planet-lo: #e77f68;
+  --planet-crater: rgba(150, 52, 60, 0.2);
+  --planet-ink: #2a1440;
+  --planet-prop-a: #fff7e6;
+  --planet-prop-b: #f4c9d8;
+  --planet-prop-c: #d6336c;
+  --planet-prop-d: #2f6fd0;
+  --planet-prop-e: #ffc93c;
+  --planet-prop-leaf: #1f9a80;
+  --planet-prop-trunk: #7a3b3f;
+  --planet-card-shadow: rgba(42, 20, 64, 0.34);
+
+  /* ---- Shared tokens ---- */
+  --color-bg-0: var(--planet-sky-0);
+  --color-bg-1: var(--planet-sky-1);
+  --color-bg-2: var(--planet-sky-2);
+  --color-surface-1: #171f50;
+  --color-surface-2: #26316f;
+  --color-surface-3: #33408a;
+  --color-surface-solid: #171f50;
+  --color-overlay: rgba(8, 11, 34, 0.74);
+  --color-border: rgba(200, 208, 255, 0.24);
+  --color-border-strong: rgba(200, 208, 255, 0.55);
+  --color-text: #fdf6e6;
+  --color-text-muted: #c5cbec;
+  --color-text-faint: #a3abd6;
+  --color-accent: #ffc95c;
+  --color-accent-strong: #ffdc93;
+  --color-accent-deep: #b9791c;
+  --color-on-accent: #2a1440;
+  --color-accent-glow: rgba(255, 201, 92, 0.45);
+  --color-accent-glow-soft: rgba(255, 201, 92, 0.2);
+  --app-bg: linear-gradient(
+    180deg,
+    var(--planet-sky-0) 0%,
+    var(--planet-sky-1) 45%,
+    var(--planet-sky-2) 100%
+  );
+  --app-texture: none;
+  --app-vignette: none;
+}
+
+/* ---------- Page ---------- */
+.sb-planet-screen {
+  height: 100%;
+  overflow: hidden auto;
+}
+.sb-planet-screen__page {
+  /* The world is always wider than the screen, so its sides never show. */
+  --world: max(780px, 128cqw);
+  --horizon: calc(var(--title-h) + 92px);
+  --title-w: min(80cqw, 560px, 95cqh);
+  --title-h: calc(var(--title-w) * 0.35);
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+  padding: var(--space-5) var(--space-4) var(--space-6);
+}
+.sb-planet-screen__ground {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  width: min(100%, 70rem);
+  margin: 0 auto;
+  /* The part of the horizon left free for whatever stands on it. */
+  padding-top: calc(var(--horizon) - var(--title-h) + var(--space-2));
+}
+
+/* ---------- Sky and planet ---------- */
+.sb-planet {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sb-planet__stars {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 620px;
+}
+.sb-planet__stars i {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--planet-star);
+}
+.sb-planet__world {
+  position: absolute;
+  top: calc(var(--space-5) + var(--horizon));
+  bottom: 0;
+  left: 50%;
+  width: var(--world);
+  min-height: var(--world);
+  transform: translateX(-50%);
+}
+/* A round top; below its middle the ground just goes on, however long the page is. */
+.sb-planet__body {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--world) / 2) calc(var(--world) / 2) 0 0;
+  background: radial-gradient(
+    circle calc(var(--world) / 2) at 50% calc(var(--world) / 2),
+    var(--planet-lo) 0%,
+    var(--planet-mid) 62%,
+    var(--planet-hi) 98.4%,
+    var(--planet-rim) 98.6%
+  );
+  box-shadow: 0 0 90px var(--color-accent-glow-soft);
+}
+.sb-planet__spin {
+  position: absolute;
+  /* The drawing has 100 units of air around a planet of 800 units. */
+  top: calc(var(--world) * -0.0625);
+  left: -6.25%;
+  width: 112.5%;
+  height: auto;
+  aspect-ratio: 1;
+  animation: sb-planet-turn 420s linear infinite;
+}
+@keyframes sb-planet-turn {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+[data-motion='reduce'] .sb-planet__spin {
+  animation: none;
+}
+.pl-a {
+  fill: var(--planet-prop-a);
+}
+.pl-b {
+  fill: var(--planet-prop-b);
+}
+.pl-c {
+  fill: var(--planet-prop-c);
+}
+.pl-d {
+  fill: var(--planet-prop-d);
+}
+.pl-e {
+  fill: var(--planet-prop-e);
+}
+.pl-dot {
+  fill: var(--planet-prop-a);
+}
+.pl-leaf {
+  fill: var(--planet-prop-leaf);
+}
+.pl-trunk {
+  fill: var(--planet-prop-trunk);
+}
+.pl-shine {
+  fill: var(--planet-prop-a);
+  opacity: 0.45;
+}
+.pl-crater {
+  fill: var(--planet-crater);
+}
+
+/* ---------- Wordmark ---------- */
+.sb-app .sb-planet__title {
+  width: var(--title-w);
+  height: var(--title-h);
+  margin: 0 auto;
+}
+.sb-planet__title svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.sb-planet__title text {
+  font-family: var(--font-show);
+  text-anchor: middle;
+  paint-order: stroke fill;
+  stroke: var(--planet-title-edge);
+  stroke-linejoin: round;
+  stroke-width: 10px;
+}
+.sb-planet__l1 {
+  font-size: 50px;
+  letter-spacing: 1px;
+  fill: var(--planet-title);
+}
+.sb-planet__l2 {
+  font-size: 122px;
+  fill: var(--planet-title-pop);
+}
+
+/* ---------- Game cards ---------- */
+.sb-app .sb-planet__label {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-black);
+  color: var(--planet-ink);
+}
+.sb-home__games {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sb-home__games > li {
+  flex: 1 1 250px;
+  max-width: 26rem;
+}
+/* The frame only; the game draws everything inside it (GameModule.Card). */
+.sb-home__card {
+  display: grid;
+  height: 100%;
+  min-height: 236px;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 14px 28px var(--planet-card-shadow);
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-spring),
+    box-shadow var(--motion-duration-base) var(--motion-ease-standard);
+}
+.sb-home__card:hover {
+  transform: translateY(-6px) rotate(-0.6deg);
+  box-shadow: 0 24px 40px var(--planet-card-shadow);
+}
+.sb-home__card:active {
+  transform: scale(0.985);
+}
+.sb-home__card:focus-visible,
+.sb-planet-screen .sb-home__all:focus-visible {
+  outline: 4px solid var(--planet-ink);
+  outline-offset: 3px;
+}
+
+/* ---------- Join by code ---------- */
+.sb-planet__join {
+  display: grid;
+  gap: var(--space-3);
+  width: min(100%, 52rem);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-solid);
+  box-shadow: 0 14px 28px var(--planet-card-shadow);
+}
+/* On its own (invite links) it leaves the top of the planet in view. */
+.sb-planet__join:first-child {
+  margin-top: var(--space-7);
+}
+.sb-app .sb-planet__join h2 {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-black);
+}
+.sb-planet__form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: var(--space-3) var(--space-4);
+  align-items: end;
+}
+.sb-planet__form .sb-btn {
+  min-height: 52px; /* as tall as the fields beside it */
+}
+/* Messages take a line of their own under the fields. */
+.sb-planet__form > p {
+  grid-column: 1 / -1;
+  order: 1;
+}
+.sb-planet-screen .sb-home__all {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--planet-ink);
+}
+
+@container sb (max-width: 600px) {
+  .sb-planet-screen__page {
+    --horizon: calc(var(--title-h) + 72px);
+    padding-inline: var(--space-3);
+  }
+  .sb-home__games {
+    gap: var(--space-3);
+  }
+  .sb-home__games > li {
+    flex-basis: 100%;
+  }
+  .sb-home__card {
+    min-height: 136px;
+  }
+  .sb-planet__join {
+    padding: var(--space-4);
+  }
+  .sb-planet__form {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,16 +1,5 @@
-import type { Award } from '../protocol/types'
-
-/** How an award is shown: skill awards are gold, funny ones purple, fallbacks plain. */
-export type AwardTone = 'skill' | 'funny' | 'plain'
-
-export interface AwardText {
-  title: string
-  /** The number behind the title, as a short phrase. */
-  reason: string
-  tone: AwardTone
-  /** Decorative; the title carries the meaning. */
-  glyph: string
-}
+import type { Award } from '../../../protocol/types'
+import type { AwardText, AwardTone } from '../../types'
 
 const n = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`

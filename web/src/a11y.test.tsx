@@ -1,6 +1,8 @@
 import { render } from '@testing-library/react'
 import axe from 'axe-core'
-import { GameTable } from './components/GameTable'
+import { MemoryRouter } from 'react-router-dom'
+import { skipbo } from './games/skipbo'
+import { GameTable } from './games/skipbo/components/GameTable'
 import { GameContext } from './net/context'
 import { fakeStore } from './net/testing'
 import fixtures from './protocol/fixtures/game-3p.json'
@@ -10,8 +12,10 @@ import gameOver from './protocol/fixtures/game-over.json'
 import lobby from './protocol/fixtures/lobby.json'
 import type { GameView, Room } from './protocol/types'
 import { GameOver } from './screens/GameOver'
-import { Landing } from './screens/Landing'
+import { GameLanding } from './screens/GameLanding'
 import { LobbyView } from './screens/Lobby'
+import { HomeScreen } from './routes/Home'
+import { JoinScreen } from './routes/Join'
 
 // Colour contrast needs real layout; it is checked in a browser (see the PR notes).
 async function violations(container: HTMLElement) {
@@ -29,12 +33,16 @@ const names = ['Ada', 'Bo', 'Cy', 'Dee'].map((name) => ({
 }))
 
 describe('accessibility (axe)', () => {
-  it('landing has no violations', async () => {
+  it.each([
+    ['home', <HomeScreen />],
+    ['join', <JoinScreen code="K7QWM" />],
+    ['game landing', <GameLanding module={skipbo} />],
+  ])('%s has no violations', async (_, screen) => {
     const { store } = fakeStore()
     const { container } = render(
-      <GameContext.Provider value={store}>
-        <Landing />
-      </GameContext.Provider>,
+      <MemoryRouter>
+        <GameContext.Provider value={store}>{screen}</GameContext.Provider>
+      </MemoryRouter>,
     )
     expect(await violations(container)).toEqual([])
   })
@@ -42,6 +50,7 @@ describe('accessibility (axe)', () => {
   it('lobby has no violations', async () => {
     const { container } = render(
       <LobbyView
+        module={skipbo}
         room={lobby.room as Room}
         onStart={() => {}}
         onLeave={() => {}}
@@ -69,6 +78,7 @@ describe('accessibility (axe)', () => {
   it('game over has no violations', async () => {
     const { container } = render(
       <GameOver
+        module={skipbo}
         view={gameOver.view as GameView}
         players={names.map((n, i) => ({ ...n, ready: i === 0 }))}
         host={0}

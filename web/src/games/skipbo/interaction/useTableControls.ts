@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ClientMessage, GameView } from '../protocol/types'
+import type { ClientMessage, GameView } from '../../../protocol/types'
 import {
   canPlay,
   cardAt,
@@ -177,7 +177,7 @@ export function useTableControls(
     pass: () => {
       if (waiting()) return
       inflight.current = { view, errorId }
-      send({ type: 'pass' })
+      send({ type: 'move', move: { kind: 'pass' } })
     },
     onPointerDown,
     ghost,

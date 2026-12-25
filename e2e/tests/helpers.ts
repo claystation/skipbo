@@ -20,8 +20,8 @@ export async function openPlayer(
   return { name, page: await context.newPage() }
 }
 
-async function enter(p: Player, code?: string) {
-  await p.page.goto(code ? `/r/${code}` : '/')
+async function enter(p: Player, code?: string, game = 'skipbo') {
+  await p.page.goto(code ? `/r/${code}` : `/${game}`)
   await p.page.getByLabel('Your nickname').fill(p.name)
   await p.page
     .getByRole('button', { name: code ? 'Join room' : 'Create room' })
@@ -29,10 +29,16 @@ async function enter(p: Player, code?: string) {
   await expect(p.page.getByRole('region', { name: 'Lobby' })).toBeVisible()
 }
 
-/** The host creates a room; the others join it through the invite link. Returns the room code. */
-export async function createRoomAndJoin(players: Player[]): Promise<string> {
+/**
+ * The host creates a room on the game's page; the others join it through the invite link.
+ * Returns the room code.
+ */
+export async function createRoomAndJoin(
+  players: Player[],
+  { game = 'skipbo' }: { game?: string } = {},
+): Promise<string> {
   const [host, ...guests] = players
-  await enter(host)
+  await enter(host, undefined, game)
   const code = (await host.page.getByTestId('room-code').innerText()).trim()
   expect(code).toMatch(/^[A-Z0-9]{5}$/)
   for (const guest of guests) await enter(guest, code)

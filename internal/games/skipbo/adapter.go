@@ -22,7 +22,7 @@ const quickStock = 15
 // turnTime is the length of a turn when the 30 s timer is on.
 const turnTime = 30 * time.Second
 
-// maxIndex bounds every client-supplied index, as the protocol does.
+// maxIndex bounds every client-supplied index.
 const maxIndex = 1 << 10
 
 // Definition is Skip-Bo as a kind of game.

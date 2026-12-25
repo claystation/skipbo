@@ -1,4 +1,4 @@
-import type { Card, ClientMessage, GameView } from '../protocol/types'
+import type { Card, ClientMessage, GameView } from '../../../protocol/types'
 
 /** Where a card is picked up. */
 export type Selection =
@@ -43,12 +43,20 @@ export function resolveMove(
       return {
         notice: `${card} can’t go on build pile ${target.index + 1}: it needs ${(view.build[target.index] ?? 0) + 1} or a Skip-Bo.`,
       }
-    return { send: { type: 'play', from: sel, to: target.index } }
+    return {
+      send: {
+        type: 'move',
+        move: { kind: 'play', from: sel, to: target.index },
+      },
+    }
   }
   if (sel.kind !== 'hand')
     return { notice: 'Only a card from your hand can be discarded.' }
   return {
-    send: { type: 'discard', handIndex: sel.index, pile: target.index },
+    send: {
+      type: 'move',
+      move: { kind: 'discard', handIndex: sel.index, pile: target.index },
+    },
   }
 }
 

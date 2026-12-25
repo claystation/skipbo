@@ -1,14 +1,12 @@
 import { useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
+import { moduleFor } from '../games/registry'
+import type { GameModule } from '../games/types'
 import { useGame, useGameStore } from '../net/context'
 import { errorText } from '../net/errors'
 import type { Room, RoomPlayer, RoomSettings } from '../protocol/types'
-import {
-  STOCK_PRESET_IDS,
-  STOCK_PRESETS,
-  describeRules,
-  stockOf,
-} from '../components/rules'
+import { useLeaveRoom } from '../routes/navigation'
+import { UnknownGame } from './UnknownGame'
 
 function inviteLink(code: string, origin = location.origin): string {
   return `${origin}/r/${code}`
@@ -21,6 +19,8 @@ function presence(p: RoomPlayer) {
 }
 
 export interface LobbyProps {
+  /** The game this room plays. */
+  module: GameModule
   room: Room
   onStart: () => void
   onLeave: () => void
@@ -31,6 +31,7 @@ export interface LobbyProps {
 
 /** Pure lobby view: roster, invite link and the host-only start button. */
 export function LobbyView({
+  module,
   room,
   onStart,
   onLeave,
@@ -100,43 +101,12 @@ export function LobbyView({
         {isHost && onSettings ? (
           <fieldset className="sb-field sb-rules">
             <legend className="sb-label">Rules</legend>
-            {STOCK_PRESET_IDS.map((id) => (
-              <label key={id} className="sb-rules__option">
-                <input
-                  type="radio"
-                  name="stock"
-                  value={id}
-                  checked={stockOf(room.settings) === id}
-                  onChange={() => onSettings({ stock: id })}
-                />
-                <span>
-                  {STOCK_PRESETS[id].label}
-                  <span className="sb-meta">
-                    {' '}
-                    · {STOCK_PRESETS[id].cards} stock cards
-                  </span>
-                </span>
-              </label>
-            ))}
-            <label className="sb-rules__option">
-              <input
-                type="checkbox"
-                checked={room.settings.timer === '30s'}
-                onChange={(e) =>
-                  onSettings({ timer: e.target.checked ? '30s' : 'off' })
-                }
-              />
-              <span>
-                Turn timer
-                <span className="sb-meta">
-                  {' '}
-                  · 30 seconds, restarts after every card
-                </span>
-              </span>
-            </label>
+            <module.LobbyRules settings={room.settings} onChange={onSettings} />
           </fieldset>
         ) : (
-          <p className="sb-help">Rules: {describeRules(room.settings)}</p>
+          <p className="sb-help">
+            Rules: {module.describeRules(room.settings)}
+          </p>
         )}
 
         <h2 className="sb-label">
@@ -208,9 +178,13 @@ export function LobbyView({
 
 export function Lobby({ room }: { room: Room }) {
   const store = useGameStore()
+  const leave = useLeaveRoom()
   const error = useGame((s) => s.error)
+  const module = moduleFor(room.game)
+  if (!module) return <UnknownGame />
   return (
     <LobbyView
+      module={module}
       room={room}
       error={error ? errorText(error.code, error.msg) : undefined}
       onStart={() => {
@@ -218,7 +192,7 @@ export function Lobby({ room }: { room: Room }) {
         store.send({ type: 'start_game' })
       }}
       onSettings={(settings) => store.send({ type: 'set_settings', settings })}
-      onLeave={() => store.leave()}
+      onLeave={leave}
     />
   )
 }

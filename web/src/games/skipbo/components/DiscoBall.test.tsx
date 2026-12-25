@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { DiscoBall } from './DiscoBall'
-import { settingsStore } from '../settings/settings'
+import { settingsStore } from '../../../settings/settings'
 
 /** A 2D context that accepts every call and counts frames by clearRect. */
 function fakeContext() {

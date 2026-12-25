@@ -1,9 +1,9 @@
-// Wire types for the Clays Spellen Planeet WebSocket protocol, version 1.
+// Wire types for the Clays Spellen Planeet WebSocket protocol, version 2.
 // Mirrors internal/protocol/protocol.go; docs/protocol.md is the spec.
 // Fixtures in ./fixtures are real server output and are checked against the
 // Go types by `go test ./internal/protocol`.
 
-export const PROTOCOL_VERSION = 1
+export const PROTOCOL_VERSION = 2
 
 /** 1-12, or 0 for a Skip-Bo wild. */
 export type Card = number
@@ -25,12 +25,6 @@ export type ClientMessage =
   | { type: 'rejoin'; code: string; token: string }
   | { type: 'start_game' }
   | { type: 'move'; move: SkipboMove }
-  /** @deprecated Skip-Bo only. Send a `move` message with `kind: 'play'` instead. */
-  | { type: 'play'; from: CardSource; to: number }
-  /** @deprecated Send a `move` message with `kind: 'discard'` instead. */
-  | { type: 'discard'; handIndex: number; pile: number }
-  /** @deprecated Send a `move` message with `kind: 'pass'` instead. */
-  | { type: 'pass' }
   | { type: 'rematch' }
   | { type: 'react'; reaction: ReactionId }
   | { type: 'set_settings'; settings: Partial<RoomSettings> }

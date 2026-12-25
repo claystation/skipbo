@@ -1,23 +1,16 @@
 import type { GameEvent } from '../net/store'
 
-const cardName = (c?: number) => (c === 0 ? 'a Skip-Bo' : String(c))
-
-/** Plain-language account of an event, for live regions and the reduced-motion fallback. */
+/**
+ * Plain-language account of the events every game has, for live regions and
+ * the reduced-motion fallback. A game words its own kinds and falls back here.
+ */
 export function describeEvent(
   ev: GameEvent,
   nameOf: (seat: number) => string,
   you: number,
 ): string | null {
-  const who =
-    ev.seat === undefined ? '' : ev.seat === you ? 'You' : nameOf(ev.seat)
-  const pile = (ev.pile ?? 0) + 1
+  const who = actor(ev, nameOf, you)
   switch (ev.kind) {
-    case 'card_played':
-      return `${who} played ${cardName(ev.card)} on build pile ${pile}`
-    case 'card_discarded':
-      return `${who} discarded ${cardName(ev.card)} on discard pile ${pile}`
-    case 'pile_cleared':
-      return `Build pile ${pile} is complete`
     case 'turn_changed':
       return ev.seat === you ? 'Your turn' : `${who}’s turn`
     case 'game_over':
@@ -37,4 +30,14 @@ export function describeEvent(
     default:
       return null // unknown kinds are ignored (additive protocol changes)
   }
+}
+
+/** The subject of a sentence about an event: "You", a name, or nothing. */
+export function actor(
+  ev: GameEvent,
+  nameOf: (seat: number) => string,
+  you: number,
+): string {
+  if (ev.seat === undefined) return ''
+  return ev.seat === you ? 'You' : nameOf(ev.seat)
 }

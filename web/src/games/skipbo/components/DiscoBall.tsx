@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useReducedMotion } from '../settings/settings'
+import { useReducedMotion } from '../../../settings/settings'
 
 const LAT = 12
 const LON = 20

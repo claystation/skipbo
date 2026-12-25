@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import type { Card as CardValue } from '../protocol/types'
+import type { Card as CardValue } from '../../../protocol/types'
 import { useCardBack } from './cardBacks'
 
 export interface CardProps {

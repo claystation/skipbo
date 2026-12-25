@@ -14,7 +14,7 @@ import (
 )
 
 // Version is the protocol version, announced in the server's hello message.
-const Version = 1
+const Version = 2
 
 // Game ids. A room plays one of these; see docs/PLATFORM.md.
 const (
@@ -27,10 +27,7 @@ const (
 	JoinRoom    = "join_room"
 	Rejoin      = "rejoin"
 	StartGame   = "start_game"
-	Move        = "move"    // any game's move, in the Move field
-	Play        = "play"    // deprecated: Skip-Bo only, until removed; use Move
-	Discard     = "discard" // deprecated, as Play
-	Pass        = "pass"    // deprecated, as Play
+	Move        = "move" // any game's move, in the Move field
 	Rematch     = "rematch"
 	React       = "react"
 	SetSettings = "set_settings"
@@ -93,17 +90,7 @@ var TimerPresets = []string{TimerOff, Timer30}
 // StockPresets lists the valid values of Settings.Stock.
 var StockPresets = []string{StockClassic, StockQuick}
 
-// Card sources for play messages.
-const (
-	sourceHand    = "hand"
-	sourceStock   = "stock"
-	sourceDiscard = "discard"
-)
-
-const (
-	maxIndex      = 1 << 10 // sanity bound for client-supplied pile and hand indexes
-	maxFieldBytes = 256     // sanity bound for client-supplied strings
-)
+const maxFieldBytes = 256 // sanity bound for client-supplied strings
 
 // Error codes carried by Error messages.
 const (
@@ -125,29 +112,17 @@ const (
 	ErrServerBusy       = "server_busy"
 )
 
-// SourceRef names the card a play comes from. Kind is "hand", "stock" or
-// "discard"; Index is the hand position or discard pile. Clients omit it for
-// stock; the server tolerates and ignores it there.
-type SourceRef struct {
-	Kind  string `json:"kind"`
-	Index *int   `json:"index,omitempty"`
-}
-
 // ClientMessage is any client → server message. Which fields are set depends
 // on Type; ParseClient checks that the required ones are present.
 type ClientMessage struct {
-	Type      string          `json:"type"`
-	Name      string          `json:"name,omitempty"`      // create_room, join_room
-	Game      string          `json:"game,omitempty"`      // create_room: a game id; empty means skipbo
-	Code      string          `json:"code,omitempty"`      // join_room, rejoin
-	Token     string          `json:"token,omitempty"`     // rejoin
-	From      *SourceRef      `json:"from,omitempty"`      // play
-	To        *int            `json:"to,omitempty"`        // play: build pile
-	HandIndex *int            `json:"handIndex,omitempty"` // discard
-	Pile      *int            `json:"pile,omitempty"`      // discard: discard pile
-	Reaction  string          `json:"reaction,omitempty"`  // react: one of Reactions
-	Settings  *Settings       `json:"settings,omitempty"`  // set_settings
-	Move      json.RawMessage `json:"move,omitempty"`      // move: a game's move object, passed on unread
+	Type     string          `json:"type"`
+	Name     string          `json:"name,omitempty"`     // create_room, join_room
+	Game     string          `json:"game,omitempty"`     // create_room: a game id; empty means skipbo
+	Code     string          `json:"code,omitempty"`     // join_room, rejoin
+	Token    string          `json:"token,omitempty"`    // rejoin
+	Reaction string          `json:"reaction,omitempty"` // react: one of Reactions
+	Settings *Settings       `json:"settings,omitempty"` // set_settings
+	Move     json.RawMessage `json:"move,omitempty"`     // move: a game's move object, passed on unread
 }
 
 // ParseClient decodes and validates one client message. It rejects unknown
@@ -189,29 +164,6 @@ func (m *ClientMessage) validate() error {
 		if !isObject(m.Move) {
 			return errors.New("move must be a JSON object")
 		}
-	case Play:
-		if m.From == nil || m.To == nil {
-			return errors.New("from and to required")
-		}
-		switch m.From.Kind {
-		case sourceHand, sourceDiscard:
-			if m.From.Index == nil || !inRange(*m.From.Index) {
-				return errors.New("from.index required and in range")
-			}
-		case sourceStock:
-		default:
-			return fmt.Errorf("unknown from.kind %q", m.From.Kind)
-		}
-		if !inRange(*m.To) {
-			return errors.New("to out of range")
-		}
-	case Discard:
-		if m.HandIndex == nil || m.Pile == nil {
-			return errors.New("handIndex and pile required")
-		}
-		if !inRange(*m.HandIndex) || !inRange(*m.Pile) {
-			return errors.New("index out of range")
-		}
 	case SetSettings:
 		// Which fields and values exist is up to the room's game (games.Definition
 		// ApplySettings), so only the shape is checked here. Every field is optional
@@ -223,7 +175,7 @@ func (m *ClientMessage) validate() error {
 		if !slices.Contains(Reactions, m.Reaction) {
 			return errors.New("unknown reaction")
 		}
-	case StartGame, Pass, Rematch, Resume, Leave:
+	case StartGame, Rematch, Resume, Leave:
 	default:
 		return fmt.Errorf("unknown message type %q", m.Type)
 	}
@@ -235,8 +187,6 @@ func isObject(raw json.RawMessage) bool {
 	raw = bytes.TrimSpace(raw)
 	return len(raw) > 0 && raw[0] == '{'
 }
-
-func inRange(i int) bool { return i >= 0 && i < maxIndex }
 
 // Hello is the first message on every connection.
 type Hello struct {
