@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -41,7 +41,7 @@ func reconnect(t *testing.T, m *Manager, code string, old player) player {
 	return p
 }
 
-func view(t *testing.T, p player) game.View {
+func view(t *testing.T, p player) skipbo.View {
 	t.Helper()
 	gs, ok := last[protocol.GameState](p.conn)
 	if !ok {
@@ -60,7 +60,7 @@ func hasEvent(f *fakeConn, kind string, seat int) bool {
 }
 
 func TestRefreshMidTurnRestoresSeatAndState(t *testing.T) {
-	g := riggedGame([]game.Card{5, 9, 4}, []game.Card{12, 2}, ascending(11))
+	g := riggedGame([]skipbo.Card{5, 9, 4}, []skipbo.Card{12, 2}, ascending(11))
 	rg := startRiggedWith(t, DefaultConfig(), g)
 	rg.ps[0].s.Close() // browser refresh while it is Ada's turn
 	if !hasEvent(rg.ps[1].conn, protocol.EventPlayerDisconnected, 0) {
@@ -78,7 +78,7 @@ func TestRefreshMidTurnRestoresSeatAndState(t *testing.T) {
 		t.Errorf("room = %+v", r)
 	}
 	after := view(t, back)
-	if !slices.Equal(after.Players[0].Hand, []game.Card{12, 2}) || after.Current != 0 {
+	if !slices.Equal(after.Players[0].Hand, []skipbo.Card{12, 2}) || after.Current != 0 {
 		t.Errorf("state after rejoin = %+v, want Ada's hand [12 2] and her turn", after)
 	}
 	if !hasEvent(rg.ps[1].conn, protocol.EventPlayerReconnected, 0) {
@@ -92,7 +92,7 @@ func TestRefreshMidTurnRestoresSeatAndState(t *testing.T) {
 }
 
 func TestRejoinReplacesLiveConnection(t *testing.T) {
-	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]game.Card{5}, []game.Card{12, 2}, nil))
+	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]skipbo.Card{5}, []skipbo.Card{12, 2}, nil))
 	back := reconnect(t, rg.m, rg.code, rg.ps[0])
 	if !rg.ps[0].conn.closed {
 		t.Error("old connection was not closed")
@@ -104,7 +104,7 @@ func TestRejoinReplacesLiveConnection(t *testing.T) {
 }
 
 func TestDroppedConnectionGoesAwayAndServerPlaysItsTurn(t *testing.T) {
-	g := riggedGame([]game.Card{5, 9, 4}, []game.Card{12, 2}, nil)
+	g := riggedGame([]skipbo.Card{5, 9, 4}, []skipbo.Card{12, 2}, nil)
 	rg := startRiggedWith(t, fastConfig(), g)
 
 	rg.ps[0].s.Close() // drops on Ada's turn
@@ -129,7 +129,7 @@ func TestDroppedConnectionGoesAwayAndServerPlaysItsTurn(t *testing.T) {
 }
 
 func TestAwayPlayersDoNotSpinTheGame(t *testing.T) {
-	rg := startRiggedWith(t, fastConfig(), riggedGame([]game.Card{5, 9, 4}, []game.Card{12, 2}, nil))
+	rg := startRiggedWith(t, fastConfig(), riggedGame([]skipbo.Card{5, 9, 4}, []skipbo.Card{12, 2}, nil))
 	rg.ps[0].s.Close()
 	rg.ps[1].s.Close()
 	eventually(t, "both players away", func() bool {
@@ -150,7 +150,7 @@ func TestAwayPlayersDoNotSpinTheGame(t *testing.T) {
 }
 
 func TestRejoinResumesAutoplayForAwaySeats(t *testing.T) {
-	rg := startRiggedWith(t, fastConfig(), riggedGame([]game.Card{5, 9, 4}, []game.Card{12, 2}, nil))
+	rg := startRiggedWith(t, fastConfig(), riggedGame([]skipbo.Card{5, 9, 4}, []skipbo.Card{12, 2}, nil))
 	rg.ps[0].s.Close() // Ada, who is to move, and Bo both drop and go away
 	rg.ps[1].s.Close()
 	eventually(t, "both players away", func() bool {
@@ -203,7 +203,7 @@ func TestLobbySeatIsFreedAfterGrace(t *testing.T) {
 }
 
 func TestLeaveDuringGameForfeitsSeat(t *testing.T) {
-	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]game.Card{5, 9, 4}, []game.Card{12, 2}, nil))
+	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]skipbo.Card{5, 9, 4}, []skipbo.Card{12, 2}, nil))
 	rg.ps[0].do(protocol.Leave, "", "") // Ada leaves on her own turn
 	if !hasEvent(rg.ps[1].conn, protocol.EventPlayerLeft, 0) {
 		t.Error("opponent was not told")
@@ -221,7 +221,7 @@ func TestLeaveDuringGameForfeitsSeat(t *testing.T) {
 }
 
 func TestRejoinErrors(t *testing.T) {
-	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]game.Card{5}, []game.Card{12}, nil))
+	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]skipbo.Card{5}, []skipbo.Card{12}, nil))
 	rejoin := func(p player, code, token string) string {
 		p.s.Handle(protocol.ClientMessage{Type: protocol.Rejoin, Code: code, Token: token})
 		return lastError(p.conn)
@@ -238,7 +238,7 @@ func TestRejoinErrors(t *testing.T) {
 }
 
 func TestFinishedRoomIsRemovedOnceEmpty(t *testing.T) {
-	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]game.Card{1}, []game.Card{12}, nil))
+	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]skipbo.Card{1}, []skipbo.Card{12}, nil))
 	rg.ps[0].s.Handle(playMsg("stock", 0, 0)) // Ada wins
 	if rg.m.find(rg.code) == nil {
 		t.Fatal("finished room removed while players are still looking at it")
@@ -252,7 +252,7 @@ func TestFinishedRoomIsRemovedOnceEmpty(t *testing.T) {
 
 func TestIdleRoomIsRemoved(t *testing.T) {
 	cfg := Config{GraceTimeout: time.Minute, IdleTimeout: 30 * time.Millisecond}
-	rg := startRiggedWith(t, cfg, riggedGame([]game.Card{5}, []game.Card{12}, nil))
+	rg := startRiggedWith(t, cfg, riggedGame([]skipbo.Card{5}, []skipbo.Card{12}, nil))
 	rg.ps[0].s.Close()
 	rg.ps[1].s.Close()
 	eventually(t, "idle room to be removed", func() bool { return rg.m.find(rg.code) == nil })
@@ -260,7 +260,7 @@ func TestIdleRoomIsRemoved(t *testing.T) {
 
 func TestReconnectCancelsIdleCleanup(t *testing.T) {
 	cfg := Config{GraceTimeout: time.Minute, IdleTimeout: 60 * time.Millisecond}
-	rg := startRiggedWith(t, cfg, riggedGame([]game.Card{5}, []game.Card{12}, nil))
+	rg := startRiggedWith(t, cfg, riggedGame([]skipbo.Card{5}, []skipbo.Card{12}, nil))
 	rg.ps[0].s.Close()
 	rg.ps[1].s.Close()
 	reconnect(t, rg.m, rg.code, rg.ps[0])

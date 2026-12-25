@@ -1,4 +1,4 @@
-package game
+package skipbo
 
 import (
 	"bytes"
@@ -150,7 +150,7 @@ func TestViewMatchesProtocolFixtures(t *testing.T) {
 		View View   `json:"view"`
 	}
 	for _, name := range []string{"game-2p", "game-3p", "game-4p", "pile-cleared", "game-over", "game-over-4p"} {
-		raw, err := os.ReadFile("../../web/src/protocol/fixtures/" + name + ".json")
+		raw, err := os.ReadFile("../../../web/src/protocol/fixtures/" + name + ".json")
 		if err != nil {
 			t.Fatal(err)
 		}

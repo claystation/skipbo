@@ -3,7 +3,7 @@ package room
 import (
 	"errors"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -25,7 +25,7 @@ func (r *Room) play(m *member, from protocol.SourceRef, build int) *protocol.Err
 	if len(g.Build[build]) == 0 { // a play always leaves a card, unless it completed the pile
 		events = append(events, protocol.Event{Type: protocol.TypeEvent, Kind: protocol.EventPileCleared, Pile: &build})
 	}
-	if g.Winner != game.NoWinner {
+	if g.Winner != skipbo.NoWinner {
 		r.phase = protocol.PhaseFinished
 		r.mgr.gamesFinished.Add(1)
 		r.endGame()
@@ -52,8 +52,8 @@ func (r *Room) discard(m *member, handIndex, pile int) *protocol.Error {
 }
 
 // discardCard moves a hand card to a discard pile, ending the turn, and publishes the result.
-func (r *Room) discardCard(g *game.Game, seat, handIndex, pile int) error {
-	card, _ := g.Players[seat].Peek(game.Source{Kind: game.FromHand, Index: handIndex})
+func (r *Room) discardCard(g *skipbo.Game, seat, handIndex, pile int) error {
+	card, _ := g.Players[seat].Peek(skipbo.Source{Kind: skipbo.FromHand, Index: handIndex})
 	if err := g.Discard(seat, handIndex, pile); err != nil {
 		return err
 	}
@@ -80,7 +80,7 @@ func (r *Room) pass(m *member) *protocol.Error {
 
 // passTurn ends the turn of a player with an empty hand and publishes the
 // result, including any build piles that a stalemate break cleared.
-func (r *Room) passTurn(g *game.Game, seat int) error {
+func (r *Room) passTurn(g *skipbo.Game, seat int) error {
 	var wasBuilt []int // build piles that a stalemate break may clear
 	for i, pile := range g.Build {
 		if len(pile) > 0 {
@@ -102,7 +102,7 @@ func (r *Room) passTurn(g *game.Game, seat int) error {
 
 // running returns the running game and the member's seat, or the error to send
 // if no game is running.
-func (r *Room) running(m *member) (*game.Game, int, *protocol.Error) {
+func (r *Room) running(m *member) (*skipbo.Game, int, *protocol.Error) {
 	if r.phase != protocol.PhasePlaying {
 		return nil, 0, reject(protocol.ErrNotInGame, "no game is running")
 	}
@@ -125,16 +125,16 @@ func (r *Room) publish(events []protocol.Event) {
 
 func moveError(err error) *protocol.Error {
 	switch {
-	case errors.Is(err, game.ErrNotYourTurn):
+	case errors.Is(err, skipbo.ErrNotYourTurn):
 		return reject(protocol.ErrNotYourTurn, err.Error())
-	case errors.Is(err, game.ErrGameOver):
+	case errors.Is(err, skipbo.ErrGameOver):
 		return reject(protocol.ErrNotInGame, err.Error())
 	default:
 		return reject(protocol.ErrIllegalMove, err.Error())
 	}
 }
 
-func event(kind string, seat, pile int, card game.Card) protocol.Event {
+func event(kind string, seat, pile int, card skipbo.Card) protocol.Event {
 	c := int(card)
 	return protocol.Event{Type: protocol.TypeEvent, Kind: kind, Seat: &seat, Pile: &pile, Card: &c}
 }

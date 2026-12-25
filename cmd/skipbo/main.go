@@ -16,7 +16,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/room"
 	"github.com/claystation/skipbo/internal/server"
 	"github.com/claystation/skipbo/web"
@@ -74,7 +74,7 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	}
 	// Fail at startup, not at the first game: the deck must cover every player count.
 	if rooms.StockSize > 0 {
-		for n := game.MinPlayers; n <= game.MaxPlayers; n++ {
+		for n := skipbo.MinPlayers; n <= skipbo.MaxPlayers; n++ {
 			if err := rooms.GameConfig(n).Validate(); err != nil {
 				return settings{}, fmt.Errorf("-stock-size %d: %w", rooms.StockSize, err)
 			}

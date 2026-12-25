@@ -3,7 +3,7 @@ package room
 import (
 	"testing"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -92,7 +92,7 @@ func TestRematchKeepsTheRules(t *testing.T) {
 	ps[0].do(protocol.StartGame, "", "")
 	r := m.find(code)
 	r.exec(func() {
-		r.game = riggedGame([]game.Card{1}, []game.Card{12, 2}, nil)
+		r.game = riggedGame([]skipbo.Card{1}, []skipbo.Card{12, 2}, nil)
 		r.game.Current = 0
 		r.starter = r.members[0]
 		r.broadcastGame()

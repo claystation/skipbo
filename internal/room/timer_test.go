@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -20,7 +20,7 @@ func timedRoom(t *testing.T, timeout time.Duration) (*Manager, *Room, [2]player)
 	ps[0].do(protocol.StartGame, "", "")
 	r := m.find(code)
 	r.exec(func() {
-		r.game = riggedGame([]game.Card{3, 2, 1}, []game.Card{5, 6}, nil)
+		r.game = riggedGame([]skipbo.Card{3, 2, 1}, []skipbo.Card{5, 6}, nil)
 		r.game.Current = 0
 		r.resetTurnTimer()
 		r.broadcastGame()
@@ -60,7 +60,7 @@ func TestTimedGamesReportTheTimeLeftAndUntimedOnesDoNot(t *testing.T) {
 	if ms := turnMs(t, ps[1]); ms == nil || *ms <= 0 || *ms > 30_000 {
 		t.Errorf("turnMs = %v, want within (0, 30000]", ms)
 	}
-	rg := startRigged(t, riggedGame([]game.Card{1, 2, 3}, []game.Card{5, 6}, nil))
+	rg := startRigged(t, riggedGame([]skipbo.Card{1, 2, 3}, []skipbo.Card{5, 6}, nil))
 	if ms := turnMs(t, rg[0]); ms != nil {
 		t.Errorf("untimed game reports turnMs = %d", *ms)
 	}

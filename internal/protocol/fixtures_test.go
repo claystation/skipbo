@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 )
 
 // The fixtures are real server output handed to the frontend and to Claude
@@ -22,18 +22,18 @@ const fixtureDir = "../../web/src/protocol/fixtures"
 func intp(i int) *int { return &i }
 
 // advance plays turns with a simple greedy strategy so fixtures show mid-game data.
-func advance(t *testing.T, g *game.Game, turns int) {
+func advance(t *testing.T, g *skipbo.Game, turns int) {
 	t.Helper()
 	for range turns {
-		for played := true; played && g.Winner == game.NoWinner; {
+		for played := true; played && g.Winner == skipbo.NoWinner; {
 			played = false
 			p := g.Players[g.Current]
-			sources := []game.Source{{Kind: game.FromStock}}
+			sources := []skipbo.Source{{Kind: skipbo.FromStock}}
 			for i := range p.Discard {
-				sources = append(sources, game.Source{Kind: game.FromDiscard, Index: i})
+				sources = append(sources, skipbo.Source{Kind: skipbo.FromDiscard, Index: i})
 			}
 			for i := range p.Hand {
-				sources = append(sources, game.Source{Kind: game.FromHand, Index: i})
+				sources = append(sources, skipbo.Source{Kind: skipbo.FromHand, Index: i})
 			}
 			for _, s := range sources {
 				for b := range g.Build {
@@ -47,7 +47,7 @@ func advance(t *testing.T, g *game.Game, turns int) {
 				}
 			}
 		}
-		if g.Winner != game.NoWinner {
+		if g.Winner != skipbo.NoWinner {
 			return
 		}
 		var err error
@@ -63,7 +63,7 @@ func advance(t *testing.T, g *game.Game, turns int) {
 }
 
 func midGame(t *testing.T, players int) GameState {
-	g, err := game.New(game.DefaultConfig(players), int64(players))
+	g, err := skipbo.New(skipbo.DefaultConfig(players), int64(players))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,13 +72,13 @@ func midGame(t *testing.T, players int) GameState {
 }
 
 // finished plays a seeded game to the end, so the recap carries real stats and awards.
-func finished(t *testing.T, players int) *game.Game {
+func finished(t *testing.T, players int) *skipbo.Game {
 	t.Helper()
-	g, err := game.New(game.DefaultConfig(players), int64(players))
+	g, err := skipbo.New(skipbo.DefaultConfig(players), int64(players))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for turns := 0; g.Winner == game.NoWinner; turns++ {
+	for turns := 0; g.Winner == skipbo.NoWinner; turns++ {
 		if turns > 5000 {
 			t.Fatal("fixture game did not finish")
 		}
@@ -87,16 +87,16 @@ func finished(t *testing.T, players int) *game.Game {
 	return g
 }
 
-func twoPlayer(stock0 []game.Card, hand0 []game.Card, build0 []game.Card) *game.Game {
-	return &game.Game{
-		Config: game.DefaultConfig(2),
-		Players: []game.Player{
-			{Stock: stock0, Hand: hand0, Discard: [][]game.Card{nil, {7}, nil, nil}},
-			{Stock: []game.Card{3, 8, 2}, Hand: []game.Card{1, 4, 4, 9, 0}, Discard: make([][]game.Card, 4)},
+func twoPlayer(stock0 []skipbo.Card, hand0 []skipbo.Card, build0 []skipbo.Card) *skipbo.Game {
+	return &skipbo.Game{
+		Config: skipbo.DefaultConfig(2),
+		Players: []skipbo.Player{
+			{Stock: stock0, Hand: hand0, Discard: [][]skipbo.Card{nil, {7}, nil, nil}},
+			{Stock: []skipbo.Card{3, 8, 2}, Hand: []skipbo.Card{1, 4, 4, 9, 0}, Discard: make([][]skipbo.Card, 4)},
 		},
-		Build:  [][]game.Card{build0, {1, 2, 3}, nil, nil},
-		Draw:   []game.Card{6, 6, 10, 5, 11},
-		Winner: game.NoWinner,
+		Build:  [][]skipbo.Card{build0, {1, 2, 3}, nil, nil},
+		Draw:   []skipbo.Card{6, 6, 10, 5, 11},
+		Winner: skipbo.NoWinner,
 	}
 }
 
@@ -110,16 +110,16 @@ func fixtures(t *testing.T) map[string]any {
 		return ps
 	}
 
-	ascending := make([]game.Card, 11)
+	ascending := make([]skipbo.Card, 11)
 	for i := range ascending {
-		ascending[i] = game.Card(i + 1)
+		ascending[i] = skipbo.Card(i + 1)
 	}
-	cleared := twoPlayer([]game.Card{5, 9, 4}, []game.Card{12, 2}, ascending)
-	if err := cleared.Play(0, game.Source{Kind: game.FromHand, Index: 0}, 0); err != nil {
+	cleared := twoPlayer([]skipbo.Card{5, 9, 4}, []skipbo.Card{12, 2}, ascending)
+	if err := cleared.Play(0, skipbo.Source{Kind: skipbo.FromHand, Index: 0}, 0); err != nil {
 		t.Fatal(err)
 	}
-	won := twoPlayer([]game.Card{1}, []game.Card{12, 2}, nil)
-	if err := won.Play(0, game.Source{Kind: game.FromStock}, 0); err != nil {
+	won := twoPlayer([]skipbo.Card{1}, []skipbo.Card{12, 2}, nil)
+	if err := won.Play(0, skipbo.Source{Kind: skipbo.FromStock}, 0); err != nil {
 		t.Fatal(err)
 	}
 
@@ -317,12 +317,12 @@ func TestParseClient(t *testing.T) {
 func TestGameSource(t *testing.T) {
 	cases := []struct {
 		in   SourceRef
-		want game.Source
+		want skipbo.Source
 	}{
-		{SourceRef{Kind: "hand", Index: intp(3)}, game.Source{Kind: game.FromHand, Index: 3}},
-		{SourceRef{Kind: "stock"}, game.Source{Kind: game.FromStock}},
-		{SourceRef{Kind: "stock", Index: intp(9)}, game.Source{Kind: game.FromStock}},
-		{SourceRef{Kind: "discard", Index: intp(2)}, game.Source{Kind: game.FromDiscard, Index: 2}},
+		{SourceRef{Kind: "hand", Index: intp(3)}, skipbo.Source{Kind: skipbo.FromHand, Index: 3}},
+		{SourceRef{Kind: "stock"}, skipbo.Source{Kind: skipbo.FromStock}},
+		{SourceRef{Kind: "stock", Index: intp(9)}, skipbo.Source{Kind: skipbo.FromStock}},
+		{SourceRef{Kind: "discard", Index: intp(2)}, skipbo.Source{Kind: skipbo.FromDiscard, Index: 2}},
 	}
 	for _, c := range cases {
 		if got := c.in.GameSource(); got != c.want {

@@ -1,5 +1,5 @@
-// Package game is the pure Skip-Bo rules engine: no I/O, deterministic given a seed.
-package game
+// Package skipbo is the pure Skip-Bo rules engine: no I/O, deterministic given a seed.
+package skipbo
 
 import "math/rand"
 

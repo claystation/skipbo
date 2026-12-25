@@ -1,4 +1,4 @@
-package game
+package skipbo
 
 // View is one player's redacted snapshot of the game. It is the only state
 // that may be sent to a client: it never contains other players' hands, the

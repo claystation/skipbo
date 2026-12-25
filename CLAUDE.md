@@ -5,11 +5,11 @@ Browser multiplayer Skip-Bo (2-4 players). A Go WebSocket server holds the autho
 ## Architecture
 
 ```
-web/ (React SPA) <-- JSON over WebSocket /ws --> internal/server --> internal/room --> internal/game
+web/ (React SPA) <-- JSON over WebSocket /ws --> internal/server --> internal/room --> internal/games/skipbo
                                                       \-- internal/protocol (wire types, used by server+room)
 ```
 
-- `internal/game`: pure engine, no I/O, seedable RNG. `Game` is the full unredacted state; `Game.ViewFor(seat)` returns the redacted `View`. Wilds are stored as `0` and `Game.Validate()` enforces card conservation (exactly 162 cards).
+- `internal/games/skipbo`: pure engine, no I/O, seedable RNG. `Game` is the full unredacted state; `Game.ViewFor(seat)` returns the redacted `View`. Wilds are stored as `0` and `Game.Validate()` enforces card conservation (exactly 162 cards).
 - `internal/room`: `Manager` (room registry) plus one goroutine per `Room` that owns the lobby and game. All room state is touched only on that goroutine; connections go through `Session`. Handles reconnect tokens, the grace period, "away" seats played by the server, and idle cleanup.
 - `internal/server`: HTTP and WebSocket plumbing: `/ws`, `/healthz`, optional `/card-backs/` (operator-mounted card-back images, `-card-backs`), a `/metrics` handler served only on the separate `-metrics-addr` listener, the SPA fallback, origin checks, size/rate limits, connection caps.
 - `internal/protocol`: wire message types, strict decoding, error codes, protocol `Version`.
@@ -26,7 +26,7 @@ Go 1.24, Node 22. Run from the repo root unless noted.
 | Run server (:8080)  | `make run` (`PORT` or `-addr` to change; flags listed in the README)                               |
 | Build binary        | `make build` (writes `bin/skipbo`)                                                                 |
 | Go tests (race)     | `make test`                                                                                        |
-| One Go test         | `go test ./internal/game -run TestName -count=1`                                                   |
+| One Go test         | `go test ./internal/games/skipbo -run TestName -count=1`                                           |
 | Go lint             | `make lint` (`go vet` + `golangci-lint`; needs it installed, CI pins v2.5)                         |
 | Go format           | `make fmt`                                                                                         |
 | Frontend dev (HMR)  | `cd web && npm ci && npm run dev` (proxies `/ws` etc. to `SKIPBO_BACKEND`, default `:8080`)        |

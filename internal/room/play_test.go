@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -16,7 +16,7 @@ type rig struct {
 	ps   [2]player
 }
 
-func startRiggedWith(t *testing.T, cfg Config, g *game.Game) rig {
+func startRiggedWith(t *testing.T, cfg Config, g *skipbo.Game) rig {
 	t.Helper()
 	m := newManagerWith(t, cfg)
 	code, ps := newLobby(t, m, "Ada", "Bo")
@@ -27,28 +27,28 @@ func startRiggedWith(t *testing.T, cfg Config, g *game.Game) rig {
 }
 
 // startRigged starts a two-player game and swaps in a prepared game state.
-func startRigged(t *testing.T, g *game.Game) [2]player {
+func startRigged(t *testing.T, g *skipbo.Game) [2]player {
 	t.Helper()
 	return startRiggedWith(t, DefaultConfig(), g).ps
 }
 
-func riggedGame(stock, hand0, build0 []game.Card) *game.Game {
-	return &game.Game{
-		Config: game.DefaultConfig(2),
-		Players: []game.Player{
-			{Stock: stock, Hand: hand0, Discard: make([][]game.Card, 4)},
-			{Stock: []game.Card{3, 8, 2}, Hand: []game.Card{1, 4, 4, 9, 0}, Discard: make([][]game.Card, 4)},
+func riggedGame(stock, hand0, build0 []skipbo.Card) *skipbo.Game {
+	return &skipbo.Game{
+		Config: skipbo.DefaultConfig(2),
+		Players: []skipbo.Player{
+			{Stock: stock, Hand: hand0, Discard: make([][]skipbo.Card, 4)},
+			{Stock: []skipbo.Card{3, 8, 2}, Hand: []skipbo.Card{1, 4, 4, 9, 0}, Discard: make([][]skipbo.Card, 4)},
 		},
-		Build:  [][]game.Card{build0, nil, nil, nil},
-		Draw:   []game.Card{6, 6, 10, 5, 11, 7, 7},
-		Winner: game.NoWinner,
+		Build:  [][]skipbo.Card{build0, nil, nil, nil},
+		Draw:   []skipbo.Card{6, 6, 10, 5, 11, 7, 7},
+		Winner: skipbo.NoWinner,
 	}
 }
 
-func ascending(n int) []game.Card {
-	c := make([]game.Card, n)
+func ascending(n int) []skipbo.Card {
+	c := make([]skipbo.Card, n)
 	for i := range c {
-		c[i] = game.Card(i + 1)
+		c[i] = skipbo.Card(i + 1)
 	}
 	return c
 }
@@ -81,7 +81,7 @@ func discardMsg(hand, pile int) protocol.ClientMessage {
 }
 
 func TestPlayClearsPileAndBroadcastsEventsBeforeState(t *testing.T) {
-	ps := startRigged(t, riggedGame([]game.Card{5, 9, 4}, []game.Card{12, 2}, ascending(11)))
+	ps := startRigged(t, riggedGame([]skipbo.Card{5, 9, 4}, []skipbo.Card{12, 2}, ascending(11)))
 	n0, n1 := len(ps[0].conn.all()), len(ps[1].conn.all())
 
 	ps[0].s.Handle(playMsg("hand", 0, 0))
@@ -104,7 +104,7 @@ func TestPlayClearsPileAndBroadcastsEventsBeforeState(t *testing.T) {
 }
 
 func TestDiscardEndsTurn(t *testing.T) {
-	ps := startRigged(t, riggedGame([]game.Card{5, 9, 4}, []game.Card{12, 2}, nil))
+	ps := startRigged(t, riggedGame([]skipbo.Card{5, 9, 4}, []skipbo.Card{12, 2}, nil))
 	n := len(ps[1].conn.all())
 
 	ps[0].s.Handle(discardMsg(1, 2))
@@ -120,7 +120,7 @@ func TestDiscardEndsTurn(t *testing.T) {
 }
 
 func TestIllegalIntentsOnlyErrorTheSender(t *testing.T) {
-	ps := startRigged(t, riggedGame([]game.Card{5, 9, 4}, []game.Card{12, 2}, ascending(11)))
+	ps := startRigged(t, riggedGame([]skipbo.Card{5, 9, 4}, []skipbo.Card{12, 2}, ascending(11)))
 	n0, n1 := len(ps[0].conn.all()), len(ps[1].conn.all())
 
 	tests := []struct {
@@ -158,7 +158,7 @@ func TestIllegalIntentsOnlyErrorTheSender(t *testing.T) {
 }
 
 func TestWinEndsGame(t *testing.T) {
-	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]game.Card{1}, []game.Card{12, 2}, nil))
+	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]skipbo.Card{1}, []skipbo.Card{12, 2}, nil))
 	ps := rg.ps
 	n := len(ps[1].conn.all())
 
@@ -203,7 +203,7 @@ func TestFinishedRoomIsRemovedWhenEveryoneLeaves(t *testing.T) {
 	ps[0].do(protocol.StartGame, "", "")
 	r := m.find(code)
 	r.exec(func() {
-		r.game = riggedGame([]game.Card{1}, []game.Card{12, 2}, nil)
+		r.game = riggedGame([]skipbo.Card{1}, []skipbo.Card{12, 2}, nil)
 		r.game.Current = 0
 	})
 	ps[0].s.Handle(playMsg("stock", 0, 0))
@@ -218,7 +218,7 @@ func TestFinishedRoomIsRemovedWhenEveryoneLeaves(t *testing.T) {
 }
 
 func TestStalemateBreakReportsClearedPiles(t *testing.T) {
-	g, err := game.New(game.DefaultConfig(2), 1) // a real game, so the engine has its rng for the reshuffle
+	g, err := skipbo.New(skipbo.DefaultConfig(2), 1) // a real game, so the engine has its rng for the reshuffle
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -253,8 +253,8 @@ func finishedThreeWith(t *testing.T, cfg Config) []player {
 	ps[0].do(protocol.StartGame, "", "")
 	r := m.find(code)
 	r.exec(func() {
-		g := riggedGame([]game.Card{1}, []game.Card{12}, nil)
-		g.Players = append(g.Players, game.Player{Stock: []game.Card{4}, Hand: []game.Card{5}, Discard: make([][]game.Card, 4)})
+		g := riggedGame([]skipbo.Card{1}, []skipbo.Card{12}, nil)
+		g.Players = append(g.Players, skipbo.Player{Stock: []skipbo.Card{4}, Hand: []skipbo.Card{5}, Discard: make([][]skipbo.Card, 4)})
 		r.game, r.starter = g, r.members[0]
 		r.broadcastGame()
 	})
@@ -288,7 +288,7 @@ func readyFlags(rs protocol.Room) []bool {
 
 func TestRematchStartsOnceEveryoneIsReadyAndRotatesTheStart(t *testing.T) {
 	names := []string{"Ada", "Bo"}
-	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]game.Card{1}, []game.Card{12, 2}, nil))
+	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]skipbo.Card{1}, []skipbo.Card{12, 2}, nil))
 	ps := rg.ps
 	r := rg.m.find(rg.code)
 	r.exec(func() { r.starter = r.members[0] }) // Ada started this game
@@ -434,7 +434,7 @@ func TestHostStartsTheRematchWithThoseWhoAreReady(t *testing.T) {
 }
 
 func TestRematchNeedsAFinishedGame(t *testing.T) {
-	ps := startRigged(t, riggedGame([]game.Card{5, 9, 4}, []game.Card{12, 2}, nil))
+	ps := startRigged(t, riggedGame([]skipbo.Card{5, 9, 4}, []skipbo.Card{12, 2}, nil))
 	ps[0].do(protocol.Rematch, "", "")
 	if got := lastError(ps[0].conn); got != protocol.ErrGameStarted {
 		t.Errorf("mid-game rematch: %q", got)

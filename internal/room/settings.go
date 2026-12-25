@@ -3,7 +3,7 @@ package room
 import (
 	"slices"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -19,7 +19,7 @@ func defaultSettings() protocol.Settings {
 // -stock-size testing flag wins over the host's choice, so seeded e2e games
 // keep their length. The room's settings still report the host's preset: the
 // mismatch is deliberate and only exists on test servers.
-func (r *Room) gameConfig(players int) game.Config {
+func (r *Room) gameConfig(players int) skipbo.Config {
 	cfg := r.mgr.cfg.GameConfig(players)
 	if r.mgr.cfg.StockSize == 0 && r.settings.Stock == protocol.StockQuick {
 		cfg.StockSize = quickStock

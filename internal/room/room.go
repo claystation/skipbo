@@ -16,7 +16,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -61,8 +61,8 @@ type Config struct {
 }
 
 // GameConfig returns the rules for a game of the given size, applying the StockSize override.
-func (c Config) GameConfig(players int) game.Config {
-	cfg := game.DefaultConfig(players)
+func (c Config) GameConfig(players int) skipbo.Config {
+	cfg := skipbo.DefaultConfig(players)
 	if c.StockSize > 0 {
 		cfg.StockSize = c.StockSize
 	}
@@ -243,7 +243,7 @@ type Room struct {
 
 	members []*member // index is the seat; see hostSeat
 	phase   string
-	game    *game.Game
+	game    *skipbo.Game
 	starter *member     // who took the first turn of the current game; the next game starts clockwise from here
 	idle    *time.Timer // set while nobody is present (see occupied)
 
@@ -339,7 +339,7 @@ func (r *Room) join(name string, out Sender) (*member, *protocol.Error) {
 	switch {
 	case r.phase != protocol.PhaseLobby:
 		return nil, reject(protocol.ErrGameStarted, "the game has already started")
-	case len(r.members) >= game.MaxPlayers:
+	case len(r.members) >= skipbo.MaxPlayers:
 		return nil, reject(protocol.ErrRoomFull, "the room is full")
 	}
 	if slices.ContainsFunc(r.members, func(x *member) bool { return strings.EqualFold(x.name, name) }) {
@@ -369,7 +369,7 @@ func (r *Room) start(m *member) *protocol.Error {
 			return err
 		}
 		return nil
-	case len(r.members) < game.MinPlayers:
+	case len(r.members) < skipbo.MinPlayers:
 		return reject(protocol.ErrNotEnoughPlayers, "at least 2 players are needed")
 	}
 	return r.deal(-1)
@@ -383,7 +383,7 @@ func (r *Room) deal(first int) *protocol.Error {
 	if seed == 0 {
 		seed = int64(mrand.Uint64())
 	}
-	g, err := game.New(cfg, seed)
+	g, err := skipbo.New(cfg, seed)
 	if err != nil {
 		r.log.Error("start game", "err", err)
 		return reject(protocol.ErrServerBusy, "could not start the game")
@@ -434,7 +434,7 @@ func (r *Room) rematchReady() bool {
 		}
 		present++
 	}
-	return present >= game.MinPlayers
+	return present >= skipbo.MinPlayers
 }
 
 // rematch records that m wants another game. Once every connected player has
@@ -466,7 +466,7 @@ func (r *Room) rematch(m *member) *protocol.Error {
 func (r *Room) startRematch() *protocol.Error {
 	keep := func(x *member) bool { return holdsSeat(x) && x.ready }
 	next := slices.DeleteFunc(slices.Clone(r.members), func(x *member) bool { return !keep(x) })
-	if len(next) < game.MinPlayers {
+	if len(next) < skipbo.MinPlayers {
 		return reject(protocol.ErrNotEnoughPlayers, "at least 2 players must be ready for a rematch")
 	}
 	var starter *member
@@ -513,7 +513,7 @@ func (r *Room) broadcastRoom() {
 		if m.out != nil {
 			m.out.Send(protocol.RoomState{Type: protocol.TypeRoomState, Room: protocol.Room{
 				Code: r.code, Phase: r.phase, You: i, Host: hostSeat, Settings: r.settings,
-				MinPlayers: game.MinPlayers, MaxPlayers: game.MaxPlayers, Players: players,
+				MinPlayers: skipbo.MinPlayers, MaxPlayers: skipbo.MaxPlayers, Players: players,
 			}})
 		}
 	}

@@ -1,4 +1,4 @@
-# internal/game: the rules engine
+# internal/games/skipbo: the rules engine
 
 Pure Go, no I/O, no goroutines, no clock. Same `Config` + seed always gives the same game (`New(cfg, seed)` owns its own `rand.Rand`; never use the global one).
 
@@ -25,6 +25,6 @@ Pure Go, no I/O, no goroutines, no clock. Same `Config` + seed always gives the 
 ## Testing
 
 - Tests sit beside the code. `sim_test.go` plays 1500 random bot games per player count (150 with `-short`), calling `Validate()` after every turn, and has `FuzzMoves` (arbitrary, often illegal moves must never panic or break conservation).
-- Run one test: `go test ./internal/game -run TestName -count=1`. Fuzz: `go test ./internal/game -run '^$' -fuzz FuzzMoves -fuzztime 30s`.
+- Run one test: `go test ./internal/games/skipbo -run TestName -count=1`. Fuzz: `go test ./internal/games/skipbo -run '^$' -fuzz FuzzMoves -fuzztime 30s`.
 - The package takes about 15 seconds under `-race`; use `-short` while iterating.
 - Prefer table tests with a fixed seed over hand-built state. When you must build state by hand, run `Validate()` on it.

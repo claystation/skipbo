@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -50,7 +50,7 @@ func (r *Room) stopTurnTimer() {
 func (r *Room) resetTurnTimer() {
 	r.stopTurnTimer()
 	if r.settings.Timer != protocol.Timer30 || r.phase != protocol.PhasePlaying ||
-		r.game == nil || r.game.Winner != game.NoWinner ||
+		r.game == nil || r.game.Winner != skipbo.NoWinner ||
 		!slices.ContainsFunc(r.members, func(m *member) bool { return !m.away || m == r.mover }) {
 		return
 	}

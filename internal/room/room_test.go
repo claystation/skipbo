@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -366,7 +366,7 @@ func TestStatsAndLogsCarryNoPersonalData(t *testing.T) {
 func TestSeedAndStockSizeOverrides(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.Seed, cfg.StockSize = 99, 4
-	start := func() game.View {
+	start := func() skipbo.View {
 		m := newManagerWith(t, cfg)
 		_, ps := newLobby(t, m, "Ada", "Bo")
 		ps[0].do(protocol.StartGame, "", "")

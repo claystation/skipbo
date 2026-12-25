@@ -67,13 +67,13 @@ More detail: [`docs/deployment.md`](docs/deployment.md#custom-card-backs).
 ## Layout
 
 ```
-cmd/skipbo        entry point
-internal/game     pure game engine (no I/O)
-internal/room     rooms and lobby
-internal/server   HTTP / WebSocket
-web/              frontend (Vite + React + TS)
-docs/             plan, protocol and deployment
-e2e/              Playwright end-to-end tests
+cmd/skipbo             entry point
+internal/games/skipbo  pure game engine (no I/O)
+internal/room          rooms and lobby
+internal/server        HTTP / WebSocket
+web/                   frontend (Vite + React + TS)
+docs/                  plan, protocol and deployment
+e2e/                   Playwright end-to-end tests
 ```
 
 ## License
