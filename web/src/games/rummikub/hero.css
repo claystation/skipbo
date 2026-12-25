@@ -1,0 +1,337 @@
+/* Landing page and home card of Clays Cijfer Polonaise (design/RUMMIKUB.md):
+   the wordmark, the polonaise and the shared form in carnival dress. */
+
+/* ---- Conga line: sizes follow from the dancer's tile width, --rk-d ---- */
+.rk-conga {
+  --rk-d: clamp(26px, 8cqw, 84px);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.rk-conga__line {
+  display: flex;
+  gap: calc(var(--rk-d) * 0.38);
+}
+.rk-dancer {
+  --rk-sock: var(--color-seat-0);
+  position: relative;
+  flex: none;
+  width: var(--rk-d);
+  height: calc(var(--rk-d) * 2.44);
+}
+.rk-dancer[data-tone='1'] {
+  --rk-sock: var(--color-seat-1);
+}
+.rk-dancer[data-tone='2'] {
+  --rk-sock: var(--color-seat-2);
+}
+.rk-dancer[data-tone='3'] {
+  --rk-sock: var(--tile-orange-mark);
+}
+.rk-dancer .rk-tile {
+  --rk-w: var(--rk-d);
+  position: absolute;
+  top: calc(var(--rk-d) * 0.55);
+  left: 0;
+  z-index: 1;
+  border: max(1.5px, calc(var(--rk-d) * 0.04)) solid var(--color-border-strong);
+}
+.rk-dancer > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Above every tile, so hands rest on the shoulders of the one in front. */
+.rk-dancer > .rk-dancer__front {
+  z-index: 2;
+}
+.rk-limb-line {
+  stroke: var(--color-border-strong);
+  stroke-width: 17;
+}
+.rk-leg-base {
+  stroke: var(--tile-face);
+  stroke-width: 11;
+}
+.rk-leg-stripes {
+  stroke: var(--rk-sock);
+  stroke-width: 11;
+  stroke-dasharray: 8 9;
+  stroke-linecap: butt;
+}
+.rk-sleeve,
+.rk-blower {
+  stroke: var(--rk-sock);
+  stroke-width: 10;
+}
+.rk-blower {
+  stroke: var(--color-seat-1);
+}
+.rk-shoe {
+  fill: var(--color-border-strong);
+}
+.rk-hand,
+.rk-pompon,
+.rk-hat,
+.rk-cap,
+.rk-feather {
+  stroke: var(--color-border-strong);
+  stroke-width: 4;
+}
+.rk-hand,
+.rk-pompon,
+.rk-feather {
+  fill: var(--tile-face);
+}
+.rk-hat {
+  fill: var(--rk-sock);
+}
+.rk-hat-stripes {
+  stroke: var(--tile-face);
+  stroke-width: 6;
+}
+.rk-cap {
+  fill: var(--color-seat-0);
+}
+.rk-cap-band {
+  stroke: var(--rack-trim-1);
+  stroke-width: 7;
+}
+
+/* ---- Landing ---- */
+.sb-app[data-game='rummikub'] .sb-stage {
+  align-content: stretch;
+  overflow-x: hidden;
+  padding: var(--space-4) var(--space-5) 0;
+}
+.sb-app[data-game='rummikub'] .sb-stage__col {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  align-self: stretch;
+  padding-top: var(--space-7);
+}
+.rk-hero__rays {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 62%,
+    var(--color-surface-2) 0 6deg,
+    transparent 0 14deg
+  );
+  opacity: 0.2;
+}
+.rk-hero {
+  container-type: inline-size;
+  justify-self: stretch;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
+.rk-hero__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-regular);
+  line-height: 0.98;
+  color: var(--color-surface-1);
+  -webkit-text-stroke: 0.2em var(--color-border-strong);
+  paint-order: stroke fill;
+  text-shadow: 0 0.09em 0 var(--color-border-strong);
+}
+.rk-hero__clays,
+.rk-hero__big {
+  display: block;
+}
+.rk-hero__clays {
+  font-size: clamp(30px, 11cqi, 68px);
+}
+.rk-hero__big {
+  font-size: clamp(44px, 18cqi, 116px);
+}
+.rk-hero__ribbon {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-1) var(--space-4);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  box-shadow: 0 3px 0 var(--color-border-strong);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+.rk-hero__lede {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--font-line-height-tight);
+}
+/* The whole width of the page, on a teal floor under the dancers' feet. */
+.rk-hero__conga {
+  order: 1;
+  align-self: end;
+  justify-self: center;
+  width: 100cqw;
+  padding-bottom: var(--space-3);
+  overflow: hidden;
+  background: linear-gradient(
+    transparent calc(var(--rk-d) * 1.75),
+    var(--color-border-strong) 0 calc(var(--rk-d) * 1.75 + 3px),
+    var(--rack-paint-lo) 0
+  );
+}
+.rk-hero__conga .rk-conga__line {
+  padding-top: var(--space-2);
+  /* The delay starts the walk with the line in the middle. */
+  animation: rk-walk calc(var(--motion-duration-pulse) * 12) linear infinite;
+  animation-delay: calc(var(--motion-duration-pulse) * -6);
+}
+.rk-hero__conga .rk-dancer {
+  animation: rk-hop calc(var(--motion-duration-pulse) / 3) ease-in-out infinite
+    alternate;
+}
+.rk-hero__conga .rk-dancer:nth-child(even) {
+  animation-direction: alternate-reverse;
+}
+@keyframes rk-walk {
+  from {
+    transform: translateX(-100cqw);
+  }
+  to {
+    transform: translateX(100cqw);
+  }
+}
+@keyframes rk-hop {
+  to {
+    translate: 0 calc(var(--rk-d) * -0.07);
+  }
+}
+/* Stands still, in the middle of the floor. */
+.sb-app[data-motion='reduce'] .rk-hero__conga :is(.rk-conga__line, .rk-dancer) {
+  animation: none;
+}
+
+/* ---- The shared form, in carnival dress instead of stage lights ---- */
+.sb-app[data-game='rummikub'] .sb-stage__ring {
+  align-self: start;
+  padding: 3px;
+  background: var(--color-border-strong);
+  box-shadow: 0 8px 0 var(--color-border-strong);
+  animation: none;
+}
+.sb-app[data-game='rummikub'] .sb-stage__form {
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface-solid);
+}
+.sb-app[data-game='rummikub'] .sb-stage__form .sb-label {
+  color: var(--color-text);
+}
+.sb-app[data-game='rummikub'] .sb-stage__form .sb-input {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-2);
+}
+.sb-app[data-game='rummikub'] .sb-stage__form .sb-input.is-invalid {
+  border-color: var(--color-danger);
+}
+.sb-app[data-game='rummikub'] .sb-stage__form .sb-btn--primary {
+  box-shadow: var(--shadow-button);
+}
+.sb-app[data-game='rummikub'] .sb-stage__form .sb-btn--primary:focus-visible {
+  box-shadow: var(--shadow-focus);
+}
+.sb-app[data-game='rummikub'] .sb-stage__form .sb-btn--primary:disabled {
+  box-shadow: none;
+}
+.sb-app[data-game='rummikub'] .sb-stage__form .sb-btn--primary::after {
+  display: none;
+}
+
+/* Wider than a phone: the form beside the wordmark, the floor below both. */
+@container sb (min-width: 601px) {
+  .sb-app[data-game='rummikub'] .sb-stage__col {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    grid-template-rows: 1fr auto;
+    column-gap: var(--space-5);
+    width: min(100%, 72rem);
+  }
+  .rk-hero {
+    align-self: center;
+    justify-items: start;
+    text-align: left;
+  }
+  .sb-app[data-game='rummikub'] .sb-stage__ring {
+    align-self: center;
+  }
+  .rk-hero__conga {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Home card: only the game's own tokens (.rk-tokens) ---- */
+.rk-homecard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 3px solid var(--color-border-strong);
+  border-radius: inherit;
+  background:
+    repeating-conic-gradient(
+      at 50% 40%,
+      rgba(255, 255, 255, 0.22) 0 8deg,
+      transparent 0 20deg
+    ),
+    var(--color-bg-0);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+.rk-homecard .rk-conga {
+  --rk-d: 44px;
+}
+.rk-homecard__text {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-solid);
+}
+.rk-homecard__clays {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+.rk-homecard__name {
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: var(--font-line-height-tight);
+  color: var(--color-accent-strong);
+}
+.rk-homecard__players {
+  font-size: var(--font-size-sm);
+}
+@container sb (max-width: 600px) {
+  .rk-homecard {
+    flex-direction: row-reverse;
+    align-items: center;
+    padding: var(--space-3);
+  }
+  .rk-homecard .rk-conga {
+    --rk-d: 28px;
+    flex: none;
+    padding-right: var(--space-3);
+  }
+  .rk-homecard__text {
+    flex: 1;
+    min-width: 0;
+  }
+  .rk-homecard__name {
+    font-size: var(--font-size-lg);
+  }
+}

@@ -1,6 +1,8 @@
 /* Clays Cijfer Polonaise: carnival party in daylight. design/RUMMIKUB.md is
    the source of every value in the first block. */
-.sb-app[data-game='rummikub'] {
+/* .rk-tokens: the same look for a piece shown elsewhere (the home card). */
+.sb-app[data-game='rummikub'],
+.rk-tokens {
   color-scheme: light;
 
   --color-bg-0: #ffb91f;
