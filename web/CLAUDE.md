@@ -24,6 +24,7 @@ Vite SPA, plain CSS with design tokens, no state library. It is built to `web/di
 - Dark theme is complete; the light theme exists only as tokens, is not designed screen by screen, and is hidden from the settings panel (stored `light` loads as dark; #82).
 - Never convey a card value by colour alone: each value group pairs colour with a glyph shape and a band pattern. Seat colours always appear with a name and initial.
 - Reduced motion collapses the `--motion-duration-*` tokens; respect it for any new animation.
+- Per-game look: `AppRoot` sets `data-game` from its `game` prop (`'planet'` when none is given). Shared chrome (buttons, fields, panel, avatar, chips, toasts, lobby, settings, reactions, clock, game over) stays in `styles/components.css`. Skip-Bo's own blocks (cards, piles, hand, opponents, table layout, landing stage, flights) live in `games/skipbo/skipbo.css`, imported after `components.css`; keep that order, because a shared rule later in `components.css` would then lose to a moved one. A game's theme goes in a file that uses `.sb-app[data-game='<id>']` (it beats `[data-theme='dark']` on the same element) and must not override `--motion-duration-*`, or reduced motion breaks. The app background comes from `--app-bg`, `--app-texture` and `--app-vignette` (tokens, set per theme), so a theme can replace it.
 
 ## Dev gallery
 

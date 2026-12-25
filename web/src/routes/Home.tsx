@@ -39,7 +39,8 @@ export function Home() {
   const room = useGame((s) => s.room)
   const resuming = useGame((s) => s.session !== null)
   return (
-    <AppRoot>
+    // `/` still shows the Skip-Bo landing until #139 gives it its own game.
+    <AppRoot game={room?.game ?? 'skipbo'}>
       <SettingsButton />
       {room && room.phase !== 'lobby' ? (
         <GameScreen />

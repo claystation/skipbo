@@ -19,7 +19,12 @@ import { fixtures } from '../protocol/fixtures'
 import { GameOver } from '../screens/GameOver'
 import { LobbyView } from '../screens/Lobby'
 import { UnknownGame } from '../screens/UnknownGame'
-import type { GameView, RoomPlayer, RoomSettings } from '../protocol/types'
+import type {
+  GameId,
+  GameView,
+  RoomPlayer,
+  RoomSettings,
+} from '../protocol/types'
 
 /** Stage sizes from the design boards; the table lays out by container query. */
 const viewports = {
@@ -94,15 +99,19 @@ export function Gallery() {
     rules?: RoomSettings,
   ) => (
     <Section title={title} stage>
-      <AppRoot theme={theme} {...size}>
+      <AppRoot theme={theme} game="skipbo" {...size}>
         <GameTable view={v} players={players} code={code} rules={rules} />
       </AppRoot>
     </Section>
   )
   const lobby = room('lobby')
-  const stage = (title: string, children: ReactNode) => (
+  const stage = (
+    title: string,
+    children: ReactNode,
+    game: GameId | 'planet' = 'skipbo',
+  ) => (
     <Section title={title} stage>
-      <AppRoot theme={theme} {...size}>
+      <AppRoot theme={theme} game={game} {...size}>
         {children}
       </AppRoot>
     </Section>
@@ -110,7 +119,7 @@ export function Gallery() {
 
   const gameOver = (title: string, v: GameView, players: RoomPlayer[]) => (
     <Section title={title} stage>
-      <AppRoot theme={theme} {...size}>
+      <AppRoot theme={theme} game="skipbo" {...size}>
         <GameOver
           module={skipbo}
           view={v}
@@ -298,7 +307,7 @@ export function Gallery() {
           onLeave={() => {}}
         />,
       )}
-      {stage('A game this page does not know', <UnknownGame />)}
+      {stage('A game this page does not know', <UnknownGame />, 'planet')}
       {table(
         'Table: disconnected players',
         view('game3p'),

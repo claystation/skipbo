@@ -10,6 +10,7 @@ import './styles/fonts.css'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/components.css'
+import './games/skipbo/skipbo.css'
 
 void loadCardBacksWithRetry()
 
