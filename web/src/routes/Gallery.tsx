@@ -15,6 +15,11 @@ import {
 } from '../games/skipbo/components/Pile'
 import { Toast } from '../components/Toast'
 import { TurnIndicator } from '../components/TurnIndicator'
+import { TurnClock } from '../components/TurnClock'
+import { ReactionBubble } from '../components/ReactionBubble'
+import { ReactionPicker } from '../components/ReactionPicker'
+import { Icon } from '../components/Icon'
+import { SettingsButton } from '../settings/SettingsPanel'
 import { fixtures } from '../protocol/fixtures'
 import { GameContext } from '../net/context'
 import { fakeStore } from '../net/testing'
@@ -42,6 +47,12 @@ type Viewport = keyof typeof viewports
 type Theme = 'dark' | 'light'
 
 const code = 'K7QWM'
+
+/** The games whose theme the shared screens can be viewed in. */
+const themedGames: Record<'skipbo' | 'rummikub', string> = {
+  skipbo: 'Skip-Bo',
+  rummikub: 'Rummikub',
+}
 
 /** The home and join pages read the store for their form; the gallery shows them with an inert one. */
 const inert = fakeStore({ status: 'open' }).store
@@ -98,6 +109,7 @@ function Row({ children, ctx = 'lg' }: { children: ReactNode; ctx?: string }) {
 export function Gallery() {
   const [viewport, setViewport] = useState<Viewport>('desktop')
   const [theme, setTheme] = useState<Theme>('dark')
+  const [look, setLook] = useState<keyof typeof themedGames>('skipbo')
   // Fixed once per visit: the demo clocks count down from here instead of restarting on every render.
   const [mountedAt] = useState(() => Date.now())
   const size = viewports[viewport]
@@ -131,7 +143,7 @@ export function Gallery() {
 
   const gameOver = (title: string, v: SkipboView, players: RoomPlayer[]) => (
     <Section title={title} stage>
-      <AppRoot theme={theme} game={skipbo.id} {...size}>
+      <AppRoot theme={theme} game={look} {...size}>
         <GameOver
           module={skipbo}
           view={v}
@@ -170,6 +182,13 @@ export function Gallery() {
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
         >
           Theme: {theme} (light is unfinished and hidden in settings, #82)
+        </button>
+        <button
+          type="button"
+          className="sb-btn"
+          onClick={() => setLook(look === 'skipbo' ? 'rummikub' : 'skipbo')}
+        >
+          Shared screens: {themedGames[look]}
         </button>
       </div>
 
@@ -309,6 +328,73 @@ export function Gallery() {
         timer: 'off',
       })}
       {stage(
+        'Shared parts: buttons, toasts, settings, errors, clock, reactions',
+        withInertStore(
+          <>
+            <SettingsButton />
+            <main className="sb-screen">
+              <div className="sb-panel sb-lobby">
+                <h1 className="sb-wordmark sb-landing__title">Shared</h1>
+                <TurnIndicator mine name="Ada" />
+                <TurnIndicator mine={false} name="Bo" />
+                <div className="gallery__row">
+                  <TurnClock endsAt={mountedAt + 600_000} mine />
+                  <span className="sb-clock is-urgent">0:08</span>
+                  <ReactionPicker onSend={() => {}} />
+                  <ReactionBubble reaction="nice_one" />
+                </div>
+                <div className="gallery__row">
+                  <span className="sb-status sb-status--online">Connected</span>
+                  <span className="sb-status sb-status--turn">Turn</span>
+                  <span className="sb-status sb-status--grace">
+                    Disconnected
+                  </span>
+                  <span className="sb-status sb-status--away">Away</span>
+                </div>
+                <Toast
+                  tone="event"
+                  title="Bo played a run"
+                  text="4 tiles went on the table."
+                />
+                <Toast tone="info" title="Bo reconnected" />
+                <Toast
+                  tone="error"
+                  title="Illegal move"
+                  text="That is not a set yet"
+                  onDismiss={() => {}}
+                />
+                <input
+                  className="sb-input is-invalid"
+                  aria-label="Nickname with an error"
+                  placeholder="e.g. Ada"
+                />
+                <p className="sb-help sb-help--error">
+                  <Icon name="alert" />
+                  That room does not exist.
+                </p>
+                <div className="sb-banner">
+                  <span>You are away.</span>
+                  <button type="button" className="sb-btn sb-btn--primary">
+                    I’m back
+                  </button>
+                </div>
+                <button type="button" className="sb-btn" disabled>
+                  Disabled
+                </button>
+                <button
+                  type="button"
+                  className="sb-btn sb-btn--primary"
+                  disabled
+                >
+                  Disabled primary
+                </button>
+              </div>
+            </main>
+          </>,
+        ),
+        look,
+      )}
+      {stage(
         'Lobby: host picks the rules',
         <LobbyView
           module={skipbo}
@@ -317,6 +403,7 @@ export function Gallery() {
           onLeave={() => {}}
           onSettings={() => {}}
         />,
+        look,
       )}
       {stage(
         'Lobby: guest sees the rules',
@@ -326,6 +413,7 @@ export function Gallery() {
           onStart={() => {}}
           onLeave={() => {}}
         />,
+        look,
       )}
       {stage(
         'Game over: Quick rules',
@@ -339,6 +427,7 @@ export function Gallery() {
           onStartNow={() => {}}
           onLeave={() => {}}
         />,
+        look,
       )}
       {stage('A game this page does not know', <UnknownGame />, 'planet')}
       {table(

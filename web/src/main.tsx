@@ -12,6 +12,7 @@ import './styles/base.css'
 import './styles/components.css'
 import './styles/planet.css'
 import './games/skipbo/skipbo.css'
+import './games/rummikub/theme.css'
 
 void loadCardBacksWithRetry()
 
