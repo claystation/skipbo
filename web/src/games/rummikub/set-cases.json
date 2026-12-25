@@ -1,0 +1,212 @@
+[
+  {
+    "name": "group of three colours of 5",
+    "tiles": [43, 17, 4],
+    "kind": "group",
+    "points": 15
+  },
+  {
+    "name": "group of four colours of 13",
+    "tiles": [12, 25, 38, 51],
+    "kind": "group",
+    "points": 52
+  },
+  {
+    "name": "group with two red 5s",
+    "tiles": [43, 95, 17],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "group with the same tile twice",
+    "tiles": [43, 43, 17],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "run of red 3, 4, 5",
+    "tiles": [41, 42, 43],
+    "kind": "run",
+    "points": 12
+  },
+  {
+    "name": "run of red 1 to 13",
+    "tiles": [39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51],
+    "kind": "run",
+    "points": 91
+  },
+  {
+    "name": "run wrapping from 13 to 1",
+    "tiles": [50, 51, 39],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "run listed high to low",
+    "tiles": [43, 42, 41],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "run with a colour change",
+    "tiles": [41, 16, 43],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "joker first in run",
+    "tiles": [104, 43, 44],
+    "kind": "run",
+    "points": 15
+  },
+  {
+    "name": "joker in the middle of a run",
+    "tiles": [43, 104, 45],
+    "kind": "run",
+    "points": 18
+  },
+  {
+    "name": "joker would pass 13",
+    "tiles": [50, 51, 104],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "joker would pass below 1",
+    "tiles": [104, 39, 40],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "two jokers at the end of a run",
+    "tiles": [43, 104, 105],
+    "kind": "run",
+    "points": 18
+  },
+  {
+    "name": "joker, red 5, joker",
+    "tiles": [104, 43, 105],
+    "kind": "group",
+    "points": 15
+  },
+  {
+    "name": "two jokers and a red 5",
+    "tiles": [104, 105, 43],
+    "kind": "group",
+    "points": 15
+  },
+  {
+    "name": "red 13 and two jokers",
+    "tiles": [51, 104, 105],
+    "kind": "group",
+    "points": 39
+  },
+  {
+    "name": "red 1 and two jokers",
+    "tiles": [39, 104, 105],
+    "kind": "run",
+    "points": 6
+  },
+  {
+    "name": "two colours of 5 and two jokers",
+    "tiles": [43, 17, 104, 105],
+    "kind": "group",
+    "points": 20
+  },
+  {
+    "name": "two tiles",
+    "tiles": [43, 44],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "empty list",
+    "tiles": [],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "run of 14",
+    "tiles": [39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 104],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "five tiles of 5 in a group",
+    "tiles": [43, 17, 4, 30, 104],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "group with red 5 from both copies",
+    "tiles": [43, 95, 104],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "run with red 5 from both copies",
+    "tiles": [42, 43, 95],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "group of four with one joker",
+    "tiles": [43, 17, 30, 104],
+    "kind": "group",
+    "points": 20
+  },
+  {
+    "name": "joker at the low edge of a run",
+    "tiles": [104, 40, 41],
+    "kind": "run",
+    "points": 6
+  },
+  {
+    "name": "joker at the high edge of a run",
+    "tiles": [49, 50, 104],
+    "kind": "run",
+    "points": 36
+  },
+  {
+    "name": "two jokers in the middle of a run",
+    "tiles": [42, 104, 105, 45],
+    "kind": "run",
+    "points": 22
+  },
+  {
+    "name": "two jokers pass 13",
+    "tiles": [49, 50, 104, 105],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "joker fills 1 of a run of 13",
+    "tiles": [104, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51],
+    "kind": "run",
+    "points": 91
+  },
+  {
+    "name": "three jokers",
+    "tiles": [104, 105, 104],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "same joker twice in a group",
+    "tiles": [104, 104, 43],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "id above the last tile",
+    "tiles": [43, 17, 106],
+    "kind": "invalid",
+    "points": 0
+  },
+  {
+    "name": "negative id",
+    "tiles": [-1, 17, 4],
+    "kind": "invalid",
+    "points": 0
+  }
+]

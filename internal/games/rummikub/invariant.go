@@ -4,7 +4,7 @@ import "fmt"
 
 // Validate checks the tile-conservation invariant: every tile id occurs exactly
 // once over the racks, the table and the pool, and the per-seat slices and
-// Current agree with the config.
+// Current agree with the config. Every set on the table must also be valid.
 func (g *Game) Validate() error {
 	seats := g.Config.Players
 	if len(g.Racks) != seats || len(g.Opened) != seats {
@@ -40,6 +40,11 @@ func (g *Game) Validate() error {
 	for t, n := range seen {
 		if n != 1 {
 			return fmt.Errorf("tile %d occurs %d times, want 1", t, n)
+		}
+	}
+	for i, set := range g.Table {
+		if kind, _ := Evaluate(set); kind == Invalid {
+			return fmt.Errorf("table set %d is not a valid set", i)
 		}
 	}
 	return nil

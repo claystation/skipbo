@@ -1,6 +1,10 @@
 package rummikub
 
-import "testing"
+import (
+	"slices"
+	"strings"
+	"testing"
+)
 
 func newTestGame(t *testing.T) *Game {
 	t.Helper()
@@ -50,5 +54,19 @@ func TestValidateCatchesBadShape(t *testing.T) {
 	g.Pool[0] = Tile(TileCount)
 	if err := g.Validate(); err == nil {
 		t.Error("invalid tile id not caught")
+	}
+}
+
+func TestValidateCatchesInvalidTableSet(t *testing.T) {
+	g := newTestGame(t)
+	set := []Tile{tile(red, 3), tile(blue, 4), tile(red, 5)}
+	g.Table = [][]Tile{set}
+	inSet := func(x Tile) bool { return slices.Contains(set, x) }
+	g.Pool = slices.DeleteFunc(g.Pool, inSet)
+	for seat := range g.Racks {
+		g.Racks[seat] = slices.DeleteFunc(g.Racks[seat], inSet)
+	}
+	if err := g.Validate(); err == nil || !strings.Contains(err.Error(), "table set 0") {
+		t.Errorf("invalid table set: Validate = %v", err)
 	}
 }
