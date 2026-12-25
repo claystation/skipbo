@@ -34,9 +34,9 @@ func (r *Room) move(m *member, raw json.RawMessage) *protocol.Error {
 func (r *Room) applied(events []protocol.Event) {
 	if winner, over := r.game.Winner(); over {
 		r.phase = protocol.PhaseFinished
-		r.mgr.gamesFinished.Add(1)
+		r.counts.finished.Add(1)
 		r.endGame()
-		r.log.Info("game finished", "winner", winner)
+		r.log.Info("game finished", "game", r.def.ID(), "winner", winner)
 	}
 	r.publish(events)
 }

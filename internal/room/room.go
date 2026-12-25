@@ -80,29 +80,62 @@ type Manager struct {
 
 	now func() time.Time // replaced in tests
 
-	gamesStarted, gamesFinished atomic.Int64
-	gamesActive                 atomic.Int64 // dealt and not yet finished or abandoned
+	// order and counts are fixed by NewManager (catalog order); only the
+	// counters inside them change.
+	order  []string
+	counts map[string]*gameCounts
+}
+
+// gameCounts are one game's counters. Rooms hold a pointer to their own, so
+// the counting never looks a game up by id.
+type gameCounts struct {
+	started, finished atomic.Int64
+	active            atomic.Int64 // dealt and not yet finished or abandoned
 }
 
 // Stats is a point-in-time summary for metrics.
 type Stats struct {
-	Rooms         int   // open rooms
-	GamesStarted  int64 // since the process started
-	GamesFinished int64 // games that ended with a winner
-	GamesActive   int   // games in progress right now
+	Rooms         int         // open rooms
+	GamesStarted  int64       // since the process started, all games
+	GamesFinished int64       // games that ended with a winner, all games
+	GamesActive   int         // games in progress right now, all games
+	Games         []GameStats // one per known game, in catalog order
 }
 
-// Stats reports how many rooms are open and how many games have run.
+// GameStats is the counters of one game.
+type GameStats struct {
+	ID       string
+	Started  int64
+	Finished int64
+	Active   int
+}
+
+// Stats reports how many rooms are open and how many games have run, in total
+// and per game.
 func (m *Manager) Stats() Stats {
 	m.mu.Lock()
 	n := len(m.rooms)
 	m.mu.Unlock()
-	return Stats{Rooms: n, GamesStarted: m.gamesStarted.Load(), GamesFinished: m.gamesFinished.Load(), GamesActive: int(m.gamesActive.Load())}
+	st := Stats{Rooms: n, Games: make([]GameStats, 0, len(m.order))}
+	for _, id := range m.order {
+		c := m.counts[id]
+		g := GameStats{ID: id, Started: c.started.Load(), Finished: c.finished.Load(), Active: int(c.active.Load())}
+		st.Games = append(st.Games, g)
+		st.GamesStarted += g.Started
+		st.GamesFinished += g.Finished
+		st.GamesActive += g.Active
+	}
+	return st
 }
 
-// NewManager returns an empty registry.
+// NewManager returns an empty registry that knows every game in the catalog.
 func NewManager(log *slog.Logger, cfg Config) *Manager {
-	return &Manager{log: log, cfg: cfg, rooms: map[string]*Room{}, now: time.Now}
+	m := &Manager{log: log, cfg: cfg, rooms: map[string]*Room{}, now: time.Now, counts: map[string]*gameCounts{}}
+	for _, d := range catalog.All() {
+		m.order = append(m.order, d.ID())
+		m.counts[d.ID()] = &gameCounts{}
+	}
+	return m
 }
 
 // Close stops every room. New rooms are refused afterwards.
@@ -246,6 +279,7 @@ type Room struct {
 	inGame atomic.Bool
 
 	def     games.Definition // which game this room plays
+	counts  *gameCounts      // the counters of def, given at creation; never nil
 	members []*member        // index is the seat; see hostSeat
 	phase   string
 	game    games.Game  // nil until the first deal
@@ -263,9 +297,13 @@ type Room struct {
 }
 
 func newRoom(m *Manager, code string, def games.Definition) *Room {
+	counts := m.counts[def.ID()]
+	if counts == nil { // not in the catalog: count it on its own, so nothing panics
+		counts = &gameCounts{}
+	}
 	return &Room{
 		mgr: m, log: m.log.With("room", code), code: code, phase: protocol.PhaseLobby,
-		def: def, settings: def.DefaultSettings(),
+		def: def, counts: counts, settings: def.DefaultSettings(),
 		cmds: make(chan func()), quit: make(chan struct{}),
 	}
 }
@@ -308,7 +346,7 @@ func (r *Room) stop(reason string) {
 // endGame marks the current game as no longer in progress (finished or abandoned).
 func (r *Room) endGame() {
 	if r.inGame.CompareAndSwap(true, false) {
-		r.mgr.gamesActive.Add(-1)
+		r.counts.active.Add(-1)
 	}
 }
 
@@ -408,12 +446,12 @@ func (r *Room) deal(first int) *protocol.Error {
 			x.away = false
 		}
 	}
-	r.mgr.gamesStarted.Add(1)
+	r.counts.started.Add(1)
 	r.resetTurnTimer()
 	if r.inGame.CompareAndSwap(false, true) {
-		r.mgr.gamesActive.Add(1)
+		r.counts.active.Add(1)
 	}
-	r.log.Info("game started", "players", len(r.members), "first", g.Current())
+	r.log.Info("game started", "game", r.def.ID(), "players", len(r.members), "first", g.Current())
 	r.broadcastRoom()
 	r.broadcastGame()
 	return nil
