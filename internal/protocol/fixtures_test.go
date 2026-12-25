@@ -137,13 +137,13 @@ func fixtures(t *testing.T) map[string]any {
 		"joined": protocol.Joined{Type: protocol.TypeJoined, Code: "K7QWM", Seat: 1,
 			Token: "c0ffee00c0ffee00c0ffee00c0ffee00"},
 		"lobby": protocol.RoomState{Type: protocol.TypeRoomState, Room: protocol.Room{
-			Code: "K7QWM", Phase: protocol.PhaseLobby, You: 1, Host: 0, MinPlayers: 2, MaxPlayers: 4,
+			Code: "K7QWM", Game: protocol.GameSkipbo, Phase: protocol.PhaseLobby, You: 1, Host: 0, MinPlayers: 2, MaxPlayers: 4,
 			Players: roster(3), Settings: protocol.Settings{Stock: protocol.StockQuick, Timer: protocol.Timer30}}},
 		"disconnected": protocol.RoomState{Type: protocol.TypeRoomState, Room: protocol.Room{
-			Code: "K7QWM", Phase: protocol.PhasePlaying, You: 0, Host: 0, MinPlayers: 2, MaxPlayers: 4,
+			Code: "K7QWM", Game: protocol.GameSkipbo, Phase: protocol.PhasePlaying, You: 0, Host: 0, MinPlayers: 2, MaxPlayers: 4,
 			Players: away, Settings: protocol.Settings{Stock: protocol.StockClassic, Timer: protocol.TimerOff}}},
 		"rematch": protocol.RoomState{Type: protocol.TypeRoomState, Room: protocol.Room{
-			Code: "K7QWM", Phase: protocol.PhaseFinished, You: 1, Host: 0, MinPlayers: 2, MaxPlayers: 4,
+			Code: "K7QWM", Game: protocol.GameSkipbo, Phase: protocol.PhaseFinished, You: 1, Host: 0, MinPlayers: 2, MaxPlayers: 4,
 			Players: ready, Settings: protocol.Settings{Stock: protocol.StockClassic, Timer: protocol.TimerOff}}},
 		"game-2p": midGame(t, 2),
 		"game-timed": func() protocol.GameState {

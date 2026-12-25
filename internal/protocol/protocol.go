@@ -16,6 +16,11 @@ import (
 // Version is the protocol version, announced in the server's hello message.
 const Version = 1
 
+// Game ids. A room plays one of these; see docs/PLATFORM.md.
+const (
+	GameSkipbo = "skipbo"
+)
+
 // Client → server message types.
 const (
 	CreateRoom  = "create_room"
@@ -132,6 +137,7 @@ type SourceRef struct {
 type ClientMessage struct {
 	Type      string     `json:"type"`
 	Name      string     `json:"name,omitempty"`      // create_room, join_room
+	Game      string     `json:"game,omitempty"`      // create_room: a game id; empty means skipbo
 	Code      string     `json:"code,omitempty"`      // join_room, rejoin
 	Token     string     `json:"token,omitempty"`     // rejoin
 	From      *SourceRef `json:"from,omitempty"`      // play
@@ -158,7 +164,7 @@ func ParseClient(data []byte) (ClientMessage, error) {
 }
 
 func (m *ClientMessage) validate() error {
-	if len(m.Name) > maxFieldBytes || len(m.Code) > maxFieldBytes || len(m.Token) > maxFieldBytes || len(m.Reaction) > maxFieldBytes {
+	if len(m.Name) > maxFieldBytes || len(m.Code) > maxFieldBytes || len(m.Token) > maxFieldBytes || len(m.Reaction) > maxFieldBytes || len(m.Game) > maxFieldBytes {
 		return errors.New("field too long")
 	}
 	switch m.Type {
@@ -246,6 +252,7 @@ type RoomState struct {
 // Room describes a room: its code, phase, host seat and players.
 type Room struct {
 	Code       string       `json:"code"`
+	Game       string       `json:"game"` // the game id this room plays
 	Phase      string       `json:"phase"`
 	You        int          `json:"you"`
 	Host       int          `json:"host"`

@@ -69,7 +69,7 @@ func (s *Session) enter(msg protocol.ClientMessage) {
 	var r *Room
 	if msg.Type == protocol.CreateRoom {
 		var err *protocol.Error
-		if r, err = s.mgr.create(); err != nil {
+		if r, err = s.mgr.create(msg.Game); err != nil {
 			s.fail(err.Code, err.Msg)
 			return
 		}

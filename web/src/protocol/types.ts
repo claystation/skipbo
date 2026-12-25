@@ -1,4 +1,4 @@
-// Wire types for the Skip-Bo WebSocket protocol, version 1.
+// Wire types for the Clays Spellen Planeet WebSocket protocol, version 1.
 // Mirrors internal/protocol/protocol.go; docs/protocol.md is the spec.
 // Fixtures in ./fixtures are real server output and are checked against the
 // Go types by `go test ./internal/protocol`.
@@ -8,6 +8,9 @@ export const PROTOCOL_VERSION = 1
 /** 1-12, or 0 for a Skip-Bo wild. */
 export type Card = number
 
+/** The games a room can play. Skip-Bo is the only one so far (see docs/PLATFORM.md). */
+export type GameId = 'skipbo'
+
 // ---- client → server ----
 
 export type CardSource =
@@ -16,7 +19,8 @@ export type CardSource =
   | { kind: 'discard'; index: number }
 
 export type ClientMessage =
-  | { type: 'create_room'; name: string }
+  /** `game` is optional: omitted means Skip-Bo. */
+  | { type: 'create_room'; name: string; game?: GameId }
   | { type: 'join_room'; name: string; code: string }
   | { type: 'rejoin'; code: string; token: string }
   | { type: 'start_game' }
@@ -67,6 +71,8 @@ export interface RoomPlayer {
 
 export interface Room {
   code: string
+  /** Which game the room plays. */
+  game: GameId
   phase: RoomPhase
   /** The recipient's own seat. */
   you: number
@@ -121,6 +127,8 @@ export interface GameResult {
 }
 
 export interface GameView {
+  /** Which game this view belongs to; always 'skipbo' for now. */
+  game: GameId
   /** The recipient's seat. */
   you: number
   players: PlayerView[]

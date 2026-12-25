@@ -31,7 +31,7 @@ type Definition struct{}
 var _ games.Definition = Definition{}
 
 // ID is "skipbo".
-func (Definition) ID() string { return "skipbo" }
+func (Definition) ID() string { return protocol.GameSkipbo }
 
 // Players returns the supported player counts.
 func (Definition) Players() (min, max int) { return MinPlayers, MaxPlayers }

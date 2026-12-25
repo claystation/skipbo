@@ -1,6 +1,7 @@
 {
   "type": "game_state",
   "view": {
+    "game": "skipbo",
     "you": 0,
     "players": [
       {

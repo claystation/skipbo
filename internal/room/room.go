@@ -18,7 +18,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/claystation/skipbo/internal/games"
-	"github.com/claystation/skipbo/internal/games/skipbo"
+	"github.com/claystation/skipbo/internal/games/catalog"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -120,7 +120,16 @@ func (m *Manager) Close() {
 }
 
 // create registers a new room under a fresh code and starts its goroutine.
-func (m *Manager) create() (*Room, *protocol.Error) {
+// An empty gameID means Skip-Bo, so clients that predate the game choice still
+// get the game they expect. An unknown id is refused before any room exists.
+func (m *Manager) create(gameID string) (*Room, *protocol.Error) {
+	if gameID == "" {
+		gameID = protocol.GameSkipbo
+	}
+	def, ok := catalog.Get(gameID)
+	if !ok {
+		return nil, reject(protocol.ErrBadRequest, "unknown game")
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	switch {
@@ -134,12 +143,12 @@ func (m *Manager) create() (*Room, *protocol.Error) {
 		if _, taken := m.rooms[code]; taken {
 			continue
 		}
-		r := newRoom(m, code, skipbo.Definition{})
+		r := newRoom(m, code, def)
 		m.rooms[code] = r
 		go r.run()
 		// Logged under the lock so "room created" always precedes any "room closed"
 		// (Close collects rooms under the same lock).
-		r.log.Info("room created")
+		r.log.Info("room created", "game", def.ID())
 		return r, nil
 	}
 }
@@ -512,7 +521,7 @@ func (r *Room) broadcastRoom() {
 	for i, m := range r.members {
 		if m.out != nil {
 			m.out.Send(protocol.RoomState{Type: protocol.TypeRoomState, Room: protocol.Room{
-				Code: r.code, Phase: r.phase, You: i, Host: hostSeat, Settings: r.settings,
+				Code: r.code, Game: r.def.ID(), Phase: r.phase, You: i, Host: hostSeat, Settings: r.settings,
 				MinPlayers: r.minPlayers(), MaxPlayers: r.maxPlayers(), Players: players,
 			}})
 		}

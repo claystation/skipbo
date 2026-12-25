@@ -12,7 +12,7 @@ One WebSocket per player at `/ws`. Every frame is a single JSON text message wit
 
 | `type`        | Fields                                                | Meaning                                                  |
 | ------------- | ----------------------------------------------------- | -------------------------------------------------------- |
-| `create_room` | `name`                                                | Create a room and sit down as host (seat 0).             |
+| `create_room` | `name`, `game?`                                       | Create a room and sit down as host (seat 0). `game` is a game id; omitted or empty means `skipbo`. An unknown id is refused with `bad_request` and creates no room. |
 | `join_room`   | `name`, `code`                                        | Join a lobby by its 5-character code (case-insensitive). |
 | `rejoin`      | `code`, `token`                                       | Resume a seat after a refresh or dropped connection.     |
 | `start_game`  |                                                       | Host only: start with 2–4 players.                       |
@@ -42,13 +42,13 @@ Messages are validated strictly: unknown fields, unknown types, missing fields a
 
 ### `room_state.room`
 
-`code`, `phase` (`lobby` / `playing` / `finished`), `you` (the recipient's seat), `host` (seat), `minPlayers`, `maxPlayers`, `settings` (`{stock: "classic" | "quick", timer: "off" | "30s"}`, the host's rules, see `set_settings`), and `players[]` of `{seat, name, connected, away, ready}`. `ready` is `true` once the player has asked for a rematch after a game ended (always `false` otherwise). `connected: false` with `away: false` is a player inside the reconnect grace period; `away: true` means the grace period expired, or the player timed out twice in a row (see Turn timer), and the server plays that seat's turns until they return.
+`code`, `game` (the game id the room plays, `"skipbo"` for now), `phase` (`lobby` / `playing` / `finished`), `you` (the recipient's seat), `host` (seat), `minPlayers`, `maxPlayers`, `settings` (`{stock: "classic" | "quick", timer: "off" | "30s"}`, the host's rules, see `set_settings`), and `players[]` of `{seat, name, connected, away, ready}`. `ready` is `true` once the player has asked for a rematch after a game ended (always `false` otherwise). `connected: false` with `away: false` is a player inside the reconnect grace period; `away: true` means the grace period expired, or the player timed out twice in a row (see Turn timer), and the server plays that seat's turns until they return.
 
 ### `game_state.view`
 
-The recipient's redacted snapshot; this is the anti-cheat boundary. Defined by `game.View`:
+The recipient's redacted snapshot; this is the anti-cheat boundary. Defined by `skipbo.View` (`internal/games/skipbo`):
 
-- `you`: the recipient's seat. `current`: whose turn it is. `winner`: seat or `null`.
+- `game`: the game id, always `"skipbo"` here. `you`: the recipient's seat. `current`: whose turn it is. `winner`: seat or `null`.
 - `build[]`: height of each of the 4 build piles, which is also the number on top (0 = empty). A wild counts as the number it stands for.
 - `drawCount`: cards left to draw, including completed piles waiting to be reshuffled.
 - `players[]` indexed by seat: `stockCount`, `stockTop` (`null` when empty), `handCount`, `hand` (own cards, otherwise `null`) and `discard` (4 piles, bottom to top, public).
