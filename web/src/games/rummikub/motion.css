@@ -1,0 +1,13 @@
+/* Laid over the whole table, so flights can be placed relative to it. Being
+   absolute, it takes no cell in the table's grid. */
+.rk-motion {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+/* A face-down tile on its way from the pool to an opponent. */
+.rk-flight {
+  position: absolute;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.4));
+}
