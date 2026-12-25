@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { TileId } from '../../protocol/types'
 import { sortRack, type RackSort } from './rack'
 import { Tile } from './Tile'
@@ -13,6 +13,8 @@ export interface RackProps {
   onSelectRack: () => void
   sort: RackSort
   onSort: (sort: RackSort) => void
+  /** The turn's buttons: beside the rack, or under it on a phone. */
+  actions?: ReactNode
 }
 
 const SORTS: readonly [RackSort, string][] = [
@@ -56,6 +58,7 @@ export function Rack({
   onSelectRack,
   sort,
   onSort,
+  actions,
 }: RackProps) {
   const fresh = useNewTiles(tiles)
   const canPutBack = !disabled && selected.length > 0
@@ -64,10 +67,14 @@ export function Rack({
     onSelectRack()
   }
   // At most two rows: each holds at least half of the tiles.
-  const columns = Math.max(1, Math.ceil(tiles.length / 2))
+  const half = Math.max(1, Math.ceil(tiles.length / 2))
 
   return (
-    <div className="rk-rack" data-testid="my-rack">
+    <div
+      // A starting rack fits on one ledge, where a low screen needs the room.
+      className={`rk-rack${tiles.length <= 14 ? ' rk-rack--few' : ''}`}
+      data-testid="my-rack"
+    >
       <div className="rk-rack__bar">
         <div className="rk-rack__sort" role="group" aria-label="Sort rack">
           {SORTS.map(([value, label]) => (
@@ -92,33 +99,44 @@ export function Rack({
           </button>
         )}
       </div>
-      <div
-        className="rk-rack__planks"
-        onClick={(e) => {
-          const onTile = (e.target as Element).closest('.rk-tile')
-          if (canPutBack && !onTile) putBack()
-        }}
-      >
-        <div
-          className="rk-rack__tiles"
-          style={{ '--rk-cols': columns } as CSSProperties}
-        >
-          {sortRack(tiles, sort).map((id) => (
-            <Tile
-              key={id}
-              id={id}
-              size="lg"
-              data-source="rack"
-              selected={selected.includes(id)}
-              isNew={fresh.isNew(id)}
-              disabled={disabled}
-              onClick={() => {
-                fresh.clear()
-                onToggle(id)
-              }}
-            />
-          ))}
+      <div className="rk-rack__main">
+        <div className="rk-rack__stand">
+          <div
+            className="rk-rack__planks"
+            data-target="rack"
+            onClick={(e) => {
+              const onTile = (e.target as Element).closest('.rk-tile')
+              if (canPutBack && !onTile) putBack()
+            }}
+          >
+            <div
+              className="rk-rack__tiles"
+              style={
+                {
+                  '--rk-half': half,
+                  '--rk-count': Math.max(1, tiles.length),
+                } as CSSProperties
+              }
+            >
+              {sortRack(tiles, sort).map((id) => (
+                <Tile
+                  key={id}
+                  id={id}
+                  size="lg"
+                  data-source="rack"
+                  selected={selected.includes(id)}
+                  isNew={fresh.isNew(id)}
+                  disabled={disabled}
+                  onClick={() => {
+                    fresh.clear()
+                    onToggle(id)
+                  }}
+                />
+              ))}
+            </div>
+          </div>
         </div>
+        {actions && <div className="rk-rack__actions">{actions}</div>}
       </div>
     </div>
   )

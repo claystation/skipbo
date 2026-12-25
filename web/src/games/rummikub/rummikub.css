@@ -229,6 +229,8 @@ button.rk-tile[aria-disabled='true'] {
   background: var(--rack-paint);
 }
 .rk-rack__tiles {
+  --rk-cols: var(--rk-half);
+  --rk-rows: 2;
   --rk-w: clamp(
     var(--tile-w-sm),
     (100cqi - 2 * var(--rk-pad) - (var(--rk-cols) - 1) * var(--rk-gap)) /
@@ -248,7 +250,7 @@ button.rk-tile[aria-disabled='true'] {
     var(--rk-cols) * (var(--rk-w) + var(--rk-gap)) - var(--rk-gap) + 2 *
       var(--rk-pad)
   );
-  min-block-size: calc(2 * var(--rk-row));
+  min-block-size: calc(var(--rk-rows) * var(--rk-row));
   padding: var(--rk-lift) var(--rk-pad) var(--rk-ledge);
   /* A lip and a ledge under each of the two rows. */
   background: repeating-linear-gradient(
@@ -260,8 +262,29 @@ button.rk-tile[aria-disabled='true'] {
 .rk-rack__tiles > .rk-tile {
   --rk-w: inherit;
 }
+/* A low wide screen puts a short rack on one ledge, so the board gets the room. */
+@container sb (min-width: 601px) and (max-height: 850px) {
+  .rk-rack--few .rk-rack__tiles {
+    --rk-cols: var(--rk-count);
+    --rk-rows: 1;
+  }
+}
+.rk-rack__main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.rk-rack__stand {
+  flex: 1;
+  min-inline-size: 0;
+}
+.rk-rack__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
 /* Diamond trim, with bare wood at the bottom. */
-.rk-rack::after {
+.rk-rack__stand::after {
   content: '';
   display: block;
   height: var(--space-5);
@@ -282,6 +305,18 @@ button.rk-tile[aria-disabled='true'] {
 
 /* Phones: 42 px tiles, two rows of seven. */
 @container sb (max-width: 600px) {
+  .rk-rack__main {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+  .rk-rack__actions {
+    flex-direction: row;
+    justify-content: center;
+  }
+  .rk-rack__stand::after {
+    height: var(--space-3);
+  }
   .rk-set {
     column-gap: 1px;
   }
@@ -304,5 +339,337 @@ button.rk-tile[aria-disabled='true'] {
         2 * var(--rk-pad)
     );
     margin-inline: auto;
+  }
+}
+
+/* ---- Table ---- */
+.sb-app main.rk-table {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(8rem, 1fr) auto;
+  grid-template-areas: 'hud' 'banner' 'opps' 'board' 'mine';
+  width: 100%;
+  height: 100%;
+  overflow: hidden auto;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+.rk-table > .sb-banner {
+  grid-area: banner;
+}
+/* Titan One is wide: the chips stay on one line, less spaced out. */
+.rk-table .sb-roomchip {
+  white-space: nowrap;
+}
+.rk-table .sb-roomchip b {
+  font-weight: var(--font-weight-regular);
+  letter-spacing: 0.08em;
+}
+.rk-opps {
+  grid-area: opps;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.rk-mine {
+  grid-area: mine;
+  min-width: 0;
+}
+/* Room for the pool, which shares the row with the sort buttons. */
+.rk-mine .rk-rack__bar {
+  min-height: var(--size-touch);
+}
+
+/* ---- Brand ---- */
+.rk-brand {
+  font-family: var(--font-display);
+}
+.rk-brand__clays {
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+.rk-brand__l1 {
+  font-size: 22px;
+  color: var(--color-accent);
+}
+.rk-brand__l2 {
+  font-size: 16px;
+  color: var(--color-seat-1);
+}
+
+/* ---- Opponents ---- */
+.rk-opp {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 0 1 17rem;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-1);
+  box-shadow: var(--shadow-panel);
+}
+.rk-opp.is-turn {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+.rk-opp.is-disconnected {
+  border-style: dashed;
+  border-color: var(--color-warning);
+}
+.rk-opp__head,
+.rk-opp__rack,
+.rk-opp__chips {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.rk-opp__chips {
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.rk-opp .sb-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+.rk-opp__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rk-opp__count {
+  min-width: 2ch;
+  font: var(--font-weight-regular) var(--font-size-xl) / 1 var(--font-display);
+}
+.rk-opp__backs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.rk-opp__backs i {
+  width: 7px;
+  height: 10px;
+  border: 1px solid var(--tile-line);
+  border-radius: 2px;
+  background: var(--tile-back-1);
+}
+.rk-opp__opened {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.rk-opp__opened.is-open {
+  color: var(--color-success);
+}
+
+/* ---- Pool ---- */
+.rk-pool {
+  grid-area: mine;
+  align-self: start;
+  justify-self: center;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+.rk-pool__back {
+  display: flex;
+}
+.rk-pool__back .rk-tile {
+  --rk-w: 24px;
+}
+.rk-pool b {
+  font: var(--font-weight-regular) var(--font-size-xl) / 1 var(--font-display);
+  color: var(--color-text);
+}
+
+/* ---- Board ---- */
+.rk-board {
+  grid-area: board;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  min-width: 0;
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-1);
+}
+.rk-board__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: var(--space-4) var(--space-3);
+  border-radius: inherit;
+}
+.rk-board__scroll:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+.rk-board__sets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 18px;
+}
+.rk-board__empty {
+  padding: var(--space-5) var(--space-3);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+.rk-board__new {
+  min-width: 8rem;
+  min-height: calc(var(--tile-w-sm) * var(--tile-ratio) + var(--space-3));
+  padding: 0 var(--space-4);
+  border: 2px dashed var(--tile-fresh);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+.rk-board__new:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.rk-board__scroll.is-dense .rk-tile {
+  --rk-w: var(--tile-w-sm);
+}
+.rk-board__scroll.is-dense .rk-board__sets {
+  gap: var(--space-3);
+}
+
+/* Too narrow for one line: the room and rules, then the turn with the clock
+   and reactions. */
+@container sb (max-width: 900px) {
+  .rk-table > .sb-hud {
+    grid-area: hud;
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+  .rk-table .sb-hud__left {
+    flex: 1 0 100%;
+    min-height: var(--size-touch);
+    padding-right: 52px;
+  }
+  .rk-table .sb-hud > .sb-turn,
+  .rk-table .sb-hud > .sb-toast {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .rk-table .sb-hud__right {
+    flex: 0 0 auto;
+  }
+  .sb-app:has(.sb-settings-btn) .rk-table > .sb-hud {
+    padding-right: 0;
+  }
+}
+
+@container sb (min-width: 901px) {
+  /* The result wraps its words before it covers the room chips. */
+  .rk-table .sb-hud__left {
+    min-width: max-content;
+  }
+  .rk-table .sb-hud > .sb-toast {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+}
+
+@container sb (min-width: 601px) {
+  .sb-app main.rk-table {
+    --rk-gutter: clamp(24px, 4cqw, 80px);
+    padding-inline: var(--rk-gutter);
+    padding-top: var(--space-5);
+  }
+  /* The settings button lines up with the header row. */
+  .sb-app:has(.rk-table) .sb-settings-btn {
+    top: calc(var(--space-5) + 4px);
+    right: clamp(24px, 4cqw, 80px);
+  }
+  .sb-app:has(.rk-table) .sb-settings {
+    right: clamp(24px, 4cqw, 80px);
+  }
+}
+
+/* Phones: opponents in one row with the pool, then the board and the rack. */
+@container sb (max-width: 600px) {
+  .sb-app main.rk-table {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'hud hud'
+      'banner banner'
+      'opps pool'
+      'board board'
+      'mine mine';
+    padding: var(--space-3);
+  }
+  /* The values speak for themselves; the labels are still read out. */
+  .rk-table .sb-roomchip span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .rk-opps {
+    gap: var(--space-1);
+  }
+  .rk-opp {
+    flex: 1 1 0;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+  }
+  .rk-opp__head {
+    gap: var(--space-1);
+  }
+  .rk-opp .sb-avatar {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  .rk-opp__name {
+    font-size: var(--font-size-sm);
+  }
+  .rk-opp__rack {
+    gap: var(--space-1);
+  }
+  .rk-opp__backs {
+    gap: 1px;
+  }
+  .rk-opp__backs i {
+    width: 4px;
+    height: 7px;
+    border: 0;
+    border-radius: 1px;
+  }
+  .rk-pool {
+    grid-area: pool;
+    align-self: center;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .rk-board .rk-tile {
+    --rk-w: var(--tile-w-sm);
+  }
+  .rk-board__sets {
+    gap: var(--space-2);
   }
 }

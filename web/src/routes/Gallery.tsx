@@ -1,6 +1,10 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import './gallery.css'
-import { RummikubSpecimens, RummikubRacks } from './rummikubGallery'
+import {
+  RummikubSpecimens,
+  RummikubRacks,
+  RummikubTables,
+} from './rummikubGallery'
 import { AppRoot } from '../components/AppRoot'
 import { skipbo } from '../games/registry'
 import { Card } from '../games/skipbo/components/Card'
@@ -195,6 +199,9 @@ export function Gallery() {
 
       {stage('Rummikub: tiles and sets', <RummikubSpecimens />, 'rummikub')}
       {stage('Rummikub: racks', <RummikubRacks />, 'rummikub')}
+      <RummikubTables
+        stage={(title, table) => stage(title, table, 'rummikub')}
+      />
 
       <Section title="Cards">
         <Row>

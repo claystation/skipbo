@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Rack } from '../games/rummikub/Rack'
+import { RummikubTable } from '../games/rummikub/RummikubTable'
 import { useRackSort } from '../games/rummikub/rack'
 import { Tile, type TileSize } from '../games/rummikub/Tile'
 import { TileSet, type TileSetProps } from '../games/rummikub/TileSet'
-import type { TileId } from '../protocol/types'
+import { rummikubFixtures } from '../protocol/fixtures'
+import type { RummikubView, TileId } from '../protocol/types'
 
 const noop = () => {}
 const sizes: TileSize[] = ['sm', 'md', 'lg']
@@ -107,4 +109,41 @@ export function RummikubRacks() {
       <DemoRack tiles={fourteen} disabled />
     </div>
   )
+}
+
+const tableFixtures = [
+  ['start', 'start, the table is empty'],
+  ['2p', '2 players'],
+  ['3p', '3 players'],
+  ['4p', '4 players'],
+  ['full', 'a full table'],
+  ['over', 'game over'],
+  ['blocked', 'game over, blocked'],
+] as const
+
+/** Every Rummikub game fixture, each on a stage of the gallery. */
+export function RummikubTables({
+  stage,
+}: {
+  stage: (title: string, table: ReactNode) => ReactNode
+}) {
+  return tableFixtures.map(([key, title]) => {
+    const msg = rummikubFixtures[key]
+    if (msg.type !== 'game_state') throw new Error(`${key} is not game_state`)
+    const view = msg.view as RummikubView
+    return (
+      <Fragment key={key}>
+        {stage(
+          `Rummikub table: ${title}`,
+          <RummikubTable
+            view={view}
+            players={['Ada', 'Bo', 'Cy', 'Dee']
+              .slice(0, view.players.length)
+              .map((name) => ({ name, connected: true, away: false }))}
+            code="K7QWM"
+          />,
+        )}
+      </Fragment>
+    )
+  })
 }
