@@ -52,6 +52,8 @@ type Game struct {
 	Current int
 	First   int // starting seat, used for the final tie-break
 	Winner  int // NoWinner (-1) while running
+
+	passes int // passes in a row; when it reaches the number of players the game is blocked
 }
 
 // New deals a new game. The same config and seed always produce the same game.
