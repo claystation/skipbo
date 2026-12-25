@@ -1,6 +1,10 @@
 package skipbo
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/claystation/skipbo/internal/games/awards"
+)
 
 // Result is the game-over recap: the counted stats plus one award per seat.
 // It only exists once the game has a winner.
@@ -45,11 +49,6 @@ const (
 	AwardTableRegular  = "table_regular"  // fallback
 )
 
-const (
-	fallbackStrength    = 0.001 // below any real claim
-	minAssignmentMargin = 1e-9  // totals closer than this count as ties
-)
-
 // facts is everything an award can look at for one seat once the game is over.
 type facts struct {
 	tally
@@ -62,97 +61,54 @@ type facts struct {
 	wildsInHand  int
 }
 
-// claim says how strongly a seat deserves an award: 0 means not at all, 1 is
-// the clear best. value is the number shown in the reason text.
-type claim struct {
-	strength float64
-	value    int
-}
-
 type awardDef struct {
 	id    string
-	claim func(all []facts, f facts) claim
+	claim func(all []facts, f facts) awards.Claim
 }
 
 // catalogue lists the awards in tie-break order: when two assignments are
 // equally good, the one using awards earlier in this list wins.
 var catalogue = []awardDef{
-	{AwardWildChild, most(2, func(f facts) int { return f.WildsPlayed })},
-	{AwardComboKing, most(4, func(f facts) int { return f.MostInTurn })},
-	{AwardPileCloser, most(1, func(f facts) int { return f.PilesCompleted })},
-	{AwardFreshHands, most(2, func(f facts) int { return f.bonusDraws })},
-	{AwardArchitect, most(3, func(f facts) int { return f.run })},
-	{AwardStockSprinter, most(1, func(f facts) int { return f.StockPlayed })},
-	{AwardCleanDesk, fewest(func(f facts) int { return f.Discarded })},
+	{AwardWildChild, awards.Most(2, func(f facts) int { return f.WildsPlayed })},
+	{AwardComboKing, awards.Most(4, func(f facts) int { return f.MostInTurn })},
+	{AwardPileCloser, awards.Most(1, func(f facts) int { return f.PilesCompleted })},
+	{AwardFreshHands, awards.Most(2, func(f facts) int { return f.bonusDraws })},
+	{AwardArchitect, awards.Most(3, func(f facts) int { return f.run })},
+	{AwardStockSprinter, awards.Most(1, func(f facts) int { return f.StockPlayed })},
+	{AwardCleanDesk, awards.Fewest(func(f facts) int { return f.Discarded })},
 	{AwardSoClose, soClose},
-	{AwardHoarder, most(4, func(f facts) int { return f.discardCards })},
-	{AwardLeaningTower, most(4, func(f facts) int { return f.deepest })},
-	{AwardColdHands, most(2, func(f facts) int { return f.coldTurns })},
-	{AwardDragonsHoard, most(1, func(f facts) int { return f.wildsInHand })},
-	{AwardDiscardDumper, most(5, func(f facts) int { return f.Discarded })},
-	{AwardStuck, most(3, func(f facts) int { return f.stuckTurns })},
-	{AwardWildOnAOne, most(1, func(f facts) int { return f.wildsOnEmpty })},
+	{AwardHoarder, awards.Most(4, func(f facts) int { return f.discardCards })},
+	{AwardLeaningTower, awards.Most(4, func(f facts) int { return f.deepest })},
+	{AwardColdHands, awards.Most(2, func(f facts) int { return f.coldTurns })},
+	{AwardDragonsHoard, awards.Most(1, func(f facts) int { return f.wildsInHand })},
+	{AwardDiscardDumper, awards.Most(5, func(f facts) int { return f.Discarded })},
+	{AwardStuck, awards.Most(3, func(f facts) int { return f.stuckTurns })},
+	{AwardWildOnAOne, awards.Most(1, func(f facts) int { return f.wildsOnEmpty })},
 	{AwardBottomOfPile, bottomOfPile},
-	{AwardStockSlacker, fewest(func(f facts) int { return f.StockPlayed })},
-	{AwardNothingToSee, fewest(func(f facts) int { return f.CardsPlayed })},
+	{AwardStockSlacker, awards.Fewest(func(f facts) int { return f.StockPlayed })},
+	{AwardNothingToSee, awards.Fewest(func(f facts) int { return f.CardsPlayed })},
 	{AwardSteadyHand, fallback},
 	{AwardGoodSport, fallback},
 	{AwardCoolCustomer, fallback},
 	{AwardTableRegular, fallback},
 }
 
-// extent returns the lowest and highest value of get over the players.
-func extent(all []facts, get func(facts) int) (lo, hi int) {
-	lo, hi = get(all[0]), get(all[0])
-	for _, o := range all[1:] {
-		lo, hi = min(lo, get(o)), max(hi, get(o))
-	}
-	return lo, hi
-}
-
-// most claims the award for whoever has the highest value (all of them, on a
-// tie), provided it reaches atLeast so that "most wilds" is never given for a
-// single wild.
-func most(atLeast int, get func(facts) int) func([]facts, facts) claim {
-	return func(all []facts, f facts) claim {
-		_, top := extent(all, get)
-		v := get(f)
-		if v < atLeast || v < top { // only the best (or a tie for best) can wear the title
-			return claim{value: v}
-		}
-		return claim{strength: 1, value: v}
-	}
-}
-
-// fewest claims the award for whoever has the lowest value, but only when the
-// players actually differ: a four-way tie on zero is not an achievement.
-func fewest(get func(facts) int) func([]facts, facts) claim {
-	return func(all []facts, f facts) claim {
-		lo, hi := extent(all, get)
-		v := get(f)
-		if hi == lo || v > lo {
-			return claim{value: v}
-		}
-		return claim{strength: 1, value: v}
-	}
-}
-
 // soClose goes to the non-winner who came closest, but only a player who
 // really was close: at most a quarter of the starting stock left. It never
 // overlaps with bottomOfPile, which needs at least half.
-func soClose(_ []facts, f facts) claim {
+func soClose(_ []facts, f facts) awards.Claim {
 	limit := f.stockSize / 4
 	if f.winner || f.stockLeft > limit {
-		return claim{value: f.stockLeft}
+		return awards.Claim{Value: f.stockLeft}
 	}
-	return claim{strength: float64(limit-f.stockLeft+1) / float64(limit+1), value: f.stockLeft}
+	return awards.Claim{Strength: float64(limit-f.stockLeft+1) / float64(limit+1), Value: f.stockLeft}
 }
 
 // bottomOfPile goes to the non-winner who finished furthest behind, provided
 // they still held at least half of their starting stock.
-func bottomOfPile(all []facts, f facts) claim {
+func bottomOfPile(all []facts, f facts) awards.Claim {
 	if f.winner || f.stockLeft*2 < f.stockSize {
-		return claim{value: f.stockLeft}
+		return awards.Claim{Value: f.stockLeft}
 	}
 	top := 0
 	for _, o := range all {
@@ -161,15 +117,15 @@ func bottomOfPile(all []facts, f facts) claim {
 		}
 	}
 	if top == 0 {
-		return claim{value: f.stockLeft}
+		return awards.Claim{Value: f.stockLeft}
 	}
-	return claim{strength: float64(f.stockLeft) / float64(top), value: f.stockLeft}
+	return awards.Claim{Strength: float64(f.stockLeft) / float64(top), Value: f.stockLeft}
 }
 
 // fallback is a participation title with a tiny claim, so every player can
 // always be given a distinct award, however close the game was.
-func fallback(_ []facts, f facts) claim {
-	return claim{strength: fallbackStrength, value: f.CardsPlayed}
+func fallback(_ []facts, f facts) awards.Claim {
+	return awards.Claim{Strength: awards.FallbackStrength, Value: f.CardsPlayed}
 }
 
 // Result returns the stats and awards of a finished game, or nil while the
@@ -207,9 +163,9 @@ func (g *Game) computeResult() *Result {
 		stats[i] = f.PlayerStats
 	}
 
-	claims := make([][]claim, len(all)) // claims[seat][award]
+	claims := make([][]awards.Claim, len(all)) // claims[seat][award]
 	for i, f := range all {
-		claims[i] = make([]claim, len(catalogue))
+		claims[i] = make([]awards.Claim, len(catalogue))
 		for j, def := range catalogue {
 			claims[i][j] = def.claim(all, f)
 		}
@@ -220,61 +176,17 @@ func (g *Game) computeResult() *Result {
 		order[i] = i
 	}
 	slices.SortStableFunc(order, func(a, b int) int { return all[a].stockLeft - all[b].stockLeft })
-	pick := assign(claims, order)
-	awards := make([]Award, len(all))
+	pick := awards.Assign(claims, order)
+	awardList := make([]Award, len(all))
 	for i, j := range pick {
-		a := Award{ID: catalogue[j].id, Value: claims[i][j].value}
+		a := Award{ID: catalogue[j].id, Value: claims[i][j].Value}
 		if a.ID == AwardStuck {
 			card := all[i].stuckCard
 			a.Card = &card
 		}
-		awards[i] = a
+		awardList[i] = a
 	}
-	return &Result{Stats: stats, Awards: awards}
-}
-
-// assign chooses one distinct award per seat with the highest total strength.
-// Of equally good assignments it returns the first found, trying seats in the
-// given order (see computeResult) and awards in catalogue order. The search is
-// factorial, which is instant for MaxPlayers seats and fewer than 30 awards
-// (it only looks at awards a seat has a claim to); TestAssignStaysCheap pins
-// those sizes.
-func assign(claims [][]claim, order []int) []int {
-	n := len(claims)
-	// Only awards a seat has some claim to can be part of the best assignment:
-	// the fallbacks always have one and there are at least as many as seats.
-	options := make([][]int, n)
-	for seat, cs := range claims {
-		for j, c := range cs {
-			if c.strength > 0 {
-				options[seat] = append(options[seat], j)
-			}
-		}
-	}
-	best, cur := make([]int, n), make([]int, n)
-	bestTotal := -1.0
-	used := make([]bool, len(catalogue))
-	var walk func(k int, total float64)
-	walk = func(k int, total float64) {
-		if k == n {
-			if total > bestTotal+minAssignmentMargin {
-				bestTotal = total
-				copy(best, cur)
-			}
-			return
-		}
-		seat := order[k]
-		for _, j := range options[seat] {
-			if used[j] {
-				continue
-			}
-			used[j], cur[seat] = true, j
-			walk(k+1, total+claims[seat][j].strength)
-			used[j] = false
-		}
-	}
-	walk(0, 0)
-	return best
+	return &Result{Stats: stats, Awards: awardList}
 }
 
 // longestRun is the longest stretch of a discard pile (bottom to top) that

@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/claystation/skipbo/internal/games/awards"
 )
 
 func TestResultOnlyAfterTheGameEnds(t *testing.T) {
@@ -247,13 +249,13 @@ func TestSoCloseNeedsToBeClose(t *testing.T) {
 			{stockSize: 30, stockLeft: tc.left},
 			{stockSize: 30, stockLeft: 0, winner: true},
 		}
-		if got := soClose(all, all[0]).strength > 0; got != tc.close {
+		if got := soClose(all, all[0]).Strength > 0; got != tc.close {
 			t.Errorf("%d left: so_close claimed = %v, want %v", tc.left, got, tc.close)
 		}
-		if got := bottomOfPile(all, all[0]).strength > 0; got != tc.bottom {
+		if got := bottomOfPile(all, all[0]).Strength > 0; got != tc.bottom {
 			t.Errorf("%d left: bottom_of_pile claimed = %v, want %v", tc.left, got, tc.bottom)
 		}
-		if soClose(all, all[1]).strength > 0 || bottomOfPile(all, all[1]).strength > 0 {
+		if soClose(all, all[1]).Strength > 0 || bottomOfPile(all, all[1]).Strength > 0 {
 			t.Errorf("the winner must not claim a loser's award")
 		}
 	}
@@ -266,34 +268,15 @@ func TestMostAndFewestOnlyClaimTheBest(t *testing.T) {
 		{tally: tally{PlayerStats: PlayerStats{WildsPlayed: 5, Discarded: 9}}},
 		{tally: tally{PlayerStats: PlayerStats{WildsPlayed: 6, Discarded: 3}}},
 	}
-	wild := most(2, func(f facts) int { return f.WildsPlayed })
-	clean := fewest(func(f facts) int { return f.Discarded })
+	wild := awards.Most(2, func(f facts) int { return f.WildsPlayed })
+	clean := awards.Fewest(func(f facts) int { return f.Discarded })
 	for i, want := range []float64{1, 0, 1} {
-		if got := wild(all, all[i]).strength; got != want {
+		if got := wild(all, all[i]).Strength; got != want {
 			t.Errorf("seat %d most wilds strength = %v, want %v", i, got, want)
 		}
-		if got := clean(all, all[i]).strength; got != want {
+		if got := clean(all, all[i]).Strength; got != want {
 			t.Errorf("seat %d fewest discards strength = %v, want %v", i, got, want)
 		}
-	}
-}
-
-// Equally deserving players tie-break on who finished closer, not on the seat number.
-func TestTiesGoToTheCloserFinisher(t *testing.T) {
-	claims := make([][]claim, 3)
-	for seat := range claims {
-		claims[seat] = make([]claim, len(catalogue))
-		claims[seat][0] = claim{strength: 1} // everyone tied for the first award
-		for j := len(catalogue) - 4; j < len(catalogue); j++ {
-			claims[seat][j] = claim{strength: fallbackStrength}
-		}
-	}
-	if got := assign(claims, []int{0, 1, 2})[0]; got != 0 {
-		t.Fatalf("first in order should take the tied award, got award %d", got)
-	}
-	pick := assign(claims, []int{2, 0, 1})
-	if pick[2] != 0 || pick[0] == 0 || pick[1] == 0 {
-		t.Fatalf("seat 2 is first in order and should hold award 0: %v", pick)
 	}
 }
 
@@ -311,8 +294,10 @@ func TestStuckStreakStartsOverAfterAStockPlay(t *testing.T) {
 	}
 }
 
-// assign tries every combination, so it only suits a handful of seats and awards.
-func TestAssignStaysCheap(t *testing.T) {
+// The award catalogue is small enough for awards.Assign: it tries every
+// combination, so it needs few seats and awards. The shared test in
+// internal/games/awards checks the speed at this size.
+func TestAwardCatalogueStaysCheap(t *testing.T) {
 	if MaxPlayers > 4 || len(catalogue) > 30 {
 		t.Fatalf("assign is factorial: %d seats and %d awards need a smarter search", MaxPlayers, len(catalogue))
 	}
