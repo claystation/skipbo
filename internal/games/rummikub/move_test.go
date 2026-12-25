@@ -64,6 +64,7 @@ func cloneGame(g *Game) *Game {
 	c := *g
 	c.Racks, c.Table = cloneSets(g.Racks), cloneSets(g.Table)
 	c.Pool, c.Opened = slices.Clone(g.Pool), slices.Clone(g.Opened)
+	c.tallies = slices.Clone(g.tallies)
 	return &c
 }
 

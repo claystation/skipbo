@@ -29,9 +29,6 @@ type PlayerView struct {
 	Opened    bool   `json:"opened"`
 }
 
-// Result is the end-of-game recap. It is empty until the stats are added.
-type Result struct{}
-
 // ViewFor returns the redacted view for the player in the given seat. An
 // out-of-range seat (use -1) yields a spectator view with no racks. ViewFor
 // does not change the game. The view shares no memory with the game.
@@ -50,7 +47,7 @@ func (g *Game) ViewFor(seat int) View {
 	if g.Winner != NoWinner {
 		w := g.Winner
 		v.Winner = &w
-		v.Result = &Result{}
+		v.Result = g.result()
 	}
 	for i, set := range g.Table {
 		v.Table[i] = slices.Clone(set)

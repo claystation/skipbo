@@ -257,8 +257,8 @@ func TestViewJSONShape(t *testing.T) {
 	}
 
 	g.Winner = 1
-	const won = `"winner":1,"result":{}`
-	if got := string(mustJSON(t, g.ViewFor(-1))); !strings.Contains(got, won) {
-		t.Errorf("finished view: want %s in %s", won, got)
+	const won = `"winner":1,"result":{"reason":"blocked","stats":[`
+	if got := string(mustJSON(t, g.ViewFor(-1))); !strings.Contains(got, won) || !strings.Contains(got, `"awards":[]`) {
+		t.Errorf("finished view: want %s and an empty awards list in %s", won, got)
 	}
 }

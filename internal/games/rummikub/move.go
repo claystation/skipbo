@@ -159,6 +159,7 @@ func (g *Game) checkOpening(sets [][]Tile) error {
 
 // applyPlay carries out a play that checkTable accepted.
 func (g *Game) applyPlay(seat int, sets [][]Tile) {
+	g.countPlay(seat, sets)
 	var onTable [TileCount]bool
 	table := make([][]Tile, len(sets))
 	for i, set := range sets {
@@ -186,6 +187,7 @@ func (g *Game) Draw(seat int) error {
 	if len(g.Pool) == 0 {
 		return ErrPoolEmpty
 	}
+	g.countDraw(seat)
 	g.Racks[seat] = append(g.Racks[seat], take(&g.Pool, 1)...)
 	g.endTurn()
 	return nil
@@ -200,6 +202,7 @@ func (g *Game) Pass(seat int) error {
 	if len(g.Pool) > 0 {
 		return ErrMustDraw
 	}
+	g.countPass(seat)
 	g.passes++
 	if g.passes >= len(g.Racks) {
 		g.Winner = g.blockedWinner()

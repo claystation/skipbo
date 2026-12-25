@@ -25,7 +25,14 @@ Pure Go, no I/O, no goroutines, no clock. Same `Config` + seed always gives the 
 ## Views
 
 - `Game.ViewFor(seat)` is the only way state reaches a client. It shows the table, pool size, rack counts and `opened` flags; the viewer's own rack is the only rack listed. An out-of-range seat (any, not only -1) is a spectator with `you` -1 and every `rack` null.
-- `ViewFor` never writes to the game and shares no memory with it. `result` is null while running and `{}` once there is a winner; `Result` is empty until the stats are added.
+- `ViewFor` never writes to the game and shares no memory with it. `result` is null while running and, once there is a winner, `Result` from `stats.go`: `reason`, `stats` by seat, and `awards` (an empty list for now).
+
+## Stats
+
+- `stats.go` counts accepted moves only: `countPlay` runs at the top of `applyPlay` (before the table and rack are replaced), `countDraw` and `countPass` after their checks. `checkTable` never counts.
+- Counters live in `tally` per seat (`tallies`, embedded `PlayerStats` shown to clients plus private fields for awards). `tallyFor` writes, `tallyAt` reads; `ViewFor` uses `tallyAt` only.
+- `Score` and `TilesLeft` are worked out in `result()`. Scores sum to 0 for both endings; in a blocked game the winner is `Winner`, not the last passer.
+- `cloneGame` in `move_test.go` clones `tallies`, so a refused move that touches a counter fails the tests.
 
 ## Testing
 
