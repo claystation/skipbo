@@ -167,6 +167,9 @@ func (m *ClientMessage) validate() error {
 	if len(m.Name) > maxFieldBytes || len(m.Code) > maxFieldBytes || len(m.Token) > maxFieldBytes || len(m.Reaction) > maxFieldBytes || len(m.Game) > maxFieldBytes {
 		return errors.New("field too long")
 	}
+	if m.Settings != nil && (len(m.Settings.Stock) > maxFieldBytes || len(m.Settings.Timer) > maxFieldBytes) {
+		return errors.New("field too long")
+	}
 	switch m.Type {
 	case CreateRoom:
 		if m.Name == "" {
@@ -204,16 +207,11 @@ func (m *ClientMessage) validate() error {
 			return errors.New("index out of range")
 		}
 	case SetSettings:
-		// Every field is optional and an omitted one keeps the room's current value,
-		// so a client changes one rule without resending (and racing on) the others.
+		// Which fields and values exist is up to the room's game (games.Definition
+		// ApplySettings), so only the shape is checked here. Every field is optional
+		// and an omitted one keeps the room's current value.
 		if m.Settings == nil {
 			return errors.New("settings required")
-		}
-		if m.Settings.Stock != "" && !slices.Contains(StockPresets, m.Settings.Stock) {
-			return errors.New("settings.stock must be one of the stock presets")
-		}
-		if m.Settings.Timer != "" && !slices.Contains(TimerPresets, m.Settings.Timer) {
-			return errors.New("settings.timer must be one of the timer presets")
 		}
 	case React:
 		if !slices.Contains(Reactions, m.Reaction) {
@@ -265,8 +263,10 @@ type Room struct {
 // Settings are the rules the host chose for the room. They apply to every game
 // in the room, rematches included.
 type Settings struct {
-	Stock string `json:"stock"` // one of StockPresets
-	Timer string `json:"timer"` // one of TimerPresets
+	// Which fields a game has, and their values, depend on the game (see
+	// docs/protocol.md). A game without a stock option omits stock.
+	Stock string `json:"stock,omitempty"` // one of StockPresets, Skip-Bo only
+	Timer string `json:"timer"`           // one of TimerPresets, every game
 }
 
 // RoomPlayer is one seat in a room. Away means the connection has been gone

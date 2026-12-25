@@ -7,6 +7,7 @@ import {
   STOCK_PRESET_IDS,
   STOCK_PRESETS,
   describeRules,
+  stockOf,
 } from '../components/rules'
 
 function inviteLink(code: string, origin = location.origin): string {
@@ -105,7 +106,7 @@ export function LobbyView({
                   type="radio"
                   name="stock"
                   value={id}
-                  checked={room.settings.stock === id}
+                  checked={stockOf(room.settings) === id}
                   onChange={() => onSettings({ stock: id })}
                 />
                 <span>

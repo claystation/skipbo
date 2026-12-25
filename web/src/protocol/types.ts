@@ -49,9 +49,13 @@ export type StockPreset = 'classic' | 'quick'
 /** Turn timer: off, or 30 seconds per turn, restarted after every card. */
 export type TimerPreset = 'off' | '30s'
 
-/** The rules the host chose; they apply to every game in the room, rematches included. */
+/**
+ * The rules the host chose; they apply to every game in the room, rematches included.
+ * Which fields a game has depends on the game: `stock` is absent for a game without
+ * a stock setting. A missing `stock` means `classic`.
+ */
 export interface RoomSettings {
-  stock: StockPreset
+  stock?: StockPreset
   timer: TimerPreset
 }
 

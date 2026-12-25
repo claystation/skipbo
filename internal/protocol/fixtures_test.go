@@ -286,8 +286,10 @@ func TestParseClient(t *testing.T) {
 		`{"type":"set_settings","settings":{"stock":"quick","timer":"30s"}}`,
 		`{"type":"set_settings","settings":{"stock":"classic","timer":"off"}}`,
 		`{"type":"resume"}`,
-		`{"type":"set_settings","settings":{"stock":"quick"}}`, // timer omitted: unchanged
-		`{"type":"set_settings","settings":{"timer":"30s"}}`,   // stock omitted: unchanged
+		`{"type":"set_settings","settings":{"stock":"any game value"}}`, // presets are checked by the game
+		`{"type":"set_settings","settings":{"timer":"1h"}}`,             // ditto
+		`{"type":"set_settings","settings":{"stock":"quick"}}`,          // timer omitted: unchanged
+		`{"type":"set_settings","settings":{"timer":"30s"}}`,            // stock omitted: unchanged
 		`{"type":"react","reaction":"clap"}`,
 		`{"type":"react","reaction":"hurry_up"}`,
 		`{"type":"leave"}`,
@@ -322,8 +324,8 @@ func TestParseClient(t *testing.T) {
 		`{"type":"discard","handIndex":"0","pile":"0"}`,
 		`{"type":"react"}`,
 		`{"type":"set_settings"}`,
-		`{"type":"set_settings","settings":{"stock":"quick","timer":"1h"}}`,
-		`{"type":"set_settings","settings":{"stock":"huge"}}`,
+		`{"type":"set_settings","settings":{"stock":"` + strings.Repeat("x", 300) + `"}}`,
+		`{"type":"set_settings","settings":{"timer":"` + strings.Repeat("x", 300) + `"}}`,
 		`{"type":"set_settings","settings":{"stock":"quick","extra":1}}`,
 		`{"type":"react","reaction":"hello world"}`,
 		`{"type":"react","reaction":"CLAP"}`,
