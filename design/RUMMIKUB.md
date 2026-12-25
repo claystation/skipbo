@@ -1,6 +1,6 @@
 # The look of Clays Cijfer Polonaise
 
-Boards: [`export/rummikub-v1.html`](export/rummikub-v1.html). Open it in a browser; it needs nothing else. Status: **waiting for the owner's approval**.
+Boards: [`export/rummikub-v1.html`](export/rummikub-v1.html). Open it in a browser; it needs nothing else. Status: **approved by the owner on 2026-12-25**.
 
 ## Direction
 
