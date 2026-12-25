@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { GameView, RoomPlayer, RoomSettings } from '../protocol/types'
-import { describeRules, rulesBadge } from '../components/rules'
-import { AwardBadge, StatsTable } from './Recap'
+import { describeRules, rulesBadge } from '../games/skipbo/components/rules'
+import { AwardBadge, StatsTable } from '../games/skipbo/screens/Recap'
 
 export interface GameOverProps {
   view: GameView

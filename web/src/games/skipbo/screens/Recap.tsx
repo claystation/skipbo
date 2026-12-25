@@ -1,4 +1,4 @@
-import type { GameResult, PlayerStats } from '../protocol/types'
+import type { GameResult, PlayerStats } from '../../../protocol/types'
 import { describeAward } from './awards'
 
 interface Row {

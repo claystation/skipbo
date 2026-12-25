@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { Card as CardValue } from '../protocol/types'
+import type { Card as CardValue } from '../../../protocol/types'
 import { Card } from './Card'
 
 export interface DiscardViewerProps {

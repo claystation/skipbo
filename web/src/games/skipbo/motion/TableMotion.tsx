@@ -1,10 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Card } from '../components/Card'
-import { Toast } from '../components/Toast'
-import type { GameEvent } from '../net/store'
+import { Toast } from '../../../components/Toast'
+import type { GameEvent } from '../../../net/store'
 import { describeEvent } from './describe'
-import { useReducedMotion } from '../settings/settings'
-import { useRecent } from './useRecent'
+import { useReducedMotion } from '../../../settings/settings'
+import { useRecent } from '../../../motion/useRecent'
 
 export interface Motion {
   /** Events that led to the current snapshot. */

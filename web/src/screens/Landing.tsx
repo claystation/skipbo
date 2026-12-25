@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { DiscoBall } from '../components/DiscoBall'
+import { DiscoBall } from '../games/skipbo/components/DiscoBall'
 import { Icon } from '../components/Icon'
 import { useGame, useGameStore } from '../net/context'
 import { errorText } from '../net/errors'

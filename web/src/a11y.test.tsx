@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import axe from 'axe-core'
-import { GameTable } from './components/GameTable'
+import { GameTable } from './games/skipbo/components/GameTable'
 import { GameContext } from './net/context'
 import { fakeStore } from './net/testing'
 import fixtures from './protocol/fixtures/game-3p.json'

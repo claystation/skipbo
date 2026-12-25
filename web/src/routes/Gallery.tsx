@@ -1,12 +1,17 @@
 import { useState, type ReactNode } from 'react'
 import './gallery.css'
 import { AppRoot } from '../components/AppRoot'
-import { Card } from '../components/Card'
-import { DiscoBall } from '../components/DiscoBall'
-import { GameTable } from '../components/GameTable'
-import { Hand } from '../components/Hand'
-import { OpponentPanel } from '../components/OpponentPanel'
-import { BuildPile, DiscardPile, DrawPile, StockPile } from '../components/Pile'
+import { Card } from '../games/skipbo/components/Card'
+import { DiscoBall } from '../games/skipbo/components/DiscoBall'
+import { GameTable } from '../games/skipbo/components/GameTable'
+import { Hand } from '../games/skipbo/components/Hand'
+import { OpponentPanel } from '../games/skipbo/components/OpponentPanel'
+import {
+  BuildPile,
+  DiscardPile,
+  DrawPile,
+  StockPile,
+} from '../games/skipbo/components/Pile'
 import { Toast } from '../components/Toast'
 import { TurnIndicator } from '../components/TurnIndicator'
 import { fixtures } from '../protocol/fixtures'

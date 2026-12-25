@@ -8,7 +8,7 @@ import {
   STOCK_PRESETS,
   describeRules,
   stockOf,
-} from '../components/rules'
+} from '../games/skipbo/components/rules'
 
 function inviteLink(code: string, origin = location.origin): string {
   return `${origin}/r/${code}`

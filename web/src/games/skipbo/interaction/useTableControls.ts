@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ClientMessage, GameView } from '../protocol/types'
+import type { ClientMessage, GameView } from '../../../protocol/types'
 import {
   canPlay,
   cardAt,

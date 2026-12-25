@@ -1,6 +1,6 @@
-import { GameTable } from '../components/GameTable'
+import { GameTable } from '../games/skipbo/components/GameTable'
 import { GameOver } from './GameOver'
-import { useTableControls } from '../interaction/useTableControls'
+import { useTableControls } from '../games/skipbo/interaction/useTableControls'
 import { useGame, useGameStore } from '../net/context'
 import { errorText } from '../net/errors'
 import { useSettings } from '../settings/settings'

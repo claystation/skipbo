@@ -1,4 +1,4 @@
-import type { Award } from '../protocol/types'
+import type { Award } from '../../../protocol/types'
 
 /** How an award is shown: skill awards are gold, funny ones purple, fallbacks plain. */
 export type AwardTone = 'skill' | 'funny' | 'plain'

@@ -4,14 +4,14 @@ import type {
   ReactionId,
   RoomPlayer,
   RoomSettings,
-} from '../protocol/types'
-import type { ShownReaction } from '../net/store'
+} from '../../../protocol/types'
+import type { ShownReaction } from '../../../net/store'
 import { rulesBadge } from './rules'
-import { TurnClock } from './TurnClock'
-import { ReactionBubble } from './ReactionBubble'
-import { ReactionPicker } from './ReactionPicker'
-import { REACTIONS } from './reactions'
-import { useReactionBubbles } from './useReactionBubbles'
+import { TurnClock } from '../../../components/TurnClock'
+import { ReactionBubble } from '../../../components/ReactionBubble'
+import { ReactionPicker } from '../../../components/ReactionPicker'
+import { REACTIONS } from '../../../components/reactions'
+import { useReactionBubbles } from '../../../components/useReactionBubbles'
 import { Card } from './Card'
 import { DiscardViewer } from './DiscardViewer'
 import { Hand } from './Hand'
@@ -19,9 +19,9 @@ import { OpponentPanel } from './OpponentPanel'
 import { BuildPile, DiscardPile, DrawPile, StockPile } from './Pile'
 import type { TableControls } from '../interaction/useTableControls'
 import { TableMotion, type Motion } from '../motion/TableMotion'
-import { useRecent } from '../motion/useRecent'
-import { Toast } from './Toast'
-import { TurnIndicator } from './TurnIndicator'
+import { useRecent } from '../../../motion/useRecent'
+import { Toast } from '../../../components/Toast'
+import { TurnIndicator } from '../../../components/TurnIndicator'
 
 type PlayerInfo = Pick<RoomPlayer, 'name' | 'connected' | 'away'>
 

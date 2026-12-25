@@ -1,7 +1,11 @@
-import type { PlayerView, ReactionId, RoomPlayer } from '../protocol/types'
+import type {
+  PlayerView,
+  ReactionId,
+  RoomPlayer,
+} from '../../../protocol/types'
 import { Card } from './Card'
 import { DiscardPile, StockPile } from './Pile'
-import { ReactionBubble } from './ReactionBubble'
+import { ReactionBubble } from '../../../components/ReactionBubble'
 
 export interface OpponentPanelProps {
   player: Pick<RoomPlayer, 'name' | 'connected' | 'away'>

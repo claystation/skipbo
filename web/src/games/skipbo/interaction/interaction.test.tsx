@@ -1,12 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
-import { GameScreen } from '../screens/GameScreen'
-import { GameContext } from '../net/context'
-import { fakeStore } from '../net/testing'
-import game2p from '../protocol/fixtures/game-2p.json'
-import lobby from '../protocol/fixtures/lobby.json'
-import type { GameView, Room } from '../protocol/types'
+import { GameScreen } from '../../../screens/GameScreen'
+import { GameContext } from '../../../net/context'
+import { fakeStore } from '../../../net/testing'
+import game2p from '../../../protocol/fixtures/game-2p.json'
+import lobby from '../../../protocol/fixtures/lobby.json'
+import type { GameView, Room } from '../../../protocol/types'
 import { canPlay, parseSelection, parseTarget, resolveMove } from './moves'
 
 // Seat 0's turn, hand [3, 7, 0, 12, 5] over build piles of height [0, 2, 5, 11].

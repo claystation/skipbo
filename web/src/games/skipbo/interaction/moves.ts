@@ -1,4 +1,4 @@
-import type { Card, ClientMessage, GameView } from '../protocol/types'
+import type { Card, ClientMessage, GameView } from '../../../protocol/types'
 
 /** Where a card is picked up. */
 export type Selection =

@@ -1,4 +1,4 @@
-import type { GameEvent } from '../net/store'
+import type { GameEvent } from '../../../net/store'
 
 const cardName = (c?: number) => (c === 0 ? 'a Skip-Bo' : String(c))
 

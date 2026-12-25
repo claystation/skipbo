@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { fixtures } from '../protocol/fixtures'
 import type { GameView, ReactionId } from '../protocol/types'
 import type { ShownReaction } from '../net/store'
-import { GameTable } from './GameTable'
+import { GameTable } from '../games/skipbo/components/GameTable'
 import { BUBBLE_MS } from './useReactionBubbles'
 
 const msg = fixtures.game4p

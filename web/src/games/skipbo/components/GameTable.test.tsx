@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { fixtures } from '../protocol/fixtures'
-import type { GameView } from '../protocol/types'
+import { fixtures } from '../../../protocol/fixtures'
+import type { GameView } from '../../../protocol/types'
 import { GameTable } from './GameTable'
 
 function view(key: string): GameView {

@@ -7,8 +7,9 @@ Vite SPA, plain CSS with design tokens, no state library. It is built to `web/di
 - `net/client.ts` `GameClient`: typed WebSocket with exponential-backoff reconnect. It knows nothing about rooms and takes an injectable `createSocket` for tests.
 - `net/store.ts`: the single store, read through `useSyncExternalStore`. State is `status`, `session`, `room`, `view`, `events`, `seq`, `error`. On `hello` it sends `rejoin` if it holds a session. The session (`code`, `token`, `seat`) is persisted in `localStorage` under `skipbo.session`, always inside try/catch.
 - Every `game_state` is a **full snapshot**. `events` is replaced with each snapshot (the events that led to it) and `seq` increments, so consumers can tell a new snapshot from a re-render.
-- `motion/` animates by diffing consecutive snapshots; events are hints. `describeEvent` produces the text for live regions and the reduced-motion fallback, and every event must also be announced or toasted so nothing is animation-only.
-- `interaction/` select-then-target and drag. `canPlay` is a **client-side hint only**; the server decides, so never block a send on it and always handle the `error` message.
+- `games/skipbo/motion/` animates by diffing consecutive snapshots; events are hints. `describeEvent` produces the text for live regions and the reduced-motion fallback, and every event must also be announced or toasted so nothing is animation-only.
+- `games/skipbo/interaction/` select-then-target and drag. `canPlay` is a **client-side hint only**; the server decides, so never block a send on it and always handle the `error` message.
+- `games/skipbo/` holds the Skip-Bo-only UI: `components/` (cards, piles, table, hand, opponents, card backs, rules), `interaction/`, `motion/` and `screens/` (`Recap`, `awards`). Shared code (`components/`, `screens/`, `motion/useRecent`, `net/`, `protocol/`, `settings/`, `sound/`) stays outside it and must not import from `games/` without a reason.
 - Server messages are defined by `src/protocol/types.ts`, a hand-written mirror of `internal/protocol`. Update it together with the Go side (see the root `CLAUDE.md`).
 
 ## Fixtures
