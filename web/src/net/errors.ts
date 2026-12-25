@@ -1,7 +1,13 @@
 import type { ErrorCode } from '../protocol/types'
 
+/** Errors the page reports itself, not the server. */
+export type PageErrorCode = 'out_of_date'
+
+export type ClientErrorCode = ErrorCode | PageErrorCode
+
 /** Player-facing wording for server errors; `msg` from the server is for logs. */
-const messages: Partial<Record<ErrorCode, string>> = {
+const messages: Partial<Record<ClientErrorCode, string>> = {
+  out_of_date: 'This page is out of date. Refresh it.',
   room_not_found: 'No room with that code. Check it and try again.',
   room_full: 'That room is full (4 players).',
   game_started: 'That game has already started.',
@@ -15,6 +21,6 @@ const messages: Partial<Record<ErrorCode, string>> = {
   bad_token: 'Your seat is gone. Join the room again.',
 }
 
-export function errorText(code: ErrorCode, fallback: string): string {
+export function errorText(code: ClientErrorCode, fallback: string): string {
   return messages[code] ?? fallback
 }

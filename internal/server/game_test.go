@@ -39,29 +39,14 @@ func nextMove(view skipbo.View, turn int) map[string]any {
 				if s.kind != "stock" {
 					from["index"] = s.index
 				}
-				return map[string]any{"type": "play", "from": from, "to": b}
+				return map[string]any{"type": "move", "move": map[string]any{"kind": "play", "from": from, "to": b}}
 			}
 		}
 	}
 	if len(me.Hand) > 0 {
-		return map[string]any{"type": "discard", "handIndex": 0, "pile": turn % len(me.Discard)}
+		return map[string]any{"type": "move", "move": map[string]any{"kind": "discard", "handIndex": 0, "pile": turn % len(me.Discard)}}
 	}
-	return map[string]any{"type": "pass"}
-}
-
-// A whole game over real WebSockets: two bots play until one empties their stock pile.
-func TestCompleteGameOverWebSockets(t *testing.T) {
-	playWholeGame(t, func(m map[string]any) map[string]any { return m })
-}
-
-// The same game, with every move sent in the generic move message.
-func TestCompleteGameOverMoveMessages(t *testing.T) {
-	playWholeGame(t, func(m map[string]any) map[string]any {
-		kind := m["type"]
-		delete(m, "type")
-		m["kind"] = kind
-		return map[string]any{"type": "move", "move": m}
-	})
+	return map[string]any{"type": "move", "move": map[string]any{"kind": "pass"}}
 }
 
 // A move with an unknown field is refused and changes nothing: the same
@@ -101,9 +86,14 @@ func TestUnknownMoveFieldLeavesGameUnchanged(t *testing.T) {
 	}
 }
 
-// playWholeGame plays a game to the end with two bots. wrap turns each bot
-// move into the message to send.
-func playWholeGame(t *testing.T, wrap func(map[string]any) map[string]any) {
+// A whole game over real WebSockets: two bots play until one empties their stock pile.
+func TestCompleteGameOverWebSockets(t *testing.T) {
+	playWholeGame(t)
+}
+
+// playWholeGame plays a game to the end with two bots, sending every move in
+// the move message.
+func playWholeGame(t *testing.T) {
 	url := startRoomServer(t)
 	a, b := newClient(t, url), newClient(t, url)
 	a.send(map[string]any{"type": "create_room", "name": "Ada"})
@@ -141,7 +131,7 @@ func playWholeGame(t *testing.T, wrap func(map[string]any) map[string]any) {
 						return
 					}
 					if mv := nextMove(gs.View, turn); mv != nil {
-						c.send(wrap(mv))
+						c.send(mv)
 					}
 				}
 			}

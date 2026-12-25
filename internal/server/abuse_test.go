@@ -111,13 +111,16 @@ func TestMalformedAndHostileMessages(t *testing.T) {
 	hostile := []string{
 		`not json`, `null`, `[]`, `"play"`, `{}`, `{"type":1}`, `{"type":"play"}`,
 		`{"type":"play","from":{"kind":"hand","index":1e999},"to":0}`,
-		`{"type":"play","from":{"kind":"hand","index":1.5},"to":0}`,
-		`{"type":"play","from":{"kind":"hand","index":-1},"to":0}`,
-		`{"type":"play","from":{"kind":"hand","index":9223372036854775807},"to":0}`,
-		`{"type":"play","from":{"kind":"stock"},"to":99999}`,
-		`{"type":"play","from":null,"to":null}`,
-		`{"type":"discard","handIndex":-5,"pile":-5}`,
-		`{"type":"discard","handIndex":"0","pile":"0"}`,
+		`{"type":"move","move":{"kind":"play","from":{"kind":"hand","index":1e999},"to":0}}`,
+		`{"type":"move","move":{"kind":"play","from":{"kind":"hand","index":1.5},"to":0}}`,
+		`{"type":"move","move":{"kind":"play","from":{"kind":"hand","index":-1},"to":0}}`,
+		`{"type":"move","move":{"kind":"play","from":{"kind":"hand","index":9223372036854775807},"to":0}}`,
+		`{"type":"move","move":{"kind":"play","from":{"kind":"stock"},"to":99999}}`,
+		`{"type":"move","move":{"kind":"play","from":null,"to":null}}`,
+		`{"type":"move","move":{"kind":"discard","handIndex":-5,"pile":-5}}`,
+		`{"type":"move","move":{"kind":"discard","handIndex":"0","pile":"0"}}`,
+		`{"type":"move"}`,
+		`{"type":"move","move":null}`,
 		`{"type":"create_room","name":"` + strings.Repeat("x", 300) + `"}`,
 		`{"type":"join_room","name":"Bo","code":"` + strings.Repeat("Z", 300) + `"}`,
 		`{"type":"leave","extra":{"a":{"b":{"c":[]}}}}`,
@@ -136,8 +139,8 @@ func TestMalformedAndHostileMessages(t *testing.T) {
 	}
 	// Moves with out-of-range indexes are refused by the engine and change nothing.
 	for _, who := range []*testClient{host, guest} {
-		who.send(map[string]any{"type": "discard", "handIndex": 999, "pile": 999})
-		who.send(map[string]any{"type": "play", "from": map[string]any{"kind": "hand", "index": 999}, "to": 999})
+		who.send(map[string]any{"type": "move", "move": map[string]any{"kind": "discard", "handIndex": 999, "pile": 999}})
+		who.send(map[string]any{"type": "move", "move": map[string]any{"kind": "play", "from": map[string]any{"kind": "hand", "index": 999}, "to": 999}})
 		for range 2 {
 			if e := who.until("error"); e["code"] != protocol.ErrIllegalMove && e["code"] != protocol.ErrNotYourTurn {
 				t.Errorf("error = %v", e)

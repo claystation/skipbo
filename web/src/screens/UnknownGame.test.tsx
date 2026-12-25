@@ -1,4 +1,6 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { vi } from 'vitest'
 import { GameContext } from '../net/context'
 import { fakeStore } from '../net/testing'
 import game2p from '../protocol/fixtures/game-2p.json'
@@ -34,5 +36,21 @@ describe('a game this page does not know', () => {
       'This game needs a newer version of the page',
     )
     expect(screen.getByRole('button', { name: 'Reload' })).toBeEnabled()
+  })
+})
+
+describe('leaving a game this page does not know', () => {
+  it('offers to leave the room, which asks the store to leave', async () => {
+    const { store } = fakeStore({
+      room: { ...(lobby.room as Room), game, phase: 'playing' },
+    })
+    const leave = vi.spyOn(store, 'leave')
+    render(
+      <GameContext.Provider value={store}>
+        <GameScreen />
+      </GameContext.Provider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Leave room' }))
+    expect(leave).toHaveBeenCalledOnce()
   })
 })

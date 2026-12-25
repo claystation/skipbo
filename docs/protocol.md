@@ -1,8 +1,10 @@
-# Wire protocol (version 1)
+# Wire protocol (version 2)
 
 The contract between the Go server, the React frontend and the Claude Design fixtures. The Go source of truth is [`internal/protocol`](../internal/protocol/protocol.go); the TypeScript mirror is [`web/src/protocol/types.ts`](../web/src/protocol/types.ts). Real server output for every screen state lives in [`web/src/protocol/fixtures`](../web/src/protocol/fixtures) and is verified by `go test ./internal/protocol` (regenerate with `-update`).
 
 Bump `Version` on any breaking change. Additive changes (new optional fields, new event kinds) are not breaking, so clients must ignore unknown fields and event kinds.
+
+Version 2 removed the `play`, `discard` and `pass` messages. Send `move` instead, with the same fields inside `move`. A client that still sends them gets `bad_request`.
 
 ## Transport
 
@@ -17,9 +19,6 @@ One WebSocket per player at `/ws`. Every frame is a single JSON text message wit
 | `rejoin`      | `code`, `token`                                       | Resume a seat after a refresh or dropped connection.     |
 | `start_game`  |                                                       | Host only: start with 2–4 players.                       |
 | `move`        | `move` (a JSON object)                                | Make a move in the room's game. The shape of `move` depends on the game; see Moves below. Every game's moves go through this message. |
-| `play`        | `from: {kind, index?}`, `to`                         | **Deprecated**, Skip-Bo only: send `move` with `kind: "play"` instead. Play a card onto build pile `to` (0–3). |
-| `discard`     | `handIndex`, `pile`                                   | **Deprecated**, Skip-Bo only: send `move` with `kind: "discard"` instead. Discard a hand card on own discard pile; ends the turn. |
-| `pass`        |                                                       | **Deprecated**, Skip-Bo only: send `move` with `kind: "pass"` instead. End the turn with an empty hand (only possible when the draw pile is exhausted). |
 | `rematch`     |                                                       | After a game ends: mark yourself ready for another game. When every connected player is ready (at least 2), the next game starts at once. Repeating it is harmless. |
 | `react`       | `reaction`                                            | During a running game: show a quick reaction to everyone. `reaction` is one of `clap`, `wow`, `upside_down`, `nice_one`, `hurry_up` (clients choose the emoji or label). Rate limited per seat (burst of 3, then 1 per second, else `rate_limited`); refused with `not_in_game` outside a running game. A reaction also brings back a seat the server was playing for after timeouts. Never stored or logged. |
 | `set_settings` | `settings` (`{stock, timer}`)                       | Host only, in the lobby: choose the rules for the room. Which settings a game has, and the values they take, depend on the game (`room.game`). Skip-Bo has `settings.stock`, `classic` (30 stock cards, the official rules) or `quick` (15), and `settings.timer`, `off` or `30s` (see Turn timer below). The server only checks the shape of `settings` (at most 256 bytes per string, no unknown fields); the room's game decides which fields and values are allowed. Each field may be omitted to keep the room's current value, so a client sends only the rule that changed. Applies to every game in the room, rematches included. `not_host` for anyone else, `game_started` once a game has begun, `bad_request` for a value the game does not allow. Everyone gets the new `room_state`. The server's `-stock-size` testing flag overrides the preset. |

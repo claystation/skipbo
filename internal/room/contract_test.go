@@ -59,10 +59,10 @@ func TestGameEndingInAutoMoveFinishesTheRoomAndAllowsARematch(t *testing.T) {
 	r.exec(func() { r.def, r.settings = fakeDef{}, protocol.Settings{} })
 	ps[0].do(protocol.StartGame, "", "")
 	ps[2].do(protocol.Leave, "", "") // the server plays for Cy from now on
-	ps[0].do(protocol.Pass, "", "")
+	ps[0].s.Handle(passMsg())
 	n := len(ps[0].conn.all())
 
-	ps[1].do(protocol.Pass, "", "") // now it is Cy's turn: the server's move ends the game
+	ps[1].s.Handle(passMsg()) // now it is Cy's turn: the server's move ends the game
 
 	want := []string{"event:turn_changed", protocol.TypeGameState,
 		"event:game_over", protocol.TypeRoomState, protocol.TypeGameState}
