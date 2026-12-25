@@ -55,7 +55,8 @@ func checkSimState(t testing.TB, g *rummikub.Game) {
 	}
 	res := g.ViewFor(-1).Result
 	if res == nil {
-		t.Fatalf("finished game has no result")
+		t.Fatal("finished game has no result")
+		return // staticcheck does not know that testing.TB's Fatal never returns
 	}
 	sum := 0
 	for _, s := range res.Stats {
