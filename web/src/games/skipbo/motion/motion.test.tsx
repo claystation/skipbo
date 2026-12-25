@@ -2,11 +2,11 @@ import { render, screen } from '@testing-library/react'
 import { vi } from 'vitest'
 import { GameTable } from '../components/GameTable'
 import game2p from '../../../protocol/fixtures/game-2p.json'
-import type { GameView } from '../../../protocol/types'
+import type { SkipboView } from '../../../protocol/types'
 import type { GameEvent } from '../../../net/store'
 import { describeEvent } from './describe'
 
-const view = game2p.view as GameView
+const view = game2p.view as SkipboView
 const players = [
   { name: 'Ada', connected: true, away: false },
   { name: 'Bo', connected: true, away: false },

@@ -1,7 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import './gallery.css'
 import { AppRoot } from '../components/AppRoot'
-import { skipbo } from '../games/skipbo'
+import { skipbo } from '../games/registry'
 import { Card } from '../games/skipbo/components/Card'
 import { DiscoBall } from '../games/skipbo/components/DiscoBall'
 import { GameTable } from '../games/skipbo/components/GameTable'
@@ -27,7 +27,7 @@ import { JoinScreen } from './Join'
 import { sampleGames } from './sampleGames'
 import type {
   GameId,
-  GameView,
+  SkipboView,
   RoomPlayer,
   RoomSettings,
 } from '../protocol/types'
@@ -59,10 +59,10 @@ function names(n: number): RoomPlayer[] {
   }))
 }
 
-function view(key: string): GameView {
+function view(key: string): SkipboView {
   const msg = fixtures[key]
   if (msg.type !== 'game_state') throw new Error(`${key} is not game_state`)
-  return msg.view
+  return msg.view as SkipboView
 }
 
 function room(key: string) {
@@ -106,7 +106,7 @@ export function Gallery() {
 
   const table = (
     title: string,
-    v: GameView,
+    v: SkipboView,
     players: RoomPlayer[],
     rules?: RoomSettings,
   ) => (
@@ -129,7 +129,7 @@ export function Gallery() {
     </Section>
   )
 
-  const gameOver = (title: string, v: GameView, players: RoomPlayer[]) => (
+  const gameOver = (title: string, v: SkipboView, players: RoomPlayer[]) => (
     <Section title={title} stage>
       <AppRoot theme={theme} game={skipbo.id} {...size}>
         <GameOver

@@ -1,0 +1,46 @@
+{
+  "type": "game_state",
+  "view": {
+    "game": "rummikub",
+    "you": 0,
+    "players": [
+      {
+        "rackCount": 10,
+        "rack": [
+          79,
+          85,
+          27,
+          16,
+          87,
+          19,
+          37,
+          5,
+          100,
+          33
+        ],
+        "opened": true
+      },
+      {
+        "rackCount": 18,
+        "rack": null,
+        "opened": false
+      }
+    ],
+    "table": [
+      [
+        25,
+        90,
+        64
+      ],
+      [
+        68,
+        29,
+        104
+      ]
+    ],
+    "pool": 72,
+    "current": 0,
+    "winner": null,
+    "result": null
+  }
+}

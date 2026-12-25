@@ -1,0 +1,245 @@
+{
+  "type": "game_state",
+  "view": {
+    "game": "rummikub",
+    "you": 0,
+    "players": [
+      {
+        "rackCount": 0,
+        "rack": [],
+        "opened": true
+      },
+      {
+        "rackCount": 1,
+        "rack": null,
+        "opened": true
+      },
+      {
+        "rackCount": 2,
+        "rack": null,
+        "opened": true
+      },
+      {
+        "rackCount": 1,
+        "rack": null,
+        "opened": true
+      }
+    ],
+    "table": [
+      [
+        39,
+        40,
+        93,
+        94,
+        43,
+        96
+      ],
+      [
+        44,
+        45,
+        98,
+        47
+      ],
+      [
+        46,
+        99,
+        48
+      ],
+      [
+        49,
+        50,
+        103
+      ],
+      [
+        101,
+        102,
+        51
+      ],
+      [
+        70,
+        71,
+        72,
+        73
+      ],
+      [
+        20,
+        21,
+        74,
+        23,
+        76
+      ],
+      [
+        75,
+        24,
+        77
+      ],
+      [
+        26,
+        79,
+        28,
+        81
+      ],
+      [
+        27,
+        80,
+        29,
+        82,
+        83
+      ],
+      [
+        31,
+        84,
+        33,
+        86
+      ],
+      [
+        85,
+        34,
+        35,
+        88,
+        89
+      ],
+      [
+        36,
+        37,
+        38
+      ],
+      [
+        87,
+        100,
+        105,
+        22
+      ],
+      [
+        25,
+        64,
+        104,
+        90
+      ],
+      [
+        17,
+        56,
+        30,
+        95
+      ],
+      [
+        58,
+        32,
+        97,
+        19
+      ],
+      [
+        52,
+        1,
+        2,
+        3
+      ],
+      [
+        0,
+        53,
+        54
+      ],
+      [
+        55,
+        4,
+        5
+      ],
+      [
+        57,
+        6,
+        7
+      ],
+      [
+        8,
+        61,
+        10,
+        11
+      ],
+      [
+        91,
+        92,
+        41,
+        42
+      ],
+      [
+        65,
+        14,
+        67,
+        16
+      ],
+      [
+        66,
+        15,
+        68,
+        69,
+        18
+      ]
+    ],
+    "pool": 4,
+    "current": 0,
+    "winner": 0,
+    "result": {
+      "reason": "empty_rack",
+      "stats": [
+        {
+          "score": 32,
+          "tilesPlayed": 26,
+          "setsLaid": 3,
+          "tilesMoved": 15,
+          "jokersPlayed": 2,
+          "tilesDrawn": 12,
+          "mostInTurn": 6,
+          "tilesLeft": 0
+        },
+        {
+          "score": -12,
+          "tilesPlayed": 26,
+          "setsLaid": 3,
+          "tilesMoved": 6,
+          "jokersPlayed": 0,
+          "tilesDrawn": 13,
+          "mostInTurn": 6,
+          "tilesLeft": 1
+        },
+        {
+          "score": -12,
+          "tilesPlayed": 23,
+          "setsLaid": 2,
+          "tilesMoved": 15,
+          "jokersPlayed": 0,
+          "tilesDrawn": 11,
+          "mostInTurn": 6,
+          "tilesLeft": 2
+        },
+        {
+          "score": -8,
+          "tilesPlayed": 23,
+          "setsLaid": 2,
+          "tilesMoved": 9,
+          "jokersPlayed": 0,
+          "tilesDrawn": 10,
+          "mostInTurn": 5,
+          "tilesLeft": 1
+        }
+      ],
+      "awards": [
+        {
+          "id": "table_turner",
+          "value": 15
+        },
+        {
+          "id": "big_drop",
+          "value": 6
+        },
+        {
+          "id": "long_train",
+          "value": 7
+        },
+        {
+          "id": "almost_there",
+          "value": 1
+        }
+      ]
+    }
+  }
+}

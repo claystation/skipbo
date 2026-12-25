@@ -2,19 +2,19 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
-import { skipbo } from '../games/skipbo'
+import { skipbo } from '../games/registry'
 import { GameContext } from '../net/context'
 import { fakeStore } from '../net/testing'
 import gameOver from '../protocol/fixtures/game-over.json'
 import gameOver4p from '../protocol/fixtures/game-over-4p.json'
 import lobby from '../protocol/fixtures/lobby.json'
-import type { GameView, Room } from '../protocol/types'
+import type { SkipboView, Room } from '../protocol/types'
 import { GameOver } from './GameOver'
 import { GameScreen } from './GameScreen'
 
-const view = gameOver.view as GameView
+const view = gameOver.view as SkipboView
 // The fixture is a two-player game; the roster tests need a third seat.
-const view3: GameView = {
+const view3: SkipboView = {
   ...view,
   players: [...view.players, view.players[1]],
 }
@@ -43,7 +43,7 @@ function renderOver(
   )
 }
 
-const view4 = gameOver4p.view as GameView
+const view4 = gameOver4p.view as SkipboView
 const players4 = ['Ada', 'Bo', 'Cy', 'Di'].map((name) => ({
   name,
   connected: true,
@@ -84,7 +84,7 @@ describe('GameOver', () => {
   })
 
   it('falls back to the stock list for a malformed result', () => {
-    renderOver({ view: { ...view, result: {} as GameView['result'] } })
+    renderOver({ view: { ...view, result: {} as SkipboView['result'] } })
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.getAllByRole('listitem')).toHaveLength(view.players.length)
   })
@@ -93,7 +93,7 @@ describe('GameOver', () => {
     const bad = {
       stats: [null, null],
       awards: [null, null],
-    } as unknown as GameView['result']
+    } as unknown as SkipboView['result']
     renderOver({ view: { ...view, result: bad } })
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.getAllByRole('listitem')).toHaveLength(view.players.length)

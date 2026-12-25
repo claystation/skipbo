@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import axe from 'axe-core'
 import { MemoryRouter } from 'react-router-dom'
-import { skipbo } from './games/skipbo'
+import { skipbo } from './games/registry'
 import { GameTable } from './games/skipbo/components/GameTable'
 import { GameContext } from './net/context'
 import { fakeStore } from './net/testing'
@@ -10,7 +10,7 @@ import game2p from './protocol/fixtures/game-2p.json'
 import game4p from './protocol/fixtures/game-4p.json'
 import gameOver from './protocol/fixtures/game-over.json'
 import lobby from './protocol/fixtures/lobby.json'
-import type { GameView, Room } from './protocol/types'
+import type { SkipboView, Room } from './protocol/types'
 import { GameOver } from './screens/GameOver'
 import { GameLanding } from './screens/GameLanding'
 import { LobbyView } from './screens/Lobby'
@@ -64,7 +64,7 @@ describe('accessibility (axe)', () => {
     ['3p', fixtures],
     ['4p', game4p],
   ])('the %s table has no violations', async (_, f) => {
-    const view = f.view as GameView
+    const view = f.view as SkipboView
     const { container } = render(
       <GameTable
         view={view}
@@ -79,7 +79,7 @@ describe('accessibility (axe)', () => {
     const { container } = render(
       <GameOver
         module={skipbo}
-        view={gameOver.view as GameView}
+        view={gameOver.view as SkipboView}
         players={names.map((n, i) => ({ ...n, ready: i === 0 }))}
         host={0}
         onRematch={() => {}}

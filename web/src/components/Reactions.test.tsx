@@ -1,14 +1,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fixtures } from '../protocol/fixtures'
-import type { GameView, ReactionId } from '../protocol/types'
+import type { SkipboView, ReactionId } from '../protocol/types'
 import type { ShownReaction } from '../net/store'
 import { GameTable } from '../games/skipbo/components/GameTable'
 import { BUBBLE_MS } from './useReactionBubbles'
 
 const msg = fixtures.game4p
 if (msg.type !== 'game_state') throw new Error('fixture')
-const view: GameView = msg.view // seat 0 is you; Bo, Cy and Dee are opponents
+const view = msg.view as SkipboView // seat 0 is you; Bo, Cy and Dee are opponents
 const players = ['Ada', 'Bo', 'Cy', 'Dee'].map((name) => ({
   name,
   connected: true,

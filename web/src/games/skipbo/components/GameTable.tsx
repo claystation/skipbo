@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import type {
-  GameView,
+  SkipboView,
   ReactionId,
   RoomPlayer,
   RoomSettings,
@@ -26,7 +26,7 @@ import { TurnIndicator } from '../../../components/TurnIndicator'
 type PlayerInfo = Pick<RoomPlayer, 'name' | 'connected' | 'away'>
 
 export interface GameTableProps {
-  view: GameView
+  view: SkipboView
   /** Indexed by seat. */
   players: PlayerInfo[]
   code: string

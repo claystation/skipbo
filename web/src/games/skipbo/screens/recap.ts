@@ -1,8 +1,9 @@
+import type { SkipboView } from '../../../protocol/types'
 import type { GameModule } from '../../types'
 import { describeAward } from './awards'
 
 /** What the shared game-over screen says about a finished Skip-Bo game. */
-export const recap: GameModule['recap'] = {
+export const recap: GameModule<SkipboView>['recap'] = {
   winnerLine: (_, winner, youWon) =>
     `${youWon ? 'You' : winner} emptied the stock pile first.`,
   // Fewest stock cards left first: that is how close each player came.

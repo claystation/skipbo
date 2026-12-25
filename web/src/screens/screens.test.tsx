@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
-import { skipbo } from '../games/skipbo'
+import { skipbo } from '../games/registry'
 import { GameContext } from '../net/context'
 import { fakeStore } from '../net/testing'
 import type { State } from '../net/store'

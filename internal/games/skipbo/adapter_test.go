@@ -127,6 +127,10 @@ func TestApplySettings(t *testing.T) {
 		{"back to classic", quick, protocol.Settings{Stock: protocol.StockClassic}, base, false},
 		{"unknown stock", base, protocol.Settings{Stock: "huge"}, base, true},
 		{"unknown timer", base, protocol.Settings{Timer: "10s"}, base, true},
+		{"60s timer is Rummikub only", base, protocol.Settings{Timer: protocol.Timer60}, base, true},
+		{"120s timer is Rummikub only", base, protocol.Settings{Timer: protocol.Timer120}, base, true},
+		{"tiles is Rummikub only", base, protocol.Settings{Tiles: protocol.TilesQuick}, base, true},
+		{"tiles with a valid stock", quick, protocol.Settings{Stock: protocol.StockClassic, Tiles: protocol.TilesClassic}, quick, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

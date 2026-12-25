@@ -8,8 +8,11 @@ export const PROTOCOL_VERSION = 2
 /** 1-12, or 0 for a Skip-Bo wild. */
 export type Card = number
 
-/** The games a room can play. Skip-Bo is the only one so far (see docs/PLATFORM.md). */
-export type GameId = 'skipbo'
+/** The games a room can play (see docs/PLATFORM.md). */
+export type GameId = 'skipbo' | 'rummikub'
+
+/** 0-105; see docs/rummikub.md for what an id means. */
+export type TileId = number
 
 // ---- client → server ----
 
@@ -24,7 +27,7 @@ export type ClientMessage =
   | { type: 'join_room'; name: string; code: string }
   | { type: 'rejoin'; code: string; token: string }
   | { type: 'start_game' }
-  | { type: 'move'; move: SkipboMove }
+  | { type: 'move'; move: SkipboMove | RummikubMove }
   | { type: 'rematch' }
   | { type: 'react'; reaction: ReactionId }
   | { type: 'set_settings'; settings: Partial<RoomSettings> }
@@ -40,6 +43,13 @@ export type SkipboMove =
   | { kind: 'discard'; handIndex: number; pile: number }
   | { kind: 'pass' }
 
+/**
+ * A Rummikub move, the `move` field of a `move` message. A run is listed low to
+ * high; a group in any order. See docs/protocol.md and docs/rummikub.md.
+ */
+export type RummikubMove =
+  { kind: 'play'; sets: TileId[][] } | { kind: 'draw' } | { kind: 'pass' }
+
 /** Quick reactions a player can send during a game; see docs/protocol.md. */
 export const REACTION_IDS = [
   'clap',
@@ -53,8 +63,14 @@ export type ReactionId = (typeof REACTION_IDS)[number]
 /** The stock-size presets a host can pick: classic = 30 stock cards, quick = 15. */
 export type StockPreset = 'classic' | 'quick'
 
-/** Turn timer: off, or 30 seconds per turn, restarted after every card. */
-export type TimerPreset = 'off' | '30s'
+/** Rummikub tile set: classic = 14 tiles each to start, quick = 10. */
+export type TilesPreset = 'classic' | 'quick'
+
+/**
+ * Turn timer: off, or seconds per turn. 30s is Skip-Bo only and restarts after
+ * every card; 60s and 120s are Rummikub only.
+ */
+export type TimerPreset = 'off' | '30s' | '60s' | '120s'
 
 /**
  * The rules the host chose; they apply to every game in the room, rematches included.
@@ -63,6 +79,8 @@ export type TimerPreset = 'off' | '30s'
  */
 export interface RoomSettings {
   stock?: StockPreset
+  /** Rummikub only; absent for other games. */
+  tiles?: TilesPreset
   timer: TimerPreset
 }
 
@@ -95,7 +113,7 @@ export interface Room {
   settings: RoomSettings
 }
 
-export interface PlayerView {
+export interface SkipboPlayerView {
   stockCount: number
   /** null when the stock pile is empty. */
   stockTop: Card | null
@@ -106,8 +124,8 @@ export interface PlayerView {
   discard: Card[][]
 }
 
-/** Counts for one player, shown on the game-over screen. */
-export interface PlayerStats {
+/** Counts for one Skip-Bo player, shown on the game-over screen. */
+export interface SkipboStats {
   /** Cards played onto build piles, from any source. */
   cardsPlayed: number
   stockPlayed: number
@@ -131,18 +149,18 @@ export interface Award {
   card?: Card
 }
 
-/** Recap of a finished game; both arrays are indexed by seat. */
-export interface GameResult {
-  stats: PlayerStats[]
+/** Recap of a finished Skip-Bo game; both arrays are indexed by seat. */
+export interface SkipboResult {
+  stats: SkipboStats[]
   awards: Award[]
 }
 
-export interface GameView {
-  /** Which game this view belongs to; always 'skipbo' for now. */
-  game: GameId
+export interface SkipboView {
+  /** Which game this view belongs to. */
+  game: 'skipbo'
   /** The recipient's seat. */
   you: number
-  players: PlayerView[]
+  players: SkipboPlayerView[]
   /** Height of each build pile, which is also its top number (0 = empty). */
   build: number[]
   drawCount: number
@@ -151,8 +169,63 @@ export interface GameView {
   /** Winning seat, or null while the game is running. */
   winner: number | null
   /** Stats and awards; null until the game has a winner. */
-  result: GameResult | null
+  result: SkipboResult | null
 }
+
+export interface RummikubPlayerView {
+  rackCount: number
+  /** The recipient's own rack (possibly empty); null for every other player. */
+  rack: TileId[] | null
+  /** Has made the opening play. */
+  opened: boolean
+}
+
+/** Counts for one Rummikub player, shown on the game-over screen. */
+export interface RummikubStats {
+  score: number
+  /** Tiles from the rack to the table. */
+  tilesPlayed: number
+  /** Sets made only of own rack tiles. */
+  setsLaid: number
+  /** Table tiles rearranged. */
+  tilesMoved: number
+  /** Jokers played from the rack. */
+  jokersPlayed: number
+  tilesDrawn: number
+  /** Most tiles played in one turn. */
+  mostInTurn: number
+  /** On the rack at the end. */
+  tilesLeft: number
+}
+
+/** Recap of a finished Rummikub game; both arrays are indexed by seat. */
+export interface RummikubResult {
+  /** An emptied rack, or every player passing in a row with the pool empty. */
+  reason: 'empty_rack' | 'blocked'
+  stats: RummikubStats[]
+  awards: Award[]
+}
+
+export interface RummikubView {
+  /** Which game this view belongs to. */
+  game: 'rummikub'
+  /** The recipient's seat. */
+  you: number
+  players: RummikubPlayerView[]
+  /** Every set on the table, in order; [] when empty. */
+  table: TileId[][]
+  /** Tiles left in the pool. */
+  pool: number
+  /** Seat whose turn it is. */
+  current: number
+  /** Winning seat, or null while the game is running. */
+  winner: number | null
+  /** Stats and awards; null until the game has a winner. */
+  result: RummikubResult | null
+}
+
+/** A game's view; the `game` field tells them apart. */
+export type GameView = SkipboView | RummikubView
 
 export type EventKind =
   | 'card_played'
@@ -166,6 +239,9 @@ export type EventKind =
   | 'player_left'
   | 'reaction'
   | 'turn_timeout'
+  | 'tiles_played'
+  | 'tile_drawn'
+  | 'turn_passed'
 
 export type ErrorCode =
   | 'bad_request'
@@ -202,6 +278,8 @@ export type ServerMessage =
       /** Build pile for card_played/pile_cleared, discard pile for card_discarded. */
       pile?: number
       card?: Card
+      /** For kind 'tiles_played': how many tiles the seat put on the table. */
+      count?: number
       /** For kind 'reaction'; `seat` is the sender. */
       reaction?: ReactionId
     }

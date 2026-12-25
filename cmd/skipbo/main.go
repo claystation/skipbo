@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/claystation/skipbo/internal/games"
+	"github.com/claystation/skipbo/internal/games/rummikub"
 	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/room"
 	"github.com/claystation/skipbo/internal/server"
@@ -60,12 +61,20 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	// production deployment (shared env file, copied compose file) unnoticed.
 	fs.Int64Var(&rooms.Seed, "seed", 0, "testing only: fixed shuffle seed for every game (0 = random)")
 	fs.IntVar(&rooms.Testing.SkipboStock, "stock-size", 0, "testing only: stock pile size for every game, overriding the host's rules preset (0 = use the preset)")
+	fs.IntVar(&rooms.Testing.RummikubRack, "rummikub-rack", 0, "testing only: tiles per rack at the deal in every Rummikub game, overriding the host's tiles preset (0 = use the preset)")
+	fs.IntVar(&rooms.Testing.RummikubMeld, "rummikub-meld", 0, "testing only: opening meld points in every Rummikub game (0 = the rules' 30)")
 	fs.DurationVar(&rooms.TurnTimeout, "turn-timeout", 0, "testing only: turn length in rooms with the turn timer on (0 = 30s)")
 	if err := fs.Parse(args); err != nil {
 		return settings{}, err
 	}
 	if rooms.GraceTimeout <= 0 || rooms.IdleTimeout <= 0 {
 		return settings{}, errors.New("-grace and -idle must be positive")
+	}
+	if rooms.Testing.RummikubRack < 0 {
+		return settings{}, errors.New("-rummikub-rack must not be negative")
+	}
+	if rooms.Testing.RummikubMeld < 0 {
+		return settings{}, errors.New("-rummikub-meld must not be negative")
 	}
 	if rooms.TurnTimeout < 0 {
 		return settings{}, errors.New("-turn-timeout must not be negative")
@@ -81,6 +90,16 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 			o := games.Options{Players: n, First: -1, Settings: def.DefaultSettings(), Testing: rooms.Testing}
 			if _, err := def.New(o); err != nil {
 				return settings{}, fmt.Errorf("-stock-size %d: %w", rooms.Testing.SkipboStock, err)
+			}
+		}
+	}
+	if rooms.Testing.RummikubRack > 0 || rooms.Testing.RummikubMeld > 0 {
+		def := rummikub.Definition{}
+		lo, hi := def.Players()
+		for n := lo; n <= hi; n++ {
+			o := games.Options{Players: n, First: -1, Settings: def.DefaultSettings(), Testing: rooms.Testing}
+			if _, err := def.New(o); err != nil {
+				return settings{}, fmt.Errorf("-rummikub-rack %d -rummikub-meld %d: %w", rooms.Testing.RummikubRack, rooms.Testing.RummikubMeld, err)
 			}
 		}
 	}
@@ -133,9 +152,12 @@ func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: set.logLevel}))
 	slog.SetDefault(log)
 
-	if set.rooms.Seed != 0 || set.rooms.Testing.SkipboStock != 0 || set.rooms.TurnTimeout != 0 {
-		log.Warn("test settings active: games use a fixed shuffle seed, a non-standard stock size and/or a shortened turn timer",
-			"seed", set.rooms.Seed, "stockSize", set.rooms.Testing.SkipboStock, "turnTimeout", set.rooms.TurnTimeout)
+	if set.rooms.Seed != 0 || set.rooms.Testing.SkipboStock != 0 || set.rooms.Testing.RummikubRack != 0 ||
+		set.rooms.Testing.RummikubMeld != 0 || set.rooms.TurnTimeout != 0 {
+		log.Warn("test settings active: games use a fixed shuffle seed, a non-standard stock size, rack size or opening meld and/or a shortened turn timer",
+			"seed", set.rooms.Seed, "stockSize", set.rooms.Testing.SkipboStock,
+			"rummikubRack", set.rooms.Testing.RummikubRack, "rummikubMeld", set.rooms.Testing.RummikubMeld,
+			"turnTimeout", set.rooms.TurnTimeout)
 	}
 	for _, name := range ignoredEnv(os.Getenv) {
 		log.Warn("ignoring removed environment variable; use the -seed / -stock-size / -turn-timeout flags (testing only)", "name", name)

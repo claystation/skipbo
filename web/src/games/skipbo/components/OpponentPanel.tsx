@@ -1,5 +1,5 @@
 import type {
-  PlayerView,
+  SkipboPlayerView,
   ReactionId,
   RoomPlayer,
 } from '../../../protocol/types'
@@ -9,7 +9,7 @@ import { ReactionBubble } from '../../../components/ReactionBubble'
 
 export interface OpponentPanelProps {
   player: Pick<RoomPlayer, 'name' | 'connected' | 'away'>
-  view: PlayerView
+  view: SkipboPlayerView
   seat: number
   current?: boolean
   /** Grid area on the table (`top`, `left`, `right`, `tl`, `tr`). */

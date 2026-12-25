@@ -56,6 +56,9 @@ func TestParseSettings(t *testing.T) {
 		{"test knobs", []string{"-seed", "42", "-stock-size", "3", "-turn-timeout", "2s"}, nil, want(func(s *settings) {
 			s.rooms.Seed, s.rooms.Testing.SkipboStock, s.rooms.TurnTimeout = 42, 3, 2*time.Second
 		})},
+		{"rummikub knobs", []string{"-rummikub-rack", "5", "-rummikub-meld", "12"}, nil, want(func(s *settings) {
+			s.rooms.Testing.RummikubRack, s.rooms.Testing.RummikubMeld = 5, 12
+		})},
 		{"test knobs ignore env", nil, map[string]string{"SKIPBO_SEED": "7", "SKIPBO_STOCK_SIZE": "2"}, want(nil)},
 		{"malformed test env is ignored", nil, map[string]string{"SKIPBO_SEED": "abc"}, want(nil)},
 	}
@@ -65,7 +68,7 @@ func TestParseSettings(t *testing.T) {
 			t.Errorf("%s: got %+v, %v; want %+v", tc.name, got, err, tc.want)
 		}
 	}
-	for _, args := range [][]string{{"extra"}, {"-log-level", "loud"}, {"-grace", "0s"}, {"-idle", "-1m"}, {"-stock-size", "-1"}, {"-turn-timeout", "-1s"}, {"-stock-size", "999"}, {"-stock-size", "40"}, {"-addr", ":8080", "-metrics-addr", ":8080"}} {
+	for _, args := range [][]string{{"extra"}, {"-log-level", "loud"}, {"-grace", "0s"}, {"-idle", "-1m"}, {"-stock-size", "-1"}, {"-turn-timeout", "-1s"}, {"-stock-size", "999"}, {"-stock-size", "40"}, {"-rummikub-rack", "-1"}, {"-rummikub-meld", "-1"}, {"-rummikub-rack", "999"}, {"-rummikub-rack", "9223372036854775807"}, {"-addr", ":8080", "-metrics-addr", ":8080"}} {
 		if _, err := parseSettings(args, env(nil)); err == nil {
 			t.Errorf("%v: want error", args)
 		}

@@ -41,9 +41,13 @@ func (Definition) DefaultSettings() protocol.Settings {
 	return protocol.Settings{Stock: protocol.StockClassic, Timer: protocol.TimerOff}
 }
 
-// ApplySettings merges patch into cur. Skip-Bo has two settings, both presets.
+// ApplySettings merges patch into cur. Skip-Bo has two settings, both presets;
+// a tiles setting belongs to Rummikub and is refused.
 func (Definition) ApplySettings(cur, patch protocol.Settings) (protocol.Settings, error) {
 	s := cur
+	if patch.Tiles != "" {
+		return cur, fmt.Errorf("skipbo has no tiles setting")
+	}
 	if patch.Stock != "" {
 		s.Stock = patch.Stock
 	}

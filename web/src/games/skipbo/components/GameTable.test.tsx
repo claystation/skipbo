@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { fixtures } from '../../../protocol/fixtures'
-import type { GameView } from '../../../protocol/types'
+import type { SkipboView } from '../../../protocol/types'
 import { GameTable } from './GameTable'
 
-function view(key: string): GameView {
+function view(key: string): SkipboView {
   const msg = fixtures[key]
   if (msg.type !== 'game_state') throw new Error(`${key} is not game_state`)
-  return msg.view
+  return msg.view as SkipboView
 }
 
 const players = ['Ada', 'Bo', 'Cy', 'Dee'].map((name) => ({

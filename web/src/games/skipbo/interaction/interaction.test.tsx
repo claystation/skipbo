@@ -7,14 +7,14 @@ import { GameContext } from '../../../net/context'
 import { fakeStore } from '../../../net/testing'
 import game2p from '../../../protocol/fixtures/game-2p.json'
 import lobby from '../../../protocol/fixtures/lobby.json'
-import type { GameView, Room } from '../../../protocol/types'
+import type { SkipboView, Room } from '../../../protocol/types'
 import { canPlay, parseSelection, parseTarget, resolveMove } from './moves'
 
 // Seat 0's turn, hand [3, 7, 0, 12, 5] over build piles of height [0, 2, 5, 11].
-function table(patch: Partial<GameView> = {}) {
-  const base = game2p.view as GameView
+function table(patch: Partial<SkipboView> = {}) {
+  const base = game2p.view as SkipboView
   const me = { ...base.players[0], hand: [3, 7, 0, 12, 5], handCount: 5 }
-  const view: GameView = {
+  const view: SkipboView = {
     ...base,
     you: 0,
     current: 0,
@@ -26,7 +26,7 @@ function table(patch: Partial<GameView> = {}) {
   return view
 }
 
-function renderTable(view: GameView) {
+function renderTable(view: SkipboView) {
   const room: Room = {
     ...(lobby.room as Room),
     phase: 'playing',

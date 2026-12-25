@@ -107,3 +107,22 @@ func TestRematchKeepsTheRules(t *testing.T) {
 		t.Errorf("rematch stock = %d, want %d", got, 15)
 	}
 }
+
+func TestSkipboRefusesTheRummikubOnlySettings(t *testing.T) {
+	m := newManager(t)
+	_, ps := newLobby(t, m, "Ada", "Bo")
+	refused := []protocol.Settings{
+		{Tiles: protocol.TilesQuick},
+		{Timer: protocol.Timer60},
+		{Timer: protocol.Timer120},
+	}
+	for _, patch := range refused {
+		ps[0].s.Handle(protocol.ClientMessage{Type: protocol.SetSettings, Settings: &patch})
+		if got := lastError(ps[0].conn); got != protocol.ErrBadRequest {
+			t.Errorf("settings %+v: %q, want bad_request", patch, got)
+		}
+	}
+	if got := roomOf(t, ps[1]).Settings; got != (protocol.Settings{Stock: protocol.StockClassic, Timer: protocol.TimerOff}) {
+		t.Errorf("a refused change was applied: %+v", got)
+	}
+}

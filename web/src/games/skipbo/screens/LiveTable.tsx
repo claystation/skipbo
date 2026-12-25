@@ -1,6 +1,6 @@
 import { useGame, useGameStore } from '../../../net/context'
 import { errorText } from '../../../net/errors'
-import type { GameView, Room } from '../../../protocol/types'
+import type { SkipboView, Room } from '../../../protocol/types'
 import { useSettings } from '../../../settings/settings'
 import { useEventSounds } from '../../../sound/useEventSounds'
 import { useTurnWarning } from '../../../sound/useTurnWarning'
@@ -8,7 +8,7 @@ import { GameTable } from '../components/GameTable'
 import { useTableControls } from '../interaction/useTableControls'
 
 /** The table of a running game, fed from the store. */
-export function LiveTable({ view, room }: { view: GameView; room: Room }) {
+export function LiveTable({ view, room }: { view: SkipboView; room: Room }) {
   const store = useGameStore()
   const error = useGame((s) => s.error)
   const events = useGame((s) => s.events)
