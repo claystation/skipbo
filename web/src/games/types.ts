@@ -57,6 +57,8 @@ export interface GameModule<V extends GameView = GameView> {
     settings: RoomSettings
     onChange: (patch: Partial<RoomSettings>) => void
   }>
+  /** Optional help under the rules, shown to the host and guests alike. */
+  LobbyHelp?: ComponentType
   /** The rules in one line. */
   describeRules: (s: RoomSettings) => string
   /** Short badge for rules that are not the defaults, or null. */

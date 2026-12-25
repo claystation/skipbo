@@ -935,6 +935,15 @@
   cursor: pointer;
 }
 
+.sb-howto summary {
+  padding-block: var(--space-3);
+  cursor: pointer;
+}
+.sb-howto ul {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
 /* Turn clock */
 .sb-clock {
   display: inline-flex;
