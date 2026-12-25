@@ -12,22 +12,41 @@ One WebSocket per player at `/ws`. Every frame is a single JSON text message wit
 
 | `type`        | Fields                                                | Meaning                                                  |
 | ------------- | ----------------------------------------------------- | -------------------------------------------------------- |
-| `create_room` | `name`                                                | Create a room and sit down as host (seat 0).             |
+| `create_room` | `name`, `game?`                                       | Create a room and sit down as host (seat 0). `game` is a game id; omitted or empty means `skipbo`. An unknown id is refused with `bad_request` and creates no room. |
 | `join_room`   | `name`, `code`                                        | Join a lobby by its 5-character code (case-insensitive). |
 | `rejoin`      | `code`, `token`                                       | Resume a seat after a refresh or dropped connection.     |
 | `start_game`  |                                                       | Host only: start with 2–4 players.                       |
-| `play`        | `from: {kind, index?}`, `to`                         | Play a card onto build pile `to` (0–3).                  |
-| `discard`     | `handIndex`, `pile`                                   | Discard a hand card on own discard pile; ends the turn.  |
-| `pass`        |                                                       | End the turn with an empty hand (only possible when the draw pile is exhausted). |
+| `move`        | `move` (a JSON object)                                | Make a move in the room's game. The shape of `move` depends on the game; see Moves below. Every game's moves go through this message. |
+| `play`        | `from: {kind, index?}`, `to`                         | **Deprecated**, Skip-Bo only: send `move` with `kind: "play"` instead. Play a card onto build pile `to` (0–3). |
+| `discard`     | `handIndex`, `pile`                                   | **Deprecated**, Skip-Bo only: send `move` with `kind: "discard"` instead. Discard a hand card on own discard pile; ends the turn. |
+| `pass`        |                                                       | **Deprecated**, Skip-Bo only: send `move` with `kind: "pass"` instead. End the turn with an empty hand (only possible when the draw pile is exhausted). |
 | `rematch`     |                                                       | After a game ends: mark yourself ready for another game. When every connected player is ready (at least 2), the next game starts at once. Repeating it is harmless. |
 | `react`       | `reaction`                                            | During a running game: show a quick reaction to everyone. `reaction` is one of `clap`, `wow`, `upside_down`, `nice_one`, `hurry_up` (clients choose the emoji or label). Rate limited per seat (burst of 3, then 1 per second, else `rate_limited`); refused with `not_in_game` outside a running game. A reaction also brings back a seat the server was playing for after timeouts. Never stored or logged. |
-| `set_settings` | `settings` (`{stock, timer}`)                       | Host only, in the lobby: choose the rules for the room. `settings.stock` is `classic` (30 stock cards, the official rules) or `quick` (15); `settings.timer` is `off` or `30s` (see Turn timer below). Each field may be omitted to keep the room's current value, so a client sends only the rule that changed. Applies to every game in the room, rematches included. `not_host` for anyone else, `game_started` once a game has begun, `bad_request` for an unknown value. Everyone gets the new `room_state`. The server's `-stock-size` testing flag overrides the preset. |
+| `set_settings` | `settings` (`{stock, timer}`)                       | Host only, in the lobby: choose the rules for the room. Which settings a game has, and the values they take, depend on the game (`room.game`). Skip-Bo has `settings.stock`, `classic` (30 stock cards, the official rules) or `quick` (15), and `settings.timer`, `off` or `30s` (see Turn timer below). The server only checks the shape of `settings` (at most 256 bytes per string, no unknown fields); the room's game decides which fields and values are allowed. Each field may be omitted to keep the room's current value, so a client sends only the rule that changed. Applies to every game in the room, rematches included. `not_host` for anyone else, `game_started` once a game has begun, `bad_request` for a value the game does not allow. Everyone gets the new `room_state`. The server's `-stock-size` testing flag overrides the preset. |
 | `resume`      |                                                       | During a game (a no-op otherwise): tell the server you are back after it marked your seat away because of timeouts (see Turn timer). Moves, reactions and rematch requests also count. |
 | `leave`       |                                                       | Leave the room. In a lobby the seat is freed; in a game the player forfeits the seat to the server (see `player_left`). |
 
+### Moves
+
+`move` carries the game's own move object. The room passes it on unread; the game decodes it strictly. The protocol only checks that `move` is a JSON object: a missing, `null`, string, array or number `move` is `bad_request`. A move object with an unknown field, a missing field, or a value out of range is `bad_request` too, and changes nothing.
+
+Skip-Bo moves (`room.game` = `skipbo`), one example per kind:
+
+```json
+{"type":"move","move":{"kind":"play","from":{"kind":"hand","index":2},"to":1}}
+{"type":"move","move":{"kind":"play","from":{"kind":"stock"},"to":0}}
+{"type":"move","move":{"kind":"play","from":{"kind":"discard","index":3},"to":3}}
+{"type":"move","move":{"kind":"discard","handIndex":0,"pile":1}}
+{"type":"move","move":{"kind":"pass"}}
+```
+
+- `play`: `from: {kind, index?}` as below, and `to` is the build pile (0–3). `from.index` is required for `hand` and `discard`, and left out for `stock`.
+- `discard`: `handIndex` is the hand position and `pile` the own discard pile (0–3). It ends the turn.
+- `pass`: ends the turn with an empty hand. Only possible when the draw pile is exhausted.
+
 `from.kind` is `hand` (`index` = hand position), `stock` (top card, no `index`) or `discard` (`index` = discard pile, top card). Indexes are zero-based. Clients never send card values: the server looks the card up itself.
 
-Messages are validated strictly: unknown fields, unknown types, missing fields and negative or absurdly large indexes (1024 and up) are rejected with `bad_request`. An index that is well-formed but names no such pile or card (for example build pile 7) reaches the engine and is rejected with `illegal_move`.
+Messages are validated strictly: unknown fields, unknown types, missing fields and negative or absurdly large indexes (1024 and up) are rejected with `bad_request`. Move objects are checked by their game the same way. An index that is well-formed but names no such pile or card (for example build pile 7) reaches the engine and is rejected with `illegal_move`.
 
 ## Server → client
 
@@ -42,13 +61,13 @@ Messages are validated strictly: unknown fields, unknown types, missing fields a
 
 ### `room_state.room`
 
-`code`, `phase` (`lobby` / `playing` / `finished`), `you` (the recipient's seat), `host` (seat), `minPlayers`, `maxPlayers`, `settings` (`{stock: "classic" | "quick", timer: "off" | "30s"}`, the host's rules, see `set_settings`), and `players[]` of `{seat, name, connected, away, ready}`. `ready` is `true` once the player has asked for a rematch after a game ended (always `false` otherwise). `connected: false` with `away: false` is a player inside the reconnect grace period; `away: true` means the grace period expired, or the player timed out twice in a row (see Turn timer), and the server plays that seat's turns until they return.
+`code`, `game` (the game id the room plays, `"skipbo"` for now), `phase` (`lobby` / `playing` / `finished`), `you` (the recipient's seat), `host` (seat), `minPlayers`, `maxPlayers`, `settings` (the host's rules, see `set_settings`; for Skip-Bo `{stock: "classic" | "quick", timer: "off" | "30s"}`; `timer` is always sent, `stock` is left out for a game that has no stock setting), and `players[]` of `{seat, name, connected, away, ready}`. `ready` is `true` once the player has asked for a rematch after a game ended (always `false` otherwise). `connected: false` with `away: false` is a player inside the reconnect grace period; `away: true` means the grace period expired, or the player timed out twice in a row (see Turn timer), and the server plays that seat's turns until they return.
 
 ### `game_state.view`
 
-The recipient's redacted snapshot; this is the anti-cheat boundary. Defined by `game.View`:
+The recipient's redacted snapshot; this is the anti-cheat boundary. Defined by `skipbo.View` (`internal/games/skipbo`):
 
-- `you`: the recipient's seat. `current`: whose turn it is. `winner`: seat or `null`.
+- `game`: the game id, always `"skipbo"` here. `you`: the recipient's seat. `current`: whose turn it is. `winner`: seat or `null`.
 - `build[]`: height of each of the 4 build piles, which is also the number on top (0 = empty). A wild counts as the number it stands for.
 - `drawCount`: cards left to draw, including completed piles waiting to be reshuffled.
 - `players[]` indexed by seat: `stockCount`, `stockTop` (`null` when empty), `handCount`, `hand` (own cards, otherwise `null`) and `discard` (4 piles, bottom to top, public).
@@ -116,7 +135,7 @@ With `settings.timer` = `30s`, every turn lasts 30 seconds and the clock restart
 1. Connect to `/ws`; receive `hello`.
 2. `create_room` / `join_room` → `joined` + `room_state`. Everyone in the room gets a fresh `room_state` on every roster change.
 3. Host sends `start_game` → every player gets `room_state` (phase `playing`) and `game_state`.
-4. Players send `play` / `discard` / `pass`; each accepted move produces events followed by a `game_state` for everyone.
+4. Players send `move`; each accepted move produces events followed by a `game_state` for everyone.
 5. When a game ends (`game_over`, phase `finished`) each player may send `rematch` to opt in; every opt-in produces a `room_state` (phase still `finished`) whose `players[].ready` shows who has. Once every player who still holds a seat is ready, and there are at least 2, the room deals a new game straight away: `room_state` with phase `playing`, then `game_state`, with no lobby step. The host may instead send `start_game` while phase is `finished` to start with the players who are ready now (`not_enough_players` if fewer than 2). A player whose connection dropped keeps their seat for the grace period and is waited for; once it expires (`away: true`, no connection) the room stops waiting. A connected player the server marked away after timeouts still holds their seat and is waited for until they ask for the rematch. Seats that left or are away, and players who had not opted in when the host started, lose their seat: connected ones receive an `error` with code `bad_token`, and their token stops working. Remaining players keep their order, so seats can renumber. Reconnect tokens of the remaining players keep working across games.
    The first turn rotates: the player who took the first turn of the previous game is skipped and the next remaining seat clockwise goes first. (The very first game of a room starts with a random seat.)
 6. On refresh or reconnect, open a new socket and send `rejoin` with the stored `code` and `token`. The server answers `joined`, `room_state` and, in a game, `game_state`.

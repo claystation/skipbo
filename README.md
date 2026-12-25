@@ -22,7 +22,7 @@ make lint    # go vet + golangci-lint
 
 Configuration: `PORT` / `-addr` (`bin/skipbo -addr :9000`) set the listen address; `SKIPBO_ALLOWED_ORIGINS` / `-origins` is a comma-separated list of extra origin hosts (e.g. `play.example.com,*.example.org`) allowed to open WebSockets. The page's own origin is always allowed. `-grace` (default 1m) is how long a disconnected player keeps their seat before the server plays their turns, and `-idle` (default 10m) how long a room with nobody present is kept (a connected player counts only while the server is not playing for them). `-max-rooms` and `-max-conns` cap open rooms and WebSockets. `-card-backs` / `SKIPBO_CARD_BACKS_DIR` points at a directory of your own card-back images (a random one per card back shown; see [`docs/deployment.md`](docs/deployment.md#custom-card-backs)). The wire format is in [`docs/protocol.md`](docs/protocol.md).
 
-Observability: logs are JSON on stdout (`log/slog`, level via `-log-level` / `SKIPBO_LOG_LEVEL`: debug, info, warn, error) and carry the room code and seat numbers, never nicknames or tokens. `GET /healthz` returns `{"status":"ok"}`; `/healthz` is unauthenticated. `/metrics` is **off by default**: pass `-metrics-addr 127.0.0.1:9090` (in Docker `-metrics-addr :9090` with `-p 127.0.0.1:9090:9090`; or `SKIPBO_METRICS_ADDR`) to serve Prometheus-format gauges and counters (`skipbo_connections_active`, `skipbo_rooms_active`, `skipbo_games_active`, `skipbo_games_started_total`, `skipbo_games_finished_total`) on that separate listener. It is never served on the public port; bind it to loopback or a private network, as it is unauthenticated.
+Observability: logs are JSON on stdout (`log/slog`, level via `-log-level` / `SKIPBO_LOG_LEVEL`: debug, info, warn, error) and carry the room code and seat numbers, never nicknames or tokens. `GET /healthz` returns `{"status":"ok"}`; `/healthz` is unauthenticated. `/metrics` is **off by default**: pass `-metrics-addr 127.0.0.1:9090` (in Docker `-metrics-addr :9090` with `-p 127.0.0.1:9090:9090`; or `SKIPBO_METRICS_ADDR`) to serve Prometheus-format gauges and counters (`skipbo_connections_active`, `skipbo_rooms_active`, and `skipbo_games_active`, `skipbo_games_started_total`, `skipbo_games_finished_total`) on that separate listener. It is never served on the public port; bind it to loopback or a private network, as it is unauthenticated. The three game metrics carry a `game` label (for example `skipbo_games_active{game="skipbo"}`) and list every game the server offers, also at 0, in catalog order; rooms and connections are unlabelled. Logs for a game's start and finish carry the same `game` id.
 
 Frontend (in `web/`, proxies `/ws` and `/healthz` to the Go server on `:8080`, override with `SKIPBO_BACKEND`):
 
@@ -67,13 +67,13 @@ More detail: [`docs/deployment.md`](docs/deployment.md#custom-card-backs).
 ## Layout
 
 ```
-cmd/skipbo        entry point
-internal/game     pure game engine (no I/O)
-internal/room     rooms and lobby
-internal/server   HTTP / WebSocket
-web/              frontend (Vite + React + TS)
-docs/             plan, protocol and deployment
-e2e/              Playwright end-to-end tests
+cmd/skipbo             entry point
+internal/games/skipbo  pure game engine (no I/O)
+internal/room          rooms and lobby
+internal/server        HTTP / WebSocket
+web/                   frontend (Vite + React + TS)
+docs/                  plan, protocol and deployment
+e2e/                   Playwright end-to-end tests
 ```
 
 ## License

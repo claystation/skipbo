@@ -6,6 +6,7 @@ package room
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"fmt"
 	"log/slog"
 	mrand "math/rand/v2"
 	"slices"
@@ -16,7 +17,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games"
+	"github.com/claystation/skipbo/internal/games/catalog"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -53,20 +55,13 @@ type Config struct {
 	// Seed makes every game's shuffle deterministic when non-zero (for end-to-end
 	// tests). Zero means a fresh random seed per game.
 	Seed int64
-	// StockSize overrides the stock pile size when positive (tests use a short game).
-	StockSize int
-	// TurnTimeout is the length of a turn in rooms with the turn timer on
-	// (zero means the default of 30 seconds). Tests shorten it.
+	// Testing holds per-game overrides that win over the host's settings (tests
+	// use a short game). The room's settings still report the host's choice: the
+	// mismatch is deliberate and only exists on test servers.
+	Testing games.Testing
+	// TurnTimeout overrides the length of a turn in rooms with the turn timer on
+	// (zero means the game's own turn length). Tests shorten it.
 	TurnTimeout time.Duration
-}
-
-// GameConfig returns the rules for a game of the given size, applying the StockSize override.
-func (c Config) GameConfig(players int) game.Config {
-	cfg := game.DefaultConfig(players)
-	if c.StockSize > 0 {
-		cfg.StockSize = c.StockSize
-	}
-	return cfg
 }
 
 // DefaultConfig returns production defaults.
@@ -85,29 +80,62 @@ type Manager struct {
 
 	now func() time.Time // replaced in tests
 
-	gamesStarted, gamesFinished atomic.Int64
-	gamesActive                 atomic.Int64 // dealt and not yet finished or abandoned
+	// order and counts are fixed by NewManager (catalog order); only the
+	// counters inside them change.
+	order  []string
+	counts map[string]*gameCounts
+}
+
+// gameCounts are one game's counters. Rooms hold a pointer to their own, so
+// the counting never looks a game up by id.
+type gameCounts struct {
+	started, finished atomic.Int64
+	active            atomic.Int64 // dealt and not yet finished or abandoned
 }
 
 // Stats is a point-in-time summary for metrics.
 type Stats struct {
-	Rooms         int   // open rooms
-	GamesStarted  int64 // since the process started
-	GamesFinished int64 // games that ended with a winner
-	GamesActive   int   // games in progress right now
+	Rooms         int         // open rooms
+	GamesStarted  int64       // since the process started, all games
+	GamesFinished int64       // games that ended with a winner, all games
+	GamesActive   int         // games in progress right now, all games
+	Games         []GameStats // one per known game, in catalog order
 }
 
-// Stats reports how many rooms are open and how many games have run.
+// GameStats is the counters of one game.
+type GameStats struct {
+	ID       string
+	Started  int64
+	Finished int64
+	Active   int
+}
+
+// Stats reports how many rooms are open and how many games have run, in total
+// and per game.
 func (m *Manager) Stats() Stats {
 	m.mu.Lock()
 	n := len(m.rooms)
 	m.mu.Unlock()
-	return Stats{Rooms: n, GamesStarted: m.gamesStarted.Load(), GamesFinished: m.gamesFinished.Load(), GamesActive: int(m.gamesActive.Load())}
+	st := Stats{Rooms: n, Games: make([]GameStats, 0, len(m.order))}
+	for _, id := range m.order {
+		c := m.counts[id]
+		g := GameStats{ID: id, Started: c.started.Load(), Finished: c.finished.Load(), Active: int(c.active.Load())}
+		st.Games = append(st.Games, g)
+		st.GamesStarted += g.Started
+		st.GamesFinished += g.Finished
+		st.GamesActive += g.Active
+	}
+	return st
 }
 
-// NewManager returns an empty registry.
+// NewManager returns an empty registry that knows every game in the catalog.
 func NewManager(log *slog.Logger, cfg Config) *Manager {
-	return &Manager{log: log, cfg: cfg, rooms: map[string]*Room{}, now: time.Now}
+	m := &Manager{log: log, cfg: cfg, rooms: map[string]*Room{}, now: time.Now, counts: map[string]*gameCounts{}}
+	for _, d := range catalog.All() {
+		m.order = append(m.order, d.ID())
+		m.counts[d.ID()] = &gameCounts{}
+	}
+	return m
 }
 
 // Close stops every room. New rooms are refused afterwards.
@@ -125,7 +153,16 @@ func (m *Manager) Close() {
 }
 
 // create registers a new room under a fresh code and starts its goroutine.
-func (m *Manager) create() (*Room, *protocol.Error) {
+// An empty gameID means Skip-Bo, so clients that predate the game choice still
+// get the game they expect. An unknown id is refused before any room exists.
+func (m *Manager) create(gameID string) (*Room, *protocol.Error) {
+	if gameID == "" {
+		gameID = protocol.GameSkipbo
+	}
+	def, ok := catalog.Get(gameID)
+	if !ok {
+		return nil, reject(protocol.ErrBadRequest, "unknown game")
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	switch {
@@ -139,12 +176,12 @@ func (m *Manager) create() (*Room, *protocol.Error) {
 		if _, taken := m.rooms[code]; taken {
 			continue
 		}
-		r := newRoom(m, code)
+		r := newRoom(m, code, def)
 		m.rooms[code] = r
 		go r.run()
 		// Logged under the lock so "room created" always precedes any "room closed"
 		// (Close collects rooms under the same lock).
-		r.log.Info("room created")
+		r.log.Info("room created", "game", def.ID())
 		return r, nil
 	}
 }
@@ -241,9 +278,11 @@ type Room struct {
 	// run off the room goroutine.
 	inGame atomic.Bool
 
-	members []*member // index is the seat; see hostSeat
+	def     games.Definition // which game this room plays
+	counts  *gameCounts      // the counters of def, given at creation; never nil
+	members []*member        // index is the seat; see hostSeat
 	phase   string
-	game    *game.Game
+	game    games.Game  // nil until the first deal
 	starter *member     // who took the first turn of the current game; the next game starts clockwise from here
 	idle    *time.Timer // set while nobody is present (see occupied)
 
@@ -257,9 +296,14 @@ type Room struct {
 	mover        *member   // whose move is being applied; counts as present when it restarts the clock
 }
 
-func newRoom(m *Manager, code string) *Room {
+func newRoom(m *Manager, code string, def games.Definition) *Room {
+	counts := m.counts[def.ID()]
+	if counts == nil { // not in the catalog: count it on its own, so nothing panics
+		counts = &gameCounts{}
+	}
 	return &Room{
-		mgr: m, log: m.log.With("room", code), code: code, phase: protocol.PhaseLobby, settings: defaultSettings(),
+		mgr: m, log: m.log.With("room", code), code: code, phase: protocol.PhaseLobby,
+		def: def, counts: counts, settings: def.DefaultSettings(),
 		cmds: make(chan func()), quit: make(chan struct{}),
 	}
 }
@@ -302,7 +346,7 @@ func (r *Room) stop(reason string) {
 // endGame marks the current game as no longer in progress (finished or abandoned).
 func (r *Room) endGame() {
 	if r.inGame.CompareAndSwap(true, false) {
-		r.mgr.gamesActive.Add(-1)
+		r.counts.active.Add(-1)
 	}
 }
 
@@ -327,6 +371,10 @@ func (r *Room) seatOf(m *member) int { return slices.Index(r.members, m) }
 // player when the host leaves the lobby).
 const hostSeat = 0
 
+// minPlayers and maxPlayers are the player limits of the room's game.
+func (r *Room) minPlayers() int { n, _ := r.def.Players(); return n }
+func (r *Room) maxPlayers() int { _, n := r.def.Players(); return n }
+
 func (r *Room) isHost(m *member) bool { return r.seatOf(m) == hostSeat }
 
 // reject builds a protocol error for a refused request.
@@ -339,7 +387,7 @@ func (r *Room) join(name string, out Sender) (*member, *protocol.Error) {
 	switch {
 	case r.phase != protocol.PhaseLobby:
 		return nil, reject(protocol.ErrGameStarted, "the game has already started")
-	case len(r.members) >= game.MaxPlayers:
+	case len(r.members) >= r.maxPlayers():
 		return nil, reject(protocol.ErrRoomFull, "the room is full")
 	}
 	if slices.ContainsFunc(r.members, func(x *member) bool { return strings.EqualFold(x.name, name) }) {
@@ -369,8 +417,8 @@ func (r *Room) start(m *member) *protocol.Error {
 			return err
 		}
 		return nil
-	case len(r.members) < game.MinPlayers:
-		return reject(protocol.ErrNotEnoughPlayers, "at least 2 players are needed")
+	case len(r.members) < r.minPlayers():
+		return reject(protocol.ErrNotEnoughPlayers, fmt.Sprintf("at least %d players are needed", r.minPlayers()))
 	}
 	return r.deal(-1)
 }
@@ -378,33 +426,32 @@ func (r *Room) start(m *member) *protocol.Error {
 // deal starts a fresh game for the current members and tells everyone. first is
 // the seat that moves first; negative leaves it to the shuffle's seed.
 func (r *Room) deal(first int) *protocol.Error {
-	cfg := r.gameConfig(len(r.members))
 	seed := r.mgr.cfg.Seed
 	if seed == 0 {
 		seed = int64(mrand.Uint64())
 	}
-	g, err := game.New(cfg, seed)
+	g, err := r.def.New(games.Options{
+		Players: len(r.members), Seed: seed, First: first,
+		Settings: r.settings, Testing: r.mgr.cfg.Testing,
+	})
 	if err != nil {
 		r.log.Error("start game", "err", err)
 		return reject(protocol.ErrServerBusy, "could not start the game")
 	}
-	if first >= 0 {
-		g.Current = first // after New, so the shuffle is the same as for a random start
-	}
 	r.game, r.phase = g, protocol.PhasePlaying
-	r.starter = r.members[g.Current]
+	r.starter = r.members[g.Current()]
 	for _, x := range r.members {
 		x.ready, x.timeouts = false, 0
 		if x.out != nil || x.grace != nil { // a seat the server played for after timeouts is theirs again in a fresh game, also while its owner reconnects
 			x.away = false
 		}
 	}
-	r.mgr.gamesStarted.Add(1)
+	r.counts.started.Add(1)
 	r.resetTurnTimer()
 	if r.inGame.CompareAndSwap(false, true) {
-		r.mgr.gamesActive.Add(1)
+		r.counts.active.Add(1)
 	}
-	r.log.Info("game started", "players", len(r.members), "first", g.Current)
+	r.log.Info("game started", "game", r.def.ID(), "players", len(r.members), "first", g.Current())
 	r.broadcastRoom()
 	r.broadcastGame()
 	return nil
@@ -434,7 +481,7 @@ func (r *Room) rematchReady() bool {
 		}
 		present++
 	}
-	return present >= game.MinPlayers
+	return present >= r.minPlayers()
 }
 
 // rematch records that m wants another game. Once every connected player has
@@ -466,8 +513,8 @@ func (r *Room) rematch(m *member) *protocol.Error {
 func (r *Room) startRematch() *protocol.Error {
 	keep := func(x *member) bool { return holdsSeat(x) && x.ready }
 	next := slices.DeleteFunc(slices.Clone(r.members), func(x *member) bool { return !keep(x) })
-	if len(next) < game.MinPlayers {
-		return reject(protocol.ErrNotEnoughPlayers, "at least 2 players must be ready for a rematch")
+	if len(next) < r.minPlayers() {
+		return reject(protocol.ErrNotEnoughPlayers, fmt.Sprintf("at least %d players must be ready for a rematch", r.minPlayers()))
 	}
 	var starter *member
 	from := slices.Index(r.members, r.starter)
@@ -512,8 +559,8 @@ func (r *Room) broadcastRoom() {
 	for i, m := range r.members {
 		if m.out != nil {
 			m.out.Send(protocol.RoomState{Type: protocol.TypeRoomState, Room: protocol.Room{
-				Code: r.code, Phase: r.phase, You: i, Host: hostSeat, Settings: r.settings,
-				MinPlayers: game.MinPlayers, MaxPlayers: game.MaxPlayers, Players: players,
+				Code: r.code, Game: r.def.ID(), Phase: r.phase, You: i, Host: hostSeat, Settings: r.settings,
+				MinPlayers: r.minPlayers(), MaxPlayers: r.maxPlayers(), Players: players,
 			}})
 		}
 	}

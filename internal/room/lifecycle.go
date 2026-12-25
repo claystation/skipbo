@@ -202,34 +202,29 @@ func (r *Room) rejoin(token string, out Sender) (*member, *protocol.Error) {
 	return m, nil
 }
 
-// autoplay plays the turns of away players so the game keeps moving: discard
-// the first hand card on the first discard pile, or pass with an empty hand.
-// It stops when the current player is present, or when nobody is.
+// autoplay plays the turns of away players so the game keeps moving. It stops
+// when the current player is present, when nobody is, or when the game is over.
 func (r *Room) autoplay() {
 	if !slices.ContainsFunc(r.members, func(m *member) bool { return !m.away }) {
 		return
 	}
-	for r.phase == protocol.PhasePlaying && r.members[r.game.Current].away {
-		if err := r.playForSeat(r.game.Current); err != nil {
+	for r.phase == protocol.PhasePlaying && r.members[r.game.Current()].away {
+		if err := r.playForSeat(r.game.Current()); err != nil {
 			return
 		}
 	}
 }
 
-// playForSeat ends seat's turn the way the server does for an away player:
-// discard the first hand card on the first discard pile, or pass with an empty hand.
+// playForSeat has the game play seat's whole turn, for a player who is away or
+// out of time. That turn may end the game.
 func (r *Room) playForSeat(seat int) error {
-	g := r.game
-	var err error
-	if len(g.Players[seat].Hand) > 0 {
-		err = r.discardCard(g, seat, 0, 0)
-	} else {
-		err = r.passTurn(g, seat)
-	}
+	events, err := r.game.AutoMove(seat)
 	if err != nil {
 		r.log.Error("autoplay", "seat", seat, "err", err)
+		return err
 	}
-	return err
+	r.applied(events)
+	return nil
 }
 
 // stopGrace cancels a pending grace timer; gen also invalidates one that has

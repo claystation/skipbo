@@ -5,13 +5,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/claystation/skipbo/internal/protocol"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 )
 
 // nextMove is a simple greedy bot: play whatever fits (stock first), else
 // discard, else pass. It returns nil when it is not the viewer's turn.
-func nextMove(v protocol.GameState, turn int) map[string]any {
-	view := v.View
+func nextMove(view skipbo.View, turn int) map[string]any {
 	if view.Current != view.You {
 		return nil
 	}
@@ -52,6 +51,59 @@ func nextMove(v protocol.GameState, turn int) map[string]any {
 
 // A whole game over real WebSockets: two bots play until one empties their stock pile.
 func TestCompleteGameOverWebSockets(t *testing.T) {
+	playWholeGame(t, func(m map[string]any) map[string]any { return m })
+}
+
+// The same game, with every move sent in the generic move message.
+func TestCompleteGameOverMoveMessages(t *testing.T) {
+	playWholeGame(t, func(m map[string]any) map[string]any {
+		kind := m["type"]
+		delete(m, "type")
+		m["kind"] = kind
+		return map[string]any{"type": "move", "move": m}
+	})
+}
+
+// A move with an unknown field is refused and changes nothing: the same
+// player's next valid move still works, and takes the card they had.
+func TestUnknownMoveFieldLeavesGameUnchanged(t *testing.T) {
+	url := startRoomServer(t)
+	a, b := newClient(t, url), newClient(t, url)
+	a.send(map[string]any{"type": "create_room", "name": "Ada"})
+	code := a.until("joined")["code"]
+	b.send(map[string]any{"type": "join_room", "name": "Bo", "code": code})
+	b.until("joined")
+	a.send(map[string]any{"type": "start_game"})
+
+	views := map[float64]*testClient{0: a, 1: b} // seat -> client; the host is seat 0
+	st := a.until("game_state")["view"].(map[string]any)
+	seat := st["current"].(float64)
+	cur := views[seat]
+	if seat == 1 {
+		st = b.until("game_state")["view"].(map[string]any)
+	}
+	me := st["players"].([]any)[int(seat)].(map[string]any)
+	first := me["hand"].([]any)[0]
+
+	cur.send(map[string]any{"type": "move", "move": map[string]any{
+		"kind": "discard", "handIndex": 0, "pile": 0, "extra": 1,
+	}})
+	if e := cur.until("error"); e["code"] != "bad_request" {
+		t.Fatalf("error = %v, want bad_request", e)
+	}
+
+	cur.send(map[string]any{"type": "move", "move": map[string]any{
+		"kind": "discard", "handIndex": 0, "pile": 0,
+	}})
+	ev := cur.until("event")
+	if ev["kind"] != "card_discarded" || ev["seat"] != seat || ev["card"] != first {
+		t.Fatalf("event = %v, want card_discarded of %v by seat %v", ev, first, seat)
+	}
+}
+
+// playWholeGame plays a game to the end with two bots. wrap turns each bot
+// move into the message to send.
+func playWholeGame(t *testing.T, wrap func(map[string]any) map[string]any) {
 	url := startRoomServer(t)
 	a, b := newClient(t, url), newClient(t, url)
 	a.send(map[string]any{"type": "create_room", "name": "Ada"})
@@ -77,7 +129,9 @@ func TestCompleteGameOverWebSockets(t *testing.T) {
 					return
 				case "game_state":
 					raw, _ := json.Marshal(m)
-					var gs protocol.GameState
+					var gs struct {
+						View skipbo.View `json:"view"`
+					}
 					if err := json.Unmarshal(raw, &gs); err != nil {
 						res.errors = append(res.errors, err.Error())
 						return
@@ -86,8 +140,8 @@ func TestCompleteGameOverWebSockets(t *testing.T) {
 						res.winner = gs.View.Winner
 						return
 					}
-					if mv := nextMove(gs, turn); mv != nil {
-						c.send(mv)
+					if mv := nextMove(gs.View, turn); mv != nil {
+						c.send(wrap(mv))
 					}
 				}
 			}

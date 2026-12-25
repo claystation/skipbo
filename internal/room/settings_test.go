@@ -3,7 +3,7 @@ package room
 import (
 	"testing"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -17,7 +17,7 @@ func stockOf(t *testing.T, p player) int {
 	if !ok {
 		t.Fatal("no game_state received")
 	}
-	return gs.View.Players[gs.View.You].StockCount
+	return viewOf(gs).Players[viewOf(gs).You].StockCount
 }
 
 func TestRoomsStartWithTheClassicRules(t *testing.T) {
@@ -42,8 +42,8 @@ func TestHostChoosesQuickAndEveryoneSeesIt(t *testing.T) {
 		}
 	}
 	ps[0].do(protocol.StartGame, "", "")
-	if got := stockOf(t, ps[1]); got != quickStock {
-		t.Errorf("quick stock = %d, want %d", got, quickStock)
+	if got := stockOf(t, ps[1]); got != 15 {
+		t.Errorf("quick stock = %d, want %d", got, 15)
 	}
 }
 
@@ -75,7 +75,7 @@ func TestOnlyTheHostCanChangeTheRulesAndOnlyInTheLobby(t *testing.T) {
 
 func TestStockSizeFlagBeatsTheHostsChoice(t *testing.T) {
 	cfg := DefaultConfig()
-	cfg.StockSize = 3 // the e2e testing flag
+	cfg.Testing.SkipboStock = 3 // the e2e testing flag
 	m := newManagerWith(t, cfg)
 	_, ps := newLobby(t, m, "Ada", "Bo")
 	setStock(ps[0], protocol.StockQuick)
@@ -92,8 +92,7 @@ func TestRematchKeepsTheRules(t *testing.T) {
 	ps[0].do(protocol.StartGame, "", "")
 	r := m.find(code)
 	r.exec(func() {
-		r.game = riggedGame([]game.Card{1}, []game.Card{12, 2}, nil)
-		r.game.Current = 0
+		r.game = skipbo.Wrap(riggedGame([]skipbo.Card{1}, []skipbo.Card{12, 2}, nil))
 		r.starter = r.members[0]
 		r.broadcastGame()
 	})
@@ -104,7 +103,7 @@ func TestRematchKeepsTheRules(t *testing.T) {
 	if rs := roomOf(t, ps[1]); rs.Phase != protocol.PhasePlaying || rs.Settings.Stock != protocol.StockQuick {
 		t.Errorf("rematch room = %+v", rs)
 	}
-	if got := stockOf(t, ps[1]); got != quickStock {
-		t.Errorf("rematch stock = %d, want %d", got, quickStock)
+	if got := stockOf(t, ps[1]); got != 15 {
+		t.Errorf("rematch stock = %d, want %d", got, 15)
 	}
 }

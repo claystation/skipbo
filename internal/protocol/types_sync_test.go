@@ -50,6 +50,8 @@ func goConsts(t *testing.T) (groups map[string][]string, version string) {
 				val, _ := strconv.Unquote(lit.Value)
 				name := n.Name
 				switch {
+				case strings.HasPrefix(name, "Game"):
+					groups["game ids"] = append(groups["game ids"], val)
 				case strings.HasPrefix(name, "Err"):
 					groups["error codes"] = append(groups["error codes"], val)
 				case strings.HasPrefix(name, "Event"):
@@ -122,6 +124,7 @@ func TestTypesMirrorProtocol(t *testing.T) {
 		"card source kinds":    tsMatches(tsBlock(t, src, "CardSource"), `kind: '(\w+)'`),
 		"stock presets":        tsMatches(tsBlock(t, src, "StockPreset"), `'(\w+)'`),
 		"timer presets":        tsMatches(tsBlock(t, src, "TimerPreset"), `'(\w+)'`),
+		"game ids":             tsMatches(tsBlock(t, src, "GameId"), `'(\w+)'`),
 	}
 
 	for group, want := range goSets {

@@ -1,10 +1,13 @@
-package game
+package skipbo
+
+import "github.com/claystation/skipbo/internal/protocol"
 
 // View is one player's redacted snapshot of the game. It is the only state
 // that may be sent to a client: it never contains other players' hands, the
 // order of the draw pile, or the hidden cards of any stock pile.
 // Its JSON shape is shared with the protocol spec.
 type View struct {
+	Game    string       `json:"game"`    // always "skipbo"
 	You     int          `json:"you"`     // viewer's seat, or -1 for a spectator
 	Players []PlayerView `json:"players"` // indexed by seat
 	// Build holds the height of each build pile, which is also its current top
@@ -31,6 +34,7 @@ type PlayerView struct {
 // The view shares no memory with the game.
 func (g *Game) ViewFor(seat int) View {
 	v := View{
+		Game:      protocol.GameSkipbo,
 		You:       -1,
 		Players:   make([]PlayerView, len(g.Players)),
 		Build:     make([]int, len(g.Build)),

@@ -2,6 +2,7 @@
   "type": "room_state",
   "room": {
     "code": "K7QWM",
+    "game": "skipbo",
     "phase": "playing",
     "you": 0,
     "host": 0,

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -20,8 +20,7 @@ func timedRoom(t *testing.T, timeout time.Duration) (*Manager, *Room, [2]player)
 	ps[0].do(protocol.StartGame, "", "")
 	r := m.find(code)
 	r.exec(func() {
-		r.game = riggedGame([]game.Card{3, 2, 1}, []game.Card{5, 6}, nil)
-		r.game.Current = 0
+		r.game = skipbo.Wrap(riggedGame([]skipbo.Card{3, 2, 1}, []skipbo.Card{5, 6}, nil))
 		r.resetTurnTimer()
 		r.broadcastGame()
 	})
@@ -33,7 +32,7 @@ func expire(r *Room) {
 }
 
 func current(r *Room) (seat int) {
-	r.exec(func() { seat = r.game.Current })
+	r.exec(func() { seat = r.game.Current() })
 	return
 }
 
@@ -60,7 +59,7 @@ func TestTimedGamesReportTheTimeLeftAndUntimedOnesDoNot(t *testing.T) {
 	if ms := turnMs(t, ps[1]); ms == nil || *ms <= 0 || *ms > 30_000 {
 		t.Errorf("turnMs = %v, want within (0, 30000]", ms)
 	}
-	rg := startRigged(t, riggedGame([]game.Card{1, 2, 3}, []game.Card{5, 6}, nil))
+	rg := startRigged(t, riggedGame([]skipbo.Card{1, 2, 3}, []skipbo.Card{5, 6}, nil))
 	if ms := turnMs(t, rg[0]); ms != nil {
 		t.Errorf("untimed game reports turnMs = %d", *ms)
 	}
@@ -92,7 +91,7 @@ func TestATimedOutTurnIsPlayedByTheServer(t *testing.T) {
 		t.Fatalf("current = %d, want Bo (1) after Ada ran out of time", got)
 	}
 	gs, _ := last[protocol.GameState](ps[0].conn)
-	if p := gs.View.Players[0]; len(p.Discard[0]) != 1 || p.Discard[0][0] != 5 || len(p.Hand) != 1 {
+	if p := viewOf(gs).Players[0]; len(p.Discard[0]) != 1 || p.Discard[0][0] != 5 || len(p.Hand) != 1 {
 		t.Errorf("Ada's first hand card (5) should be on discard pile 1: %+v", p)
 	}
 	if roomOf(t, ps[0]).Players[0].Away {
@@ -408,9 +407,9 @@ func TestAMoveByAnAwayPlayerSendsOneSnapshotWithTheClock(t *testing.T) {
 	_, r, ps := timedRoom(t, 30*time.Second)
 	expire(r)
 	ps[1].s.Handle(discardMsg(0, 0))
-	expire(r)                                                                          // Ada away and connected
-	r.exec(func() { r.members[1].away = true; r.resetTurnTimer(); r.broadcastGame() }) // Bo away too: the clock stops
-	r.exec(func() { r.game.Current = 0 })
+	expire(r)                                                                                             // Ada away and connected
+	r.exec(func() { r.members[1].away = true; r.resetTurnTimer(); r.broadcastGame() })                    // Bo away too: the clock stops
+	r.exec(func() { r.game = skipbo.Wrap(riggedGame([]skipbo.Card{3, 2, 1}, []skipbo.Card{5, 6}, nil)) }) // Ada to move again
 	before := len(ps[1].conn.all())
 
 	ps[0].s.Handle(discardMsg(0, 0)) // Ada, away, makes a move

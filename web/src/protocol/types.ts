@@ -1,4 +1,4 @@
-// Wire types for the Skip-Bo WebSocket protocol, version 1.
+// Wire types for the Clays Spellen Planeet WebSocket protocol, version 1.
 // Mirrors internal/protocol/protocol.go; docs/protocol.md is the spec.
 // Fixtures in ./fixtures are real server output and are checked against the
 // Go types by `go test ./internal/protocol`.
@@ -8,6 +8,9 @@ export const PROTOCOL_VERSION = 1
 /** 1-12, or 0 for a Skip-Bo wild. */
 export type Card = number
 
+/** The games a room can play. Skip-Bo is the only one so far (see docs/PLATFORM.md). */
+export type GameId = 'skipbo'
+
 // ---- client → server ----
 
 export type CardSource =
@@ -16,18 +19,32 @@ export type CardSource =
   | { kind: 'discard'; index: number }
 
 export type ClientMessage =
-  | { type: 'create_room'; name: string }
+  /** `game` is optional: omitted means Skip-Bo. */
+  | { type: 'create_room'; name: string; game?: GameId }
   | { type: 'join_room'; name: string; code: string }
   | { type: 'rejoin'; code: string; token: string }
   | { type: 'start_game' }
+  | { type: 'move'; move: SkipboMove }
+  /** @deprecated Skip-Bo only. Send a `move` message with `kind: 'play'` instead. */
   | { type: 'play'; from: CardSource; to: number }
+  /** @deprecated Send a `move` message with `kind: 'discard'` instead. */
   | { type: 'discard'; handIndex: number; pile: number }
+  /** @deprecated Send a `move` message with `kind: 'pass'` instead. */
   | { type: 'pass' }
   | { type: 'rematch' }
   | { type: 'react'; reaction: ReactionId }
   | { type: 'set_settings'; settings: Partial<RoomSettings> }
   | { type: 'resume' }
   | { type: 'leave' }
+
+/**
+ * A Skip-Bo move, the `move` field of a `move` message. The server checks it
+ * with the engine; see docs/protocol.md.
+ */
+export type SkipboMove =
+  | { kind: 'play'; from: CardSource; to: number }
+  | { kind: 'discard'; handIndex: number; pile: number }
+  | { kind: 'pass' }
 
 /** Quick reactions a player can send during a game; see docs/protocol.md. */
 export const REACTION_IDS = [
@@ -45,9 +62,13 @@ export type StockPreset = 'classic' | 'quick'
 /** Turn timer: off, or 30 seconds per turn, restarted after every card. */
 export type TimerPreset = 'off' | '30s'
 
-/** The rules the host chose; they apply to every game in the room, rematches included. */
+/**
+ * The rules the host chose; they apply to every game in the room, rematches included.
+ * Which fields a game has depends on the game: `stock` is absent for a game without
+ * a stock setting. A missing `stock` means `classic`.
+ */
 export interface RoomSettings {
-  stock: StockPreset
+  stock?: StockPreset
   timer: TimerPreset
 }
 
@@ -67,6 +88,8 @@ export interface RoomPlayer {
 
 export interface Room {
   code: string
+  /** Which game the room plays. */
+  game: GameId
   phase: RoomPhase
   /** The recipient's own seat. */
   you: number
@@ -121,6 +144,8 @@ export interface GameResult {
 }
 
 export interface GameView {
+  /** Which game this view belongs to; always 'skipbo' for now. */
+  game: GameId
   /** The recipient's seat. */
   you: number
   players: PlayerView[]

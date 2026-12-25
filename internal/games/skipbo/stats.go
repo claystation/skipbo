@@ -1,4 +1,4 @@
-package game
+package skipbo
 
 // PlayerStats are the per-player numbers shown on the game-over screen. They
 // are counted by the engine as moves are applied.

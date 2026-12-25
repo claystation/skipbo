@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -22,7 +22,7 @@ func reactionsSeen(p player) (seats []int) {
 }
 
 func TestReactionReachesEverySeatIncludingTheSender(t *testing.T) {
-	ps := startRigged(t, riggedGame([]game.Card{1, 2, 3}, []game.Card{5, 6}, nil))
+	ps := startRigged(t, riggedGame([]skipbo.Card{1, 2, 3}, []skipbo.Card{5, 6}, nil))
 
 	react(ps[1], "clap") // reacting does not need the turn
 
@@ -53,7 +53,7 @@ func TestReactionNeedsARunningGame(t *testing.T) {
 }
 
 func TestReactionsAreRateLimitedPerSeat(t *testing.T) {
-	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]game.Card{1, 2, 3}, []game.Card{5, 6}, nil))
+	rg := startRiggedWith(t, DefaultConfig(), riggedGame([]skipbo.Card{1, 2, 3}, []skipbo.Card{5, 6}, nil))
 	now := time.Unix(1000, 0)
 	rg.m.now = func() time.Time { return now }
 	ada, bo := rg.ps[0], rg.ps[1]

@@ -21,9 +21,17 @@ export function describeStock(stock: string): string {
   return p ? `${p.label} · ${p.cards} stock cards` : stockLabel(stock)
 }
 
+/** The stock preset of a room; a missing value (a game without stock, or an older server) is classic. */
+export function stockOf(s: RoomSettings): StockPreset {
+  return s.stock ?? 'classic'
+}
+
 /** One line for lobby and game-over text, e.g. "Quick · 15 stock cards · 30 s turn timer". */
 export function describeRules(s: RoomSettings): string {
-  return [describeStock(s.stock), s.timer === '30s' ? '30 s turn timer' : null]
+  return [
+    describeStock(stockOf(s)),
+    s.timer === '30s' ? '30 s turn timer' : null,
+  ]
     .filter(Boolean)
     .join(' · ')
 }
@@ -31,7 +39,7 @@ export function describeRules(s: RoomSettings): string {
 /** Short table badge for rules that are not the defaults, or null for the classic untimed game. */
 export function rulesBadge(s: RoomSettings): string | null {
   const parts = [
-    s.stock === 'classic' ? null : stockLabel(s.stock),
+    stockOf(s) === 'classic' ? null : stockLabel(stockOf(s)),
     s.timer === '30s' ? 'Timer' : null,
   ].filter(Boolean)
   return parts.length ? parts.join(' · ') : null

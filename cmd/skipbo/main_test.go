@@ -54,7 +54,7 @@ func TestParseSettings(t *testing.T) {
 		{"card backs flag", []string{"-card-backs", "/x"}, map[string]string{"SKIPBO_CARD_BACKS_DIR": "/card-backs"},
 			want(func(s *settings) { s.server.CardBacksDir = "/x" })},
 		{"test knobs", []string{"-seed", "42", "-stock-size", "3", "-turn-timeout", "2s"}, nil, want(func(s *settings) {
-			s.rooms.Seed, s.rooms.StockSize, s.rooms.TurnTimeout = 42, 3, 2*time.Second
+			s.rooms.Seed, s.rooms.Testing.SkipboStock, s.rooms.TurnTimeout = 42, 3, 2*time.Second
 		})},
 		{"test knobs ignore env", nil, map[string]string{"SKIPBO_SEED": "7", "SKIPBO_STOCK_SIZE": "2"}, want(nil)},
 		{"malformed test env is ignored", nil, map[string]string{"SKIPBO_SEED": "abc"}, want(nil)},

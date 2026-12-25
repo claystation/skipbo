@@ -4,26 +4,25 @@ import (
 	"slices"
 	"time"
 
-	"github.com/claystation/skipbo/internal/game"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
-// Turn timer. With the Timer30 setting a turn lasts turnTimeout and the clock
-// restarts after every card. When it runs out the server plays the turn like
+// Turn timer. When the settings call for one (see turnTimeout) the clock
+// restarts after every move. When it runs out the server plays the turn like
 // it does for an away player; two such turns in a row make the seat away until
 // the player is back (any move, a reaction, a rematch request or resume).
 // The clock keeps running while a player is disconnected.
 
-const (
-	defaultTurnTimeout = 30 * time.Second
-	timeoutStrikes     = 2
-)
+const timeoutStrikes = 2
 
+// turnTimeout is the length of a turn under the room's settings; 0 means the
+// room has no turn timer. Config.TurnTimeout changes the length, not whether there is one.
 func (r *Room) turnTimeout() time.Duration {
-	if d := r.mgr.cfg.TurnTimeout; d > 0 {
-		return d
+	d := r.def.TurnTime(r.settings)
+	if d > 0 && r.mgr.cfg.TurnTimeout > 0 {
+		return r.mgr.cfg.TurnTimeout
 	}
-	return defaultTurnTimeout
+	return d
 }
 
 // gameMsg is seat's game_state message, with the time left in the turn when it is timed.
@@ -49,12 +48,11 @@ func (r *Room) stopTurnTimer() {
 // room has no timer, no game is running, or nobody is left to play.
 func (r *Room) resetTurnTimer() {
 	r.stopTurnTimer()
-	if r.settings.Timer != protocol.Timer30 || r.phase != protocol.PhasePlaying ||
-		r.game == nil || r.game.Winner != game.NoWinner ||
+	d, gen := r.turnTimeout(), r.turnGen
+	if d <= 0 || r.phase != protocol.PhasePlaying || r.game == nil ||
 		!slices.ContainsFunc(r.members, func(m *member) bool { return !m.away || m == r.mover }) {
 		return
 	}
-	d, gen := r.turnTimeout(), r.turnGen
 	r.turnDeadline = r.mgr.now().Add(d)
 	r.turnTimer = time.AfterFunc(d, func() { r.post(func() { r.turnExpired(gen) }) })
 }
@@ -68,7 +66,7 @@ func (r *Room) turnExpired(gen int) {
 		r.stopTurnTimer() // everyone went away while the clock ran: nobody is left to play for
 		return
 	}
-	seat := r.game.Current
+	seat := r.game.Current()
 	m := r.members[seat]
 	r.log.Info("turn timed out", "seat", seat)
 	r.emit(seatEvent(protocol.EventTurnTimeout, seat))

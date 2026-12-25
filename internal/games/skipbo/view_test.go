@@ -1,4 +1,4 @@
-package game
+package skipbo
 
 import (
 	"bytes"
@@ -123,7 +123,7 @@ func TestViewJSONShape(t *testing.T) {
 	g.Players[0] = Player{Stock: []Card{5, Wild}, Hand: []Card{7}, Discard: [][]Card{{3}, nil, nil, nil}}
 	g.Players[1] = Player{Stock: nil, Hand: []Card{1}, Discard: make([][]Card, 4)}
 
-	const want = `{"you":0,"players":[` +
+	const want = `{"game":"skipbo","you":0,"players":[` +
 		`{"stockCount":2,"stockTop":0,"handCount":1,"hand":[7],"discard":[[3],[],[],[]]},` +
 		`{"stockCount":0,"stockTop":null,"handCount":1,"hand":null,"discard":[[],[],[],[]]}],` +
 		`"build":[0,2,0,0],"drawCount":2,"current":0,"winner":null,"result":null}`
@@ -150,7 +150,7 @@ func TestViewMatchesProtocolFixtures(t *testing.T) {
 		View View   `json:"view"`
 	}
 	for _, name := range []string{"game-2p", "game-3p", "game-4p", "pile-cleared", "game-over", "game-over-4p"} {
-		raw, err := os.ReadFile("../../web/src/protocol/fixtures/" + name + ".json")
+		raw, err := os.ReadFile("../../../web/src/protocol/fixtures/" + name + ".json")
 		if err != nil {
 			t.Fatal(err)
 		}

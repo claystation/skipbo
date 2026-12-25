@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/claystation/skipbo/internal/game"
+	"github.com/claystation/skipbo/internal/games/skipbo"
 	"github.com/claystation/skipbo/internal/protocol"
 )
 
@@ -175,10 +175,10 @@ func TestStartGame(t *testing.T) {
 			t.Errorf("player %d phase = %q", i, r.Phase)
 		}
 		gs, ok := last[protocol.GameState](p.conn)
-		if !ok || gs.View.You != i || len(gs.View.Players) != 3 {
+		if !ok || viewOf(gs).You != i || len(viewOf(gs).Players) != 3 {
 			t.Fatalf("player %d game_state = %+v", i, gs)
 		}
-		for seat, pv := range gs.View.Players {
+		for seat, pv := range viewOf(gs).Players {
 			if (pv.Hand != nil) != (seat == i) {
 				t.Errorf("player %d sees hand of seat %d: %v", i, seat, pv.Hand)
 			}
@@ -365,8 +365,8 @@ func TestStatsAndLogsCarryNoPersonalData(t *testing.T) {
 
 func TestSeedAndStockSizeOverrides(t *testing.T) {
 	cfg := DefaultConfig()
-	cfg.Seed, cfg.StockSize = 99, 4
-	start := func() game.View {
+	cfg.Seed, cfg.Testing.SkipboStock = 99, 4
+	start := func() skipbo.View {
 		m := newManagerWith(t, cfg)
 		_, ps := newLobby(t, m, "Ada", "Bo")
 		ps[0].do(protocol.StartGame, "", "")
@@ -374,7 +374,7 @@ func TestSeedAndStockSizeOverrides(t *testing.T) {
 		if !ok {
 			t.Fatal("no game_state")
 		}
-		return gs.View
+		return viewOf(gs)
 	}
 	a, b := start(), start()
 	if a.Players[0].StockCount != 4 {

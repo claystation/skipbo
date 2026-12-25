@@ -87,9 +87,9 @@ func TestMetrics(t *testing.T) {
 	for _, want := range []string{
 		"skipbo_connections_active 0\n",
 		"skipbo_rooms_active 0\n",
-		"skipbo_games_active 0\n",
+		`skipbo_games_active{game="skipbo"} 0` + "\n",
 		"# TYPE skipbo_games_started_total counter\n",
-		"skipbo_games_finished_total 0\n",
+		`skipbo_games_finished_total{game="skipbo"} 0` + "\n",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("metrics missing %q:\n%s", want, body)
