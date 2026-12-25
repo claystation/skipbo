@@ -5,6 +5,7 @@ import type { GameModule } from '../games/types'
 import { useGame, useGameStore } from '../net/context'
 import { errorText } from '../net/errors'
 import type { Room, RoomPlayer, RoomSettings } from '../protocol/types'
+import { useLeaveRoom } from '../routes/navigation'
 import { UnknownGame } from './UnknownGame'
 
 function inviteLink(code: string, origin = location.origin): string {
@@ -177,6 +178,7 @@ export function LobbyView({
 
 export function Lobby({ room }: { room: Room }) {
   const store = useGameStore()
+  const leave = useLeaveRoom()
   const error = useGame((s) => s.error)
   const module = moduleFor(room.game)
   if (!module) return <UnknownGame />
@@ -190,7 +192,7 @@ export function Lobby({ room }: { room: Room }) {
         store.send({ type: 'start_game' })
       }}
       onSettings={(settings) => store.send({ type: 'set_settings', settings })}
-      onLeave={() => store.leave()}
+      onLeave={leave}
     />
   )
 }

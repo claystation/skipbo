@@ -37,6 +37,10 @@ export interface GameModule<V extends GameView = GameView> {
   id: GameId
   /** Full name, for the page title and headings. */
   name: string
+  /** One line under the name on the home page. */
+  tagline: string
+  /** Whether the home page offers this game. Unlisted games still resolve by id. */
+  listed: boolean
   /** Decorative title block on the landing screen, backdrop included. Contains the h1. */
   Hero: ComponentType
   /** The live table. Reads events, reactions and errors from the store itself. */

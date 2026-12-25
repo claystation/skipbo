@@ -647,6 +647,44 @@
   font-size: var(--font-size-3xl);
   line-height: var(--font-line-height-tight);
 }
+/* Home and join pages: a plain list of game cards; #140 gives them the planet look. */
+.sb-home__games {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sb-home__card {
+  display: grid;
+  gap: var(--space-1);
+  min-height: var(--size-touch);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.sb-home__card:hover {
+  border-color: var(--color-accent);
+}
+.sb-home__card:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+.sb-home__name {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+.sb-home__tagline,
+.sb-home__all {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.sb-home__all {
+  justify-self: center;
+}
 .sb-lobby__invite {
   display: flex;
   gap: var(--space-2);

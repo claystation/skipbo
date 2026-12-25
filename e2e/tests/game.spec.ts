@@ -42,6 +42,30 @@ for (const n of [2, 3, 4]) {
   })
 }
 
+test('from the home page, one player creates a Skip-Bo room and another joins by code', async ({
+  browser,
+}) => {
+  const ada = await openPlayer(browser, 'Ada')
+  const bo = await openPlayer(browser, 'Bo')
+  await ada.page.goto('/')
+  await ada.page.getByRole('link', { name: /Clays SkipBo Paradijs/ }).click()
+  await ada.page.getByLabel('Your nickname').fill(ada.name)
+  await ada.page.getByRole('button', { name: 'Create room' }).click()
+  await expect(ada.page.getByRole('region', { name: 'Lobby' })).toBeVisible()
+  const code = (await ada.page.getByTestId('room-code').innerText()).trim()
+  expect(code).toMatch(/^[A-Z0-9]{5}$/)
+
+  await bo.page.goto('/')
+  await bo.page.getByLabel('Your nickname').fill(bo.name)
+  await bo.page.getByLabel(/Room code/).fill(code)
+  await bo.page.getByRole('button', { name: 'Join room' }).click()
+  await expect(bo.page.getByRole('region', { name: 'Lobby' })).toBeVisible()
+  await expect(bo.page.getByTestId('room-code')).toHaveText(code)
+
+  await startGame(ada)
+  for (const p of [ada, bo]) await expect(table(p)).toBeVisible()
+})
+
 test('a player who reloads mid-game gets their seat back', async ({
   browser,
 }) => {

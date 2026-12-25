@@ -4,7 +4,7 @@ Real browsers play real games against the real binary. Tests live in `tests/game
 
 ## What runs
 
-Eight tests: 2, 3 and 4 browsers each play a seeded game to the end and then start a rematch (the 2-browser one plays the rematch out too), one player reloads mid-game and gets their seat back, a phone-sized viewport finishes a game, a reaction sent by one player reaches the other, and the host's Quick rules show for the guest and on the table, and a player who runs out of time has the turn played for them.
+Nine tests: 2, 3 and 4 browsers each play a seeded game to the end and then start a rematch (the 2-browser one plays the rematch out too), one player reloads mid-game and gets their seat back, a phone-sized viewport finishes a game, a reaction sent by one player reaches the other, and the host's Quick rules show for the guest and on the table, a player who runs out of time has the turn played for them, and one player goes from the home page to a Skip-Bo room while another joins it by code.
 
 ## Running
 

@@ -7,29 +7,35 @@ import { fakeStore } from '../net/testing'
 import type { State } from '../net/store'
 import lobbyFixture from '../protocol/fixtures/lobby.json'
 import type { Room } from '../protocol/types'
-import { Landing } from './Landing'
+import { RoomForm } from './RoomForm'
 import { LobbyView } from './Lobby'
 
-function renderLanding(patch?: Partial<State>, code?: string) {
+/** A form for the Skip-Bo landing (creates or joins) unless `props` says otherwise. */
+function renderForm(
+  patch?: Partial<State>,
+  props: { initialCode?: string; game?: 'skipbo' } = { game: 'skipbo' },
+) {
   const { store, sent } = fakeStore(patch)
   render(
     <GameContext.Provider value={store}>
-      <Landing initialCode={code} />
+      <RoomForm {...props} />
     </GameContext.Provider>,
   )
   return sent
 }
 
-describe('Landing', () => {
-  it('creates a room with the trimmed nickname', async () => {
-    const sent = renderLanding()
+describe('RoomForm with a game', () => {
+  it('creates a room of that game with the trimmed nickname', async () => {
+    const sent = renderForm()
     await userEvent.type(screen.getByLabelText('Your nickname'), '  Ada ')
     await userEvent.click(screen.getByRole('button', { name: 'Create room' }))
-    expect(sent).toEqual([{ type: 'create_room', name: 'Ada' }])
+    expect(sent).toEqual([
+      { type: 'create_room', name: 'Ada', game: skipbo.id },
+    ])
   })
 
   it('joins by an upper-cased code', async () => {
-    const sent = renderLanding()
+    const sent = renderForm()
     await userEvent.type(screen.getByLabelText('Your nickname'), 'Bo')
     await userEvent.type(screen.getByLabelText(/Room code/), 'ab3cd')
     await userEvent.click(screen.getByRole('button', { name: 'Join room' }))
@@ -37,12 +43,12 @@ describe('Landing', () => {
   })
 
   it('prefills the code from an invite link', () => {
-    renderLanding(undefined, 'xy7zz')
+    renderForm(undefined, { initialCode: 'xy7zz', game: 'skipbo' })
     expect(screen.getByLabelText(/Room code/)).toHaveValue('XY7ZZ')
   })
 
   it('needs a nickname and a connection', () => {
-    renderLanding({ status: 'reconnecting' })
+    renderForm({ status: 'reconnecting' })
     expect(screen.getByRole('button', { name: 'Create room' })).toBeDisabled()
     expect(screen.getByRole('status')).toHaveTextContent('Connecting')
   })
@@ -52,8 +58,28 @@ describe('Landing', () => {
     ['game_started', /already started/],
     ['room_not_found', /No room/],
   ] as const)('explains %s', (code, text) => {
-    renderLanding({ error: { id: 1, code, msg: 'raw' } })
+    renderForm({ error: { id: 1, code, msg: 'raw' } })
     expect(screen.getByRole('alert')).toHaveTextContent(text)
+  })
+})
+
+describe('RoomForm without a game (join only)', () => {
+  it('offers no create button and sends nothing without a code', async () => {
+    const sent = renderForm(undefined, {})
+    expect(
+      screen.queryByRole('button', { name: 'Create room' }),
+    ).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Your nickname'), 'Bo')
+    expect(screen.getByRole('button', { name: 'Join room' })).toBeDisabled()
+    expect(sent).toEqual([])
+  })
+
+  it('joins with a nickname and a code', async () => {
+    const sent = renderForm(undefined, {})
+    await userEvent.type(screen.getByLabelText('Your nickname'), 'Bo')
+    await userEvent.type(screen.getByLabelText(/Room code/), 'k7qwm')
+    await userEvent.click(screen.getByRole('button', { name: 'Join room' }))
+    expect(sent).toEqual([{ type: 'join_room', name: 'Bo', code: 'K7QWM' }])
   })
 })
 

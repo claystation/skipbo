@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { GameContext } from '../net/context'
 import { fakeStore } from '../net/testing'
 import game2p from '../protocol/fixtures/game-2p.json'
@@ -24,9 +25,11 @@ function renderGame(view: GameView | null, n: number) {
   }
   const { store } = fakeStore({ room, view })
   render(
-    <GameContext.Provider value={store}>
-      <GameScreen />
-    </GameContext.Provider>,
+    <MemoryRouter>
+      <GameContext.Provider value={store}>
+        <GameScreen />
+      </GameContext.Provider>
+    </MemoryRouter>,
   )
 }
 

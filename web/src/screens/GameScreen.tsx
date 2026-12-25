@@ -1,5 +1,6 @@
 import { moduleFor } from '../games/registry'
 import { useGame, useGameStore } from '../net/context'
+import { useLeaveRoom } from '../routes/navigation'
 import { GameOver } from './GameOver'
 import { UnknownGame } from './UnknownGame'
 
@@ -8,6 +9,7 @@ export function GameScreen() {
   const view = useGame((s) => s.view)
   const room = useGame((s) => s.room)
   const store = useGameStore()
+  const leave = useLeaveRoom()
   if (!room) return <WaitingForGame />
   const module = moduleFor(room.game)
   if (!module) return <UnknownGame />
@@ -22,7 +24,7 @@ export function GameScreen() {
         rules={room.settings}
         onRematch={() => store.send({ type: 'rematch' })}
         onStartNow={() => store.send({ type: 'start_game' })}
-        onLeave={() => store.leave()}
+        onLeave={leave}
       />
     )
   return <module.Table view={view} room={room} />

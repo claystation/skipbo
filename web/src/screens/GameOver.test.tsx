@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 import { skipbo } from '../games/skipbo'
 import { GameContext } from '../net/context'
@@ -213,9 +214,11 @@ describe('GameScreen at the end of a game', () => {
     const room: Room = { ...(lobby.room as Room), phase: 'finished' }
     const { store, sent } = fakeStore({ room, view })
     render(
-      <GameContext.Provider value={store}>
-        <GameScreen />
-      </GameContext.Provider>,
+      <MemoryRouter>
+        <GameContext.Provider value={store}>
+          <GameScreen />
+        </GameContext.Provider>
+      </MemoryRouter>,
     )
     await userEvent.click(screen.getByRole('button', { name: 'Play again' }))
     expect(sent).toEqual([{ type: 'rematch' }])

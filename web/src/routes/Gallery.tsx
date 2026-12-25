@@ -16,9 +16,14 @@ import {
 import { Toast } from '../components/Toast'
 import { TurnIndicator } from '../components/TurnIndicator'
 import { fixtures } from '../protocol/fixtures'
+import { GameContext } from '../net/context'
+import { fakeStore } from '../net/testing'
+import { GameLanding } from '../screens/GameLanding'
 import { GameOver } from '../screens/GameOver'
 import { LobbyView } from '../screens/Lobby'
 import { UnknownGame } from '../screens/UnknownGame'
+import { HomeScreen } from './Home'
+import { JoinScreen } from './Join'
 import type {
   GameId,
   GameView,
@@ -36,6 +41,12 @@ type Viewport = keyof typeof viewports
 type Theme = 'dark' | 'light'
 
 const code = 'K7QWM'
+
+/** The home and join pages read the store for their form; the gallery shows them with an inert one. */
+const inert = fakeStore({ status: 'open' }).store
+const withInertStore = (node: ReactNode) => (
+  <GameContext.Provider value={inert}>{node}</GameContext.Provider>
+)
 
 function names(n: number): RoomPlayer[] {
   return Array.from({ length: n }, (_, seat) => ({
@@ -99,7 +110,7 @@ export function Gallery() {
     rules?: RoomSettings,
   ) => (
     <Section title={title} stage>
-      <AppRoot theme={theme} game="skipbo" {...size}>
+      <AppRoot theme={theme} game={skipbo.id} {...size}>
         <GameTable view={v} players={players} code={code} rules={rules} />
       </AppRoot>
     </Section>
@@ -108,7 +119,7 @@ export function Gallery() {
   const stage = (
     title: string,
     children: ReactNode,
-    game: GameId | 'planet' = 'skipbo',
+    game: GameId | 'planet' = skipbo.id,
   ) => (
     <Section title={title} stage>
       <AppRoot theme={theme} game={game} {...size}>
@@ -119,7 +130,7 @@ export function Gallery() {
 
   const gameOver = (title: string, v: GameView, players: RoomPlayer[]) => (
     <Section title={title} stage>
-      <AppRoot theme={theme} game="skipbo" {...size}>
+      <AppRoot theme={theme} game={skipbo.id} {...size}>
         <GameOver
           module={skipbo}
           view={v}
@@ -231,6 +242,17 @@ export function Gallery() {
         </div>
       </Section>
 
+      {stage('Home: pick a game', withInertStore(<HomeScreen />), 'planet')}
+      {stage(
+        'Join: invite link with the code filled in',
+        withInertStore(<JoinScreen code={code} />),
+        'planet',
+      )}
+      {stage(
+        'Game landing: create a room or join one',
+        withInertStore(<GameLanding module={skipbo} />),
+        skipbo.id,
+      )}
       {table('Table: 2 players', g2, names(2))}
       {table('Table: 3 players', view('game3p'), names(3))}
       {table('Table: 4 players', view('game4p'), names(4))}

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 import { GameScreen } from '../../../screens/GameScreen'
 import { GameContext } from '../../../net/context'
@@ -40,9 +41,11 @@ function renderTable(view: GameView) {
   }
   const { store, sent } = fakeStore({ room, view })
   render(
-    <GameContext.Provider value={store}>
-      <GameScreen />
-    </GameContext.Provider>,
+    <MemoryRouter>
+      <GameContext.Provider value={store}>
+        <GameScreen />
+      </GameContext.Provider>
+    </MemoryRouter>,
   )
   return sent
 }

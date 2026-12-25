@@ -1,57 +1,39 @@
-import { useParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { AppRoot } from '../components/AppRoot'
-import { useGame, useGameStore } from '../net/context'
-import { errorText } from '../net/errors'
-import { GameScreen } from '../screens/GameScreen'
-import { Landing } from '../screens/Landing'
-import { Lobby } from '../screens/Lobby'
+import { listedModules } from '../games/registry'
+import { RoomForm } from '../screens/RoomForm'
 import { SettingsButton } from '../settings/SettingsPanel'
 
-function Resuming() {
-  const store = useGameStore()
-  const error = useGame((s) => s.error)
+/** The home page: one card per listed game, and a form to join a room by code. */
+export function HomeScreen() {
   return (
-    <main className="sb-screen" role="status">
-      <div className="sb-panel sb-landing">
-        <p>Rejoining your room…</p>
-        {error && (
-          <>
-            <p className="sb-help sb-help--error">
-              {errorText(error.code, error.msg)}
-            </p>
-            <button
-              type="button"
-              className="sb-btn"
-              onClick={() => store.leave()}
-            >
-              Start over
-            </button>
-          </>
-        )}
-      </div>
+    <main className="sb-screen">
+      <section className="sb-panel sb-landing sb-home">
+        <h1 className="sb-wordmark sb-landing__title">Clays Spellen Planeet</h1>
+        <h2 className="sb-label">Pick a game</h2>
+        <ul className="sb-home__games">
+          {listedModules().map((m) => (
+            <li key={m.id}>
+              <Link className="sb-home__card" to={`/${m.id}`}>
+                <span className="sb-home__name">{m.name}</span>
+                <span className="sb-home__tagline">{m.tagline}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <h2 className="sb-label">Join with a code</h2>
+        <RoomForm />
+      </section>
     </main>
   )
 }
 
-/** `/` and `/r/:code`: whichever screen the connection state calls for. */
+/** `/`. */
 export function Home() {
-  const { code } = useParams()
-  const room = useGame((s) => s.room)
-  const resuming = useGame((s) => s.session !== null)
   return (
-    // `/` still shows the Skip-Bo landing until #139 gives it its own game.
-    <AppRoot game={room?.game ?? 'skipbo'}>
+    <AppRoot game="planet">
       <SettingsButton />
-      {room && room.phase !== 'lobby' ? (
-        <GameScreen />
-      ) : room ? (
-        <Lobby room={room} />
-      ) : resuming ? (
-        // A stored seat is being rejoined; don't flash the landing screen.
-        <Resuming />
-      ) : (
-        <Landing initialCode={code} />
-      )}
+      <HomeScreen />
     </AppRoot>
   )
 }

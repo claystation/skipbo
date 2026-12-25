@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 import { GameContext } from '../net/context'
 import { fakeStore } from '../net/testing'
@@ -31,7 +32,11 @@ describe('a game this page does not know', () => {
     ],
   ] as const)('asks for a reload instead of the %s', (_, ui, room, view) => {
     const { store } = fakeStore({ room, view })
-    render(<GameContext.Provider value={store}>{ui}</GameContext.Provider>)
+    render(
+      <MemoryRouter>
+        <GameContext.Provider value={store}>{ui}</GameContext.Provider>
+      </MemoryRouter>,
+    )
     expect(screen.getByRole('status')).toHaveTextContent(
       'This game needs a newer version of the page',
     )
@@ -46,9 +51,11 @@ describe('leaving a game this page does not know', () => {
     })
     const leave = vi.spyOn(store, 'leave')
     render(
-      <GameContext.Provider value={store}>
-        <GameScreen />
-      </GameContext.Provider>,
+      <MemoryRouter>
+        <GameContext.Provider value={store}>
+          <GameScreen />
+        </GameContext.Provider>
+      </MemoryRouter>,
     )
     await userEvent.click(screen.getByRole('button', { name: 'Leave room' }))
     expect(leave).toHaveBeenCalledOnce()

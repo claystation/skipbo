@@ -8,6 +8,8 @@ import { recap } from './screens/recap'
 export const skipbo: GameModule = {
   id: 'skipbo',
   name: 'Clays SkipBo Paradijs',
+  tagline: 'The stacking race for 2 to 4 players',
+  listed: true,
   Hero,
   Table: LiveTable,
   LobbyRules,

@@ -1,8 +1,8 @@
-import { useGameStore } from '../net/context'
+import { useLeaveRoom } from '../routes/navigation'
 
 /** The server put us in a game this build of the page has no module for. */
 export function UnknownGame() {
-  const store = useGameStore()
+  const leave = useLeaveRoom()
   return (
     <main className="sb-screen">
       <div className="sb-panel sb-landing">
@@ -17,7 +17,7 @@ export function UnknownGame() {
         <button
           type="button"
           className="sb-btn sb-btn--ghost sb-btn--block"
-          onClick={() => store.leave()}
+          onClick={leave}
         >
           Leave room
         </button>
