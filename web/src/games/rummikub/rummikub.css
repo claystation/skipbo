@@ -37,11 +37,11 @@
 }
 .rk-tile--black {
   --ink: var(--tile-black);
-  --mark: var(--tile-black-mark);
+  --mark: var(--tile-black);
 }
 .rk-tile--blue {
   --ink: var(--tile-blue);
-  --mark: var(--tile-blue-mark);
+  --mark: var(--tile-blue);
 }
 .rk-tile--orange {
   --ink: var(--tile-orange);
@@ -49,7 +49,7 @@
 }
 .rk-tile--red {
   --ink: var(--tile-red);
-  --mark: var(--tile-red-mark);
+  --mark: var(--tile-red);
 }
 .rk-tile--joker {
   --mark: var(--tile-joker-1);
