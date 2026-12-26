@@ -45,7 +45,7 @@
 }
 .rk-tile--orange {
   --ink: var(--tile-orange);
-  --mark: var(--tile-orange-mark);
+  --mark: var(--tile-orange);
 }
 .rk-tile--red {
   --ink: var(--tile-red);

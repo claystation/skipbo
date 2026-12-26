@@ -16,7 +16,7 @@ All sizes of a tile follow from its width `w`, so one component covers every siz
 | Part        | How                                                                                                                                                    |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Tile        | `w` × 1.32`w`, radius 0.2`w`, cream face, a solid 0.1`w` lower edge. Number in Fredoka 700 at 0.7`w` (two digits 0.64`w`), shape of 0.27`w` below it.  |
-| Shapes      | black ■, blue ●, orange ▲, red ◆, joker ★. The number uses `--tile-<colour>`, the shape the brighter `--tile-<colour>-mark`.                           |
+| Shapes      | black ■, blue ●, orange ▲, red ◆, joker ★. The number uses `--tile-<colour>`, the shape `--tile-<colour>-mark`, except orange: there the shape uses `--tile-orange` too.                           |
 | Joker       | Our own drawing: a carnival mask in pink and teal with two feathers. It has no face.                                                                   |
 | Back        | Pink harlequin diamonds inside a cream border.                                                                                                         |
 | Picked up   | Raised 0.26`w`, tilted 3 degrees, plum outline.                                                                                                        |
@@ -35,7 +35,7 @@ All sizes of a tile follow from its width `w`, so one component covers every siz
 ## Decisions
 
 - **Fonts:** Titan One (display) and Fredoka (text and tile numbers), both SIL OFL 1.1, Latin subsets, 39 KB together. Manrope and Bodoni Moda are not used in this game.
-- **Orange numbers are a deep orange**, because bright orange is not readable on cream. The triangle keeps the bright one.
+- **Orange numbers are a deep orange**, because bright orange is not readable on cream. The triangle has the same deep orange as the number (owner, 2026-12-26); the bright one is only for party clothes.
 - **Red leans to crimson**, which keeps it apart from orange with red-green colour blindness. Colour difference (CIE76) between the two numbers: 45 normal, 32 deuteranopia, 46 protanopia.
 - **Pink and teal carry the interface**, so buttons and outlines are not mistaken for a tile colour.
 - **The theme is light only.** Set `color-scheme: light`.
