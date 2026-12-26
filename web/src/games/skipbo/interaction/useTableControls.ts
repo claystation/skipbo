@@ -76,7 +76,14 @@ export function useTableControls(
   // Latest values for the window listeners installed during a drag.
   const latest = useRef({ view, send, disabled, errorId })
   useEffect(() => {
-    latest.current = { view, send, disabled, errorId }
+    latest.current = {
+      view,
+      send,
+      disabled,
+      // The last error seen, kept after it is dismissed: dismissing one is
+      // neither an answer nor a reason to wait again.
+      errorId: errorId ?? latest.current.errorId,
+    }
   })
   // After a message goes out, hand indexes are stale until the next snapshot
   // (or an error) arrives: a second move now could play a different card.
@@ -176,7 +183,7 @@ export function useTableControls(
     drop,
     pass: () => {
       if (waiting()) return
-      inflight.current = { view, errorId }
+      inflight.current = { view, errorId: latest.current.errorId }
       send({ type: 'move', move: { kind: 'pass' } })
     },
     onPointerDown,
