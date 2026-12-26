@@ -3,11 +3,13 @@ export interface TurnIndicatorProps {
   name: string
   /** The server is playing this player's turns. */
   away?: boolean
+  /** The game's line about what to do on your own turn. */
+  sub?: string
 }
 
-export function TurnIndicator({ mine, name, away }: TurnIndicatorProps) {
-  const sub = mine
-    ? 'Play cards, then discard one to end your turn'
+export function TurnIndicator({ mine, name, away, sub }: TurnIndicatorProps) {
+  const line = mine
+    ? sub
     : away
       ? 'Away · the server is playing this turn'
       : 'Waiting for them to play'
@@ -20,7 +22,7 @@ export function TurnIndicator({ mine, name, away }: TurnIndicatorProps) {
       <span className="sb-turn__dot" aria-hidden="true" />
       <span className="sb-turn__text">
         <strong>{mine ? 'Your turn' : `${name}’s turn`}</strong>
-        <span className="sb-turn__sub">{sub}</span>
+        {line && <span className="sb-turn__sub">{line}</span>}
       </span>
     </div>
   )

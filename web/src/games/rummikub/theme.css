@@ -1,0 +1,167 @@
+/* Clays Cijfer Polonaise: carnival party in daylight. design/RUMMIKUB.md is
+   the source of every value in the first block. */
+/* .rk-tokens: the same look for a piece shown elsewhere (the home card). */
+.sb-app[data-game='rummikub'],
+.rk-tokens {
+  color-scheme: light;
+
+  --color-bg-0: #ffb91f;
+  --color-bg-1: #ffcb3d;
+  --color-bg-2: #ffeebc;
+  --color-surface-1: #fff7e0;
+  --color-surface-2: #ffffff;
+  --color-surface-3: #ffe9f1;
+  --color-surface-solid: #fffaf0;
+  --color-overlay: rgba(58, 18, 48, 0.62);
+  --color-border: rgba(58, 18, 48, 0.2);
+  --color-border-strong: #3a1230;
+  --color-text: #3a1230;
+  --color-text-muted: #66324f;
+  --color-text-faint: #74405e;
+  --color-text-inverse: #fffaf0;
+  --color-accent: #c2186a;
+  --color-accent-strong: #9c0f53;
+  --color-accent-deep: #7a0a40;
+  --color-on-accent: #ffffff;
+  --color-accent-glow: rgba(194, 24, 106, 0.45);
+  --color-accent-glow-soft: rgba(194, 24, 106, 0.16);
+  --color-focus: #1257c9;
+  --color-info: #0f4cb0;
+  --color-info-bg: #e2ecff;
+  --color-danger: #9b1022;
+  --color-danger-bg: #ffe3df;
+  --color-success: #0a6650;
+  --color-success-bg: #d8f5e8;
+  --color-warning: #7d4300;
+  --color-warning-bg: #ffe5bd;
+  --color-seat-0: #c2186a;
+  --color-seat-1: #0b766d;
+  --color-seat-2: #6b3fc4;
+  --color-seat-3: #4d6600;
+  --color-on-seat: #ffffff;
+  --tile-face: #fffaf0;
+  --tile-face-lo: #fbf0da;
+  --tile-edge: #dcae66;
+  --tile-line: #c08d45;
+  --tile-black: #231a26;
+  --tile-blue: #1257c9;
+  --tile-orange: #b84e00;
+  --tile-red: #a80039;
+  --tile-black-mark: #231a26;
+  --tile-blue-mark: #1257c9;
+  --tile-orange-mark: #f07800;
+  --tile-red-mark: #cf0f3c;
+  --tile-joker-1: #c2186a;
+  --tile-joker-2: #0b766d;
+  --tile-back-1: #c2186a;
+  --tile-back-2: #dd4c8f;
+  --tile-fresh: #0b766d;
+  --tile-selected: #3a1230;
+  --tile-ratio: 1.32;
+  --tile-w-sm: 32px;
+  --tile-w-md: 48px;
+  --tile-w-lg: 54px;
+  --rack-paint: #0f8c81;
+  --rack-paint-lo: #0b766d;
+  --rack-ledge: #075a53;
+  --rack-lip: #2bab9e;
+  --rack-trim-1: #ffcb3d;
+  --rack-trim-2: #c2186a;
+  --rack-wood: #c98b4a;
+  --font-display:
+    'Titan One', 'Arial Rounded MT Bold', 'Arial Black', sans-serif;
+  --font-show: 'Titan One', 'Arial Rounded MT Bold', 'Arial Black', sans-serif;
+  --font-body: 'Fredoka', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 30px;
+  --shadow-panel: 0 5px 0 rgba(58, 18, 48, 0.16);
+  --shadow-toast: 0 6px 0 rgba(58, 18, 48, 0.25);
+  --shadow-button: 0 5px 0 var(--color-accent-deep);
+  --shadow-focus: 0 0 0 3px #fff, 0 0 0 6px var(--color-focus);
+  --motion-ease-spring: cubic-bezier(0.34, 1.7, 0.5, 1);
+
+  /* Shared chrome details (see tokens.css). */
+  --btn-primary-hover-hi: var(--color-accent);
+  --input-bg: var(--color-surface-2);
+  --chip-bg: var(--color-surface-2);
+  --hover-wash: rgba(58, 18, 48, 0.08);
+  --table-head-bg: rgba(58, 18, 48, 0.05);
+  --turn-mine-sub: var(--color-on-accent);
+
+  /* Sunny yellow; bunting along the top and confetti down the sides only. */
+  --app-bg: radial-gradient(
+    90% 70% at 50% 40%,
+    var(--color-bg-2) 0%,
+    var(--color-bg-1) 52%,
+    var(--color-bg-0) 100%
+  );
+  --app-texture: radial-gradient(
+    rgba(255, 255, 255, 0.22) 1px,
+    transparent 1.3px
+  );
+  --app-vignette:
+    conic-gradient(
+        from -32deg at 50% 100%,
+        var(--color-seat-0) 64deg,
+        transparent 0
+      )
+      0 0 / 96px 18px repeat-x,
+    conic-gradient(
+        from -32deg at 50% 100%,
+        var(--color-seat-1) 64deg,
+        transparent 0
+      )
+      32px 0 / 96px 18px repeat-x,
+    conic-gradient(
+        from -32deg at 50% 100%,
+        var(--color-seat-2) 64deg,
+        transparent 0
+      )
+      64px 0 / 96px 18px repeat-x,
+    radial-gradient(circle, var(--color-seat-0) 3px, transparent 4px) left 2px
+      top 30px / 14px 74px repeat-y,
+    radial-gradient(circle, var(--color-seat-1) 3px, transparent 4px) left 7px
+      top 64px / 14px 98px repeat-y,
+    radial-gradient(circle, var(--color-seat-2) 3px, transparent 4px) right 2px
+      top 52px / 14px 86px repeat-y,
+    radial-gradient(circle, var(--color-seat-0) 3px, transparent 4px) right 7px
+      top 20px / 14px 112px repeat-y;
+
+  /* Titan One has one weight; never let the browser fake a bolder one. */
+  font-synthesis-weight: none;
+  /* Keeps the decorations below behind the content. */
+  isolation: isolate;
+}
+.sb-app[data-game='rummikub']::before,
+.sb-app[data-game='rummikub']::after {
+  z-index: -1;
+}
+
+/* Thick plum outlines and solid bottom edges on everything you can press.
+   :where() leaves the shared focus and disabled states in charge. */
+.sb-app[data-game='rummikub'] :where(.sb-btn, .sb-input) {
+  border-width: 2px;
+}
+.sb-app[data-game='rummikub']
+  :where(.sb-btn:not(.sb-btn--primary, :focus-visible, :disabled)) {
+  box-shadow: 0 4px 0 var(--color-border);
+}
+.sb-app[data-game='rummikub'] .sb-btn--ghost {
+  background: var(--color-surface-2);
+  border-color: var(--color-border-strong);
+}
+.sb-app[data-game='rummikub'] .sb-btn--ghost:hover {
+  background: var(--color-surface-3);
+}
+.sb-app[data-game='rummikub'] .sb-btn--primary {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-regular);
+}
+/* It sits on the bunting, so it needs its own plain ground. */
+.sb-app[data-game='rummikub'] .sb-home__all--corner {
+  background: var(--color-surface-2);
+  border: 2px solid var(--color-border-strong);
+}

@@ -105,3 +105,16 @@
 .gallery .sb-app {
   contain: layout;
 }
+.gallery__rk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-2);
+}
+.gallery__rk h3 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-sm);
+}
