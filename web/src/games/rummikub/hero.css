@@ -26,7 +26,7 @@
   --rk-sock: var(--color-seat-2);
 }
 .rk-dancer[data-tone='3'] {
-  --rk-sock: var(--tile-orange-mark);
+  --rk-sock: var(--tile-orange);
 }
 .rk-dancer .rk-tile {
   --rk-w: var(--rk-d);
