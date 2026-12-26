@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { TileId } from '../../protocol/types'
-import { sortRack, type RackSort } from './rack'
+import { sortRack, type RackSort } from './rackSort'
 import { Tile } from './Tile'
 
 export interface RackProps {

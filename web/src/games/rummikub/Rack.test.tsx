@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import axe from 'axe-core'
 import { Rack, type RackProps } from './Rack'
-import { sortRack, useRackSort } from './rack'
+import { sortRack, useRackSort } from './rackSort'
 
 // black 3, blue 1, black 3 (second copy), red 1, black 1, two jokers
 const tiles = [105, 2, 13, 54, 39, 0, 104]

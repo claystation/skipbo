@@ -1,7 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { Rack } from '../games/rummikub/Rack'
 import { RummikubTable } from '../games/rummikub/RummikubTable'
-import { useRackSort } from '../games/rummikub/rack'
+import { useRackSort } from '../games/rummikub/rackSort'
 import { Tile, type TileSize } from '../games/rummikub/Tile'
 import { TileSet, type TileSetProps } from '../games/rummikub/TileSet'
 import { rummikubFixtures } from '../protocol/fixtures'
