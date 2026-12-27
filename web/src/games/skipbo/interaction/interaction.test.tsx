@@ -1,4 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -9,6 +15,7 @@ import game2p from '../../../protocol/fixtures/game-2p.json'
 import lobby from '../../../protocol/fixtures/lobby.json'
 import type { SkipboView, Room } from '../../../protocol/types'
 import { canPlay, parseSelection, parseTarget, resolveMove } from './moves'
+import { useTableControls } from './useTableControls'
 
 // Seat 0's turn, hand [3, 7, 0, 12, 5] over build piles of height [0, 2, 5, 11].
 function table(patch: Partial<SkipboView> = {}) {
@@ -167,6 +174,44 @@ describe('click to play', () => {
     const sent = renderTable(v)
     await userEvent.click(screen.getByRole('button', { name: 'Pass turn' }))
     expect(sent).toEqual([{ type: 'move', move: { kind: 'pass' } }])
+  })
+})
+
+describe('after the server refuses a move', () => {
+  function controls(errorId?: number) {
+    const view = table()
+    const send = vi.fn()
+    const { result, rerender } = renderHook(
+      (id: number | undefined) => useTableControls(view, send, id),
+      { initialProps: errorId },
+    )
+    const play = () => {
+      act(() => result.current.select({ kind: 'hand', index: 0 }))
+      act(() => result.current.drop({ kind: 'build', index: 1 }))
+    }
+    return { send, rerender, play, pass: () => act(result.current.pass) }
+  }
+
+  it('accepts a new move once the refusal is dismissed', () => {
+    const { send, rerender, play, pass } = controls()
+    play()
+    rerender(1)
+    rerender(undefined)
+    play()
+    expect(send).toHaveBeenCalledTimes(2)
+    rerender(2)
+    rerender(undefined)
+    pass()
+    expect(send).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not take dismissing an older refusal for an answer', () => {
+    const { send, rerender, play, pass } = controls(1)
+    play()
+    rerender(undefined)
+    play()
+    pass()
+    expect(send).toHaveBeenCalledTimes(1)
   })
 })
 
