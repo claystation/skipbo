@@ -1,6 +1,8 @@
 # Deployment
 
-Skip-Bo Online is one self-contained process: the Go server embeds the built frontend, serves the WebSocket endpoint and keeps every room **in memory**. Run **one instance** per site (rooms are not shared between instances, and a restart ends running games).
+Clays Spellen Planeet (Skip-Bo and Rummikub) is one self-contained process: the Go server embeds the built frontend, serves the WebSocket endpoint and keeps every room **in memory**. Run **one instance** per site (rooms are not shared between instances, and a restart ends running games).
+
+The platform was renamed, but deployments need no change: the image is still `ghcr.io/claystation/skipbo`, the variables are still `SKIPBO_*` and the metrics are still `skipbo_*`.
 
 ## Run the image
 
@@ -44,7 +46,7 @@ Every option is a command-line flag; `PORT`, `SKIPBO_ALLOWED_ORIGINS`, `SKIPBO_L
 
 ### Custom card backs
 
-Put your own images (`.png`, `.jpg`, `.webp`, `.gif`, `.avif` or `.svg`, portrait, ideally 5:7 like a playing card) in a directory outside the repo and mount it at `/card-backs`:
+Skip-Bo card backs can be replaced; Rummikub tiles cannot. Put your own images (`.png`, `.jpg`, `.webp`, `.gif`, `.avif` or `.svg`, portrait, ideally 5:7 like a playing card) in a directory outside the repo and mount it at `/card-backs`:
 
 ```sh
 docker run -p 8080:8080 -v /srv/skipbo/card-backs:/card-backs:ro ghcr.io/claystation/skipbo:latest
@@ -52,7 +54,22 @@ docker run -p 8080:8080 -v /srv/skipbo/card-backs:/card-backs:ro ghcr.io/claysta
 
 or in Compose: `volumes: ["./card-backs:/card-backs:ro"]`. With one image, every face-down card uses it. With several, a random one is picked each time a card back appears (not once per game). With none, the built-in design is used. The directory is rescanned every couple of seconds, so adding or removing images needs no restart, only a browser reload. Files must be readable by the non-root container user (`chmod a+r`). Without Docker, use `-card-backs ./my-backs` or `SKIPBO_CARD_BACKS_DIR`. Only files directly in the directory are served (a symlink is followed only if its target is inside the directory), at `/card-backs/<name>`; the file names are visible to anyone who opens the site.
 
-Logs are JSON on stdout. `/metrics` is off by default; set `-metrics-addr` (or `SKIPBO_METRICS_ADDR`) to serve Prometheus-format gauges and counters (names in the README, including `skipbo_games_active`) on a separate listener. The `-seed` / `-stock-size` / `-rummikub-rack` / `-rummikub-meld` / `-turn-timeout` flags exist for the end-to-end tests only (they are flags, not environment variables, so a stray env file cannot enable them); never pass them in production. The server logs a warning at startup if any of them is set.
+Logs are JSON on stdout. `/metrics` is off by default; set `-metrics-addr` (or `SKIPBO_METRICS_ADDR`) to serve Prometheus-format gauges and counters on a separate listener:
+
+- `skipbo_connections_active`, `skipbo_rooms_active`: no labels.
+- `skipbo_games_active`, `skipbo_games_started_total`, `skipbo_games_finished_total`: label `game`, `skipbo` or `rummikub`, each listed also at 0.
+
+### Testing flags
+
+These exist for tests only. They are flags, not environment variables, so a stray env file cannot enable them. **Never pass them in production.** The server logs a warning at startup if any of them is set.
+
+| Flag             | Meaning                                                  |
+| ---------------- | -------------------------------------------------------- |
+| `-seed`          | Fixed shuffle seed for every game.                       |
+| `-stock-size`    | Skip-Bo stock pile size.                                 |
+| `-rummikub-rack` | Rummikub tiles per rack at the deal.                     |
+| `-rummikub-meld` | Rummikub opening meld points.                            |
+| `-turn-timeout`  | Turn length in rooms with the turn timer on.             |
 
 ## Behind a reverse proxy (TLS and WebSockets)
 
@@ -100,7 +117,4 @@ server {
 
 Releases are cut by [release-please](https://github.com/googleapis/release-please): merging its release PR on `main` tags the version, creates the GitHub release and publishes the image (workflow `.github/workflows/release.yml`). See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-First release (v1.0.0):
-
-1. Merge the open release PR on `main` (its title reads "chore(main): release 1.0.0"). That tags `v1.0.0`, creates the GitHub release and starts the image publish.
-2. Verify the image: `docker pull ghcr.io/claystation/skipbo:1.0.0`, run it as above and check `curl localhost:8080/healthz`. If the package is private, make it public under the repository's Packages settings.
+To check a release, run `docker pull ghcr.io/claystation/skipbo:latest`, start it as above and check `curl localhost:8080/healthz`. If the package is private, make it public under the repository's Packages settings.

@@ -12,7 +12,7 @@ export const rummikub: GameModule<RummikubView> = {
   id: 'rummikub',
   name: 'Clays Cijfer Polonaise',
   tagline: 'Sets and runs for 2 to 4 players',
-  listed: false,
+  listed: true,
   Card: HomeCard,
   Hero,
   Table: LiveTable,

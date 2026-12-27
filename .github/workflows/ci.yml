@@ -76,8 +76,8 @@ jobs:
           name: skipbo-image
           path: ${{ runner.temp }}
       - run: docker load --input "$RUNNER_TEMP/skipbo-image.tar"
-      # A fixed seed and a 3-card stock make every game short and repeatable.
-      - run: docker run -d --name skipbo -p 8080:8080 skipbo:e2e -seed 1 -stock-size 3 -turn-timeout 2s
+      # A fixed seed and a 3-card stock make games repeatable and short (Rummikub: any opening).
+      - run: docker run -d --name skipbo -p 8080:8080 skipbo:e2e -seed 1 -stock-size 3 -turn-timeout 2s -rummikub-rack 24 -rummikub-meld 1
       - uses: actions/setup-node@v4
         with:
           node-version: 22
