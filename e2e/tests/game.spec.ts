@@ -3,42 +3,19 @@ import {
   createRoomAndJoin,
   openPlayer,
   playToTheEnd,
+  rematch,
+  seat,
   startGame,
-  table,
-  type Player,
 } from './helpers'
-
-const names = ['Ada', 'Bo', 'Cy', 'Dee']
-
-async function seat(browser: Parameters<typeof openPlayer>[0], n: number) {
-  const players: Player[] = []
-  for (const name of names.slice(0, n))
-    players.push(await openPlayer(browser, name))
-  await createRoomAndJoin(players)
-  await startGame(players[0])
-  for (const p of players) await expect(table(p)).toBeVisible()
-  return players
-}
+import { skipbo, table } from './skipbo'
 
 for (const n of [2, 3, 4]) {
   test(`${n} browsers play a seeded game to the end`, async ({ browser }) => {
-    const players = await seat(browser, n)
-    await playToTheEnd(players)
-    // Everyone opts in with "Play again"; once the last one does, a new game
-    // starts at once in the same room (no lobby step).
-    const [first, ...rest] = players
-    await first.page.getByRole('button', { name: 'Play again' }).click()
-    await expect(
-      first.page.getByRole('button', { name: 'Waiting for the others…' }),
-    ).toBeDisabled()
-    await expect(
-      first.page.getByText(`1 of ${n} ready for another game`),
-    ).toBeVisible()
-    for (const p of rest)
-      await p.page.getByRole('button', { name: 'Play again' }).click()
-    for (const p of players) await expect(table(p)).toBeVisible()
+    const players = await seat(browser, skipbo, n)
+    await playToTheEnd(skipbo, players)
+    await rematch(skipbo, players)
     // The rematch is a real game, started by the next seat: it can be played out too.
-    if (n === 2) await playToTheEnd(players)
+    if (n === 2) await playToTheEnd(skipbo, players)
   })
 }
 
@@ -49,6 +26,8 @@ test('from the home page, one player creates a Skip-Bo room and another joins by
   const bo = await openPlayer(browser, 'Bo')
   await ada.page.goto('/')
   await ada.page.getByRole('link', { name: /Clays SkipBo Paradijs/ }).click()
+  // The home page has a nickname field too: wait until the game's page is there.
+  await expect(ada.page.getByRole('link', { name: 'All games' })).toBeVisible()
   await ada.page.getByLabel('Your nickname').fill(ada.name)
   await ada.page.getByRole('button', { name: 'Create room' }).click()
   await expect(ada.page.getByRole('region', { name: 'Lobby' })).toBeVisible()
@@ -66,10 +45,39 @@ test('from the home page, one player creates a Skip-Bo room and another joins by
   for (const p of [ada, bo]) await expect(table(p)).toBeVisible()
 })
 
+test('from the home page to a Rummikub lobby, and back to Skip-Bo', async ({
+  browser,
+}) => {
+  const { page, name } = await openPlayer(browser, 'Ada')
+  const lobby = page.getByRole('region', { name: 'Lobby' })
+  const card = (game: RegExp) => page.getByRole('link', { name: game })
+  // The home page has a nickname field too: wait until the game's page is there.
+  const allGames = page.getByRole('link', { name: 'All games' })
+  await page.goto('/')
+  await card(/Clays Cijfer Polonaise/).click()
+  await expect(page).toHaveURL(/\/rummikub$/)
+  await expect(allGames).toBeVisible()
+  await page.getByLabel('Your nickname').fill(name)
+  await page.getByRole('button', { name: 'Create room' }).click()
+  await expect(lobby).toBeVisible()
+  await expect(page.locator('[data-game="rummikub"]')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Leave room' }).click()
+  await expect(lobby).toHaveCount(0)
+  await allGames.click()
+  await card(/Clays SkipBo Paradijs/).click()
+  await expect(page).toHaveURL(/\/skipbo$/)
+  await expect(allGames).toBeVisible()
+  await page.getByLabel('Your nickname').fill(name)
+  await page.getByRole('button', { name: 'Create room' }).click()
+  await expect(lobby).toBeVisible()
+  await expect(page.locator('[data-game="skipbo"]')).toBeVisible()
+})
+
 test('a player who reloads mid-game gets their seat back', async ({
   browser,
 }) => {
-  const players = await seat(browser, 2)
+  const players = await seat(browser, skipbo, 2)
   const [ada] = players
   const hand = ada.page
     .getByRole('group', { name: 'Your hand' })
@@ -81,7 +89,7 @@ test('a player who reloads mid-game gets their seat back', async ({
   await expect(hand).toHaveCount(5)
   await expect(ada.page.getByText('Room', { exact: true })).toBeVisible()
 
-  await playToTheEnd(players)
+  await playToTheEnd(skipbo, players)
 })
 
 test('a phone-sized viewport fits the table and can finish a game', async ({
@@ -103,13 +111,13 @@ test('a phone-sized viewport fits the table and can finish a game', async ({
   )
   expect(overflow).toBeLessThanOrEqual(0)
 
-  await playToTheEnd([ada, bo])
+  await playToTheEnd(skipbo, [ada, bo])
 })
 
 test('a reaction from one player shows up for the other', async ({
   browser,
 }) => {
-  const [ada, bo] = await seat(browser, 2)
+  const [ada, bo] = await seat(browser, skipbo, 2)
   await ada.page.getByRole('button', { name: 'Send a reaction' }).click()
   await ada.page.getByRole('button', { name: 'Nice one!' }).click()
   // The sender's picker closes, and Bo gets the spoken announcement for Ada's reaction.
