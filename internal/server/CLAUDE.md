@@ -2,7 +2,7 @@
 
 Thin layer in front of `internal/room`. It owns connections, limits and static files; it knows nothing about game rules. The room layer's rules are in `../room/CLAUDE.md`.
 
-## Connection lifecycle (`client.go`, `server.go`)
+## Connection lifecycle (`client.go`, `server.go`, `hub.go`)
 
 `serveWS`: admit (connection cap, HTTP 503 when full) -> `websocket.Accept` with `OriginPatterns` -> register -> a read loop in the handler goroutine, plus a writer goroutine and a pinger. A `Hub` creates one `Session` per connection; the read loop calls `Session.Handle` one message at a time and `Session.Close` once at the end.
 
@@ -26,10 +26,10 @@ Serves the embedded SPA. Extensionless paths fall back to `index.html` so client
 
 Opt-in (`Config.CardBacksDir`, flag `-card-backs`): `GET /card-backs/index.json` lists image files and `/card-backs/<name>` serves one, from an operator-mounted directory. Files are opened through `os.Root`, so a symlink may not leave the directory, and only regular files with an image extension are exposed (a FIFO must never be opened). The listing is cached for 2 s because it is unauthenticated. Responses are sandboxed (CSP) and `nosniff` since the files are untrusted.
 
-## Observability
+## Observability (`metrics.go`)
 
-`/healthz` is unauthenticated. `/metrics` is served only by `Server.MetricsHandler()` on the separate `-metrics-addr` listener (off by default), never by `ServeHTTP`; don't put anything sensitive on it. Logs are JSON `slog` with room codes and seat numbers only, **never nicknames or tokens**. Metrics come from `Hub.Stats()`, which every hub must implement.
+`/healthz` is unauthenticated. `/metrics` is served only by `Server.MetricsHandler()` on the separate `-metrics-addr` listener (off by default), never by `ServeHTTP`; don't put anything sensitive on it. Logs are JSON `slog` with room codes and seat numbers only, **never nicknames or tokens**. Metrics come from `Hub.Stats()`, which every hub must implement. Names keep the `skipbo_` prefix for all games; the three game metrics carry a `game` label.
 
 ## Testing
 
-Tests sit beside the code and run with `-race`: `ws_test.go` (real sockets), `abuse_test.go` (limits and hostile input), `limit_test.go`, `rooms_test.go`, `game_test.go`, `server_test.go`. One test: `go test ./internal/server -run TestName -count=1`. Prefer the existing real-socket helpers over mocking the WebSocket library.
+Tests sit beside the code and run with `-race`: `ws_test.go` (real sockets), `abuse_test.go` (limits and hostile input), `limit_test.go`, `rooms_test.go`, `game_test.go`, `rummikub_test.go`, `server_test.go`, `metrics_test.go`, `cardbacks_test.go`. One test: `go test ./internal/server -run TestName -count=1`. Prefer the existing real-socket helpers over mocking the WebSocket library.

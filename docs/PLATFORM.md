@@ -19,7 +19,8 @@ web/src/games/<id>/  <-- WebSocket -->  internal/server --> internal/room --> in
 - `internal/room` owns rooms, seats, reconnects, timers, reactions and rematches. It never imports one particular game.
 - `internal/games` is the contract. `internal/games/<id>` holds a pure rules engine plus `adapter.go`, which implements the contract.
 - `internal/games/catalog` lists the games that exist. Adding a game means one line there.
-- Import direction: `catalog -> <id> -> games -> protocol`. `internal/protocol` imports no game.
+- `internal/games/awards` is shared by the engines to give every seat a different award.
+- Import direction: `catalog -> <id> -> games -> protocol` (`<id>` also imports `games/awards`). `internal/protocol` imports no game.
 
 ## The contract (`internal/games/games.go`)
 
@@ -78,15 +79,16 @@ A game can end on **any** move, including `AutoMove`, and the winner need not be
 
 ## Wire format
 
-- `create_room` carries `game`. `room_state.room.game` and `game_state.view.game` say which game it is.
+- `create_room` carries `game` (omitted means `skipbo`). `room_state.room.game` and `game_state.view.game` say which game it is.
 - Every move is `{"type":"move","move":{"kind":"...", ...}}`. The room passes `move` on unread; the game decodes it strictly.
-- Lobby, seats, reconnects, reactions, rematch and errors are the same for every game.
+- Lobby, seats, reconnects, reactions, rematch and error codes are the same for every game. Settings values (`room.settings`) differ per game.
 - Event kinds share one flat list in `internal/protocol/protocol.go`.
 
 ## Frontend
 
-- `web/src/games/<id>/` holds everything specific to a game. `web/src/games/registry.ts` lists the modules.
-- Shared screens (landing form, lobby, game over) read text and components from the module and contain no `if (game === ...)`.
+- `web/src/games/<id>/` holds everything specific to a game. `web/src/games/registry.ts` lists the modules; `GameModule` in `web/src/games/types.ts` says what each provides.
+- The home page shows a card for every module with `listed: true`; each game also has its own page at `/<id>`.
+- Shared screens (home, landing form, lobby, game over) read text and components from the module and contain no `if (game === ...)`.
 - `AppRoot` sets `data-game`; a game's theme overrides tokens under `.sb-app[data-game='<id>']`.
 
 ## Kept on purpose
@@ -96,6 +98,6 @@ The repository, Go module path, binary, Docker image, `SKIPBO_*` variables, `ski
 ## Adding another game
 
 1. Engine and `adapter.go` in `internal/games/<id>`, one line in `catalog`.
-2. Protocol vocabulary: `protocol.go`, `docs/protocol.md`, `types.ts`, fixtures.
-3. Module in `web/src/games/<id>`, one line in `registry.ts`, a theme file.
-4. An e2e game played to the end.
+2. Protocol vocabulary: `protocol.go` (the game id, settings values, event kinds), `docs/protocol.md`, `types.ts` (including `GameId`), fixtures.
+3. Module in `web/src/games/<id>`, one line in `registry.ts`, its CSS (a theme file) imported in `web/src/main.tsx`.
+4. An e2e game played to the end. If it needs short games, add a field to `games.Testing` and a testing flag in `cmd/skipbo/main.go`.

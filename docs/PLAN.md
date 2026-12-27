@@ -1,5 +1,7 @@
 # Skip-Bo Online: Project Plan
 
+> The project is now Clays Spellen Planeet, a platform with two games (Skip-Bo and Rummikub). See [`PLATFORM.md`](PLATFORM.md) for how it is built.
+
 > **Status:** this is the original plan. Milestones M0–M5 are shipped (v1.0.0). Where it differs from the code, [`protocol.md`](protocol.md) and the code win; the sections below are kept as design history and roadmap.
 
 Goal: a browser-based multiplayer Skip-Bo for 2–4 players with live updates and a polished UI.

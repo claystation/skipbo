@@ -1,4 +1,4 @@
-// Command skipbo runs the Skip-Bo server.
+// Command skipbo runs the Clays Spellen Planeet server.
 package main
 
 import (
@@ -63,7 +63,7 @@ func parseSettings(args []string, getenv func(string) string) (settings, error) 
 	fs.IntVar(&rooms.Testing.SkipboStock, "stock-size", 0, "testing only: stock pile size for every game, overriding the host's rules preset (0 = use the preset)")
 	fs.IntVar(&rooms.Testing.RummikubRack, "rummikub-rack", 0, "testing only: tiles per rack at the deal in every Rummikub game, overriding the host's tiles preset (0 = use the preset)")
 	fs.IntVar(&rooms.Testing.RummikubMeld, "rummikub-meld", 0, "testing only: opening meld points in every Rummikub game (0 = the rules' 30)")
-	fs.DurationVar(&rooms.TurnTimeout, "turn-timeout", 0, "testing only: turn length in rooms with the turn timer on (0 = 30s)")
+	fs.DurationVar(&rooms.TurnTimeout, "turn-timeout", 0, "testing only: turn length in rooms with the turn timer on (0 = the game's own)")
 	if err := fs.Parse(args); err != nil {
 		return settings{}, err
 	}
