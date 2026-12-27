@@ -8,8 +8,6 @@ import {
   settingsStore,
 } from './settings'
 import { SettingsButton } from './SettingsPanel'
-import { soundFor } from '../sound/useEventSounds'
-import type { GameEvent } from '../net/store'
 
 const memory = (initial?: string) => {
   const data = new Map<string, string>()
@@ -177,16 +175,5 @@ describe('settings panel', () => {
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(gear).toHaveFocus()
-  })
-})
-
-describe('soundFor', () => {
-  const ev = (kind: string, seat = 0): GameEvent =>
-    ({ type: 'event', kind, seat }) as GameEvent
-  it('prefers a pile clear over a turn change over a plain card', () => {
-    expect(soundFor([ev('card_played'), ev('pile_cleared')], 0)).toBe('clear')
-    expect(soundFor([ev('card_played'), ev('turn_changed', 0)], 0)).toBe('turn')
-    expect(soundFor([ev('card_played'), ev('turn_changed', 1)], 0)).toBe('card')
-    expect(soundFor([ev('turn_changed', 1)], 0)).toBeNull()
   })
 })

@@ -108,6 +108,7 @@ export function LobbyView({
             Rules: {module.describeRules(room.settings)}
           </p>
         )}
+        {module.LobbyHelp && <module.LobbyHelp />}
 
         <h2 className="sb-label">
           Players ({room.players.length}/{room.maxPlayers})

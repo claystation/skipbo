@@ -19,8 +19,14 @@ const messages: Partial<Record<ClientErrorCode, string>> = {
   server_busy: 'The server is busy right now. Try again in a minute.',
   rate_limited: 'Slow down a little.',
   bad_token: 'Your seat is gone. Join the room again.',
+  bad_request: 'That did not work. Reload the page and try again.',
+  not_in_game: 'No game is running.',
+  not_your_turn: 'It is not your turn.',
 }
 
 export function errorText(code: ClientErrorCode, fallback: string): string {
+  // An illegal move's `msg` says why, in the engine's words: make it a sentence.
+  if (code === 'illegal_move' && fallback)
+    return `${fallback[0].toUpperCase()}${fallback.slice(1).replace(/\.$/, '')}.`
   return messages[code] ?? fallback
 }

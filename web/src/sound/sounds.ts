@@ -1,4 +1,16 @@
-export type SoundKind = 'card' | 'clear' | 'turn' | 'warning'
+export type SoundKind = 'card' | 'clear' | 'turn' | 'warning' | 'wood' | 'draw'
+
+/** What a game wants to be heard for one snapshot. */
+export interface SoundCue {
+  kind: SoundKind
+  /** Play it this many times in quick succession; once when left out. */
+  times?: number
+  /** A second sound after the first, such as your turn after someone's move. */
+  then?: SoundKind
+}
+
+/** Seconds between the starts of a repeated sound. */
+const REPEAT_S = 0.09
 
 interface Note {
   /** Hz */
@@ -18,6 +30,13 @@ const recipes: Record<SoundKind, Note[]> = {
     { freq: 659, at: 0.09, dur: 0.14, gain: 0.5, type: 'sine' },
     { freq: 784, at: 0.18, dur: 0.28, gain: 0.5, type: 'sine' },
   ],
+  // A tile set down on wood: a low knock with a short bright tick on top.
+  wood: [
+    { freq: 210, at: 0, dur: 0.06, gain: 0.6, type: 'triangle' },
+    { freq: 1250, at: 0, dur: 0.025, gain: 0.15, type: 'square' },
+  ],
+  // Softer: a tile slid out of the pool.
+  draw: [{ freq: 180, at: 0, dur: 0.09, gain: 0.3, type: 'sine' }],
   // Three urgent beeps: ten seconds left on your turn.
   warning: [
     { freq: 988, at: 0, dur: 0.1, gain: 0.5, type: 'square' },
@@ -54,13 +73,21 @@ export function unlockAudio(): void {
 }
 
 /** Plays a cue at `volume` (0..1). Silent where audio is unavailable or still locked. */
-export function playSound(kind: SoundKind, volume: number): void {
+export function playSound(
+  kind: SoundKind,
+  volume: number,
+  times = 1,
+  delay = 0,
+): void {
   if (volume <= 0) return
   const ac = context()
   if (!ac) return
   if (ac.state === 'suspended') void ac.resume().catch(() => {})
-  const t0 = ac.currentTime
-  for (const n of recipes[kind]) {
+  const t0 = ac.currentTime + delay
+  const notes = Array.from({ length: times }, (_, i) =>
+    recipes[kind].map((n) => ({ ...n, at: n.at + i * REPEAT_S })),
+  ).flat()
+  for (const n of notes) {
     const osc = ac.createOscillator()
     const amp = ac.createGain()
     osc.type = n.type
@@ -73,4 +100,11 @@ export function playSound(kind: SoundKind, volume: number): void {
     osc.start(t0 + n.at)
     osc.stop(t0 + n.at + n.dur + 0.02)
   }
+}
+
+/** Plays a game's cue: the sound, repeated as asked, then the follow-up. */
+export function playCue(cue: SoundCue, volume: number): void {
+  const times = cue.times ?? 1
+  playSound(cue.kind, volume, times)
+  if (cue.then) playSound(cue.then, volume, 1, times * REPEAT_S + 0.08)
 }

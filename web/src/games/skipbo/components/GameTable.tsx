@@ -7,10 +7,8 @@ import type {
 } from '../../../protocol/types'
 import type { ShownReaction } from '../../../net/store'
 import { rulesBadge } from './rules'
-import { TurnClock } from '../../../components/TurnClock'
-import { ReactionBubble } from '../../../components/ReactionBubble'
-import { ReactionPicker } from '../../../components/ReactionPicker'
-import { REACTIONS } from '../../../components/reactions'
+import { AwayBanner } from '../../../components/AwayBanner'
+import { TableHeader } from '../../../components/TableHeader'
 import { useReactionBubbles } from '../../../components/useReactionBubbles'
 import { Card } from './Card'
 import { DiscardViewer } from './DiscardViewer'
@@ -21,7 +19,6 @@ import type { TableControls } from '../interaction/useTableControls'
 import { TableMotion, type Motion } from '../motion/TableMotion'
 import { useRecent } from '../../../motion/useRecent'
 import { Toast } from '../../../components/Toast'
-import { TurnIndicator } from '../../../components/TurnIndicator'
 
 type PlayerInfo = Pick<RoomPlayer, 'name' | 'connected' | 'away'>
 
@@ -111,71 +108,42 @@ export function GameTable({
       aria-label="Skip-Bo game table"
       onPointerDown={controls?.onPointerDown}
     >
-      <header className="sb-hud">
-        <div className="sb-hud__left">
-          <h1 className="sb-vh">Skip-Bo</h1>
-          <span className="sb-hud__brand" aria-hidden="true">
-            <span className="sb-hud__clays">Clays</span>
-            <span className="sb-hud__l1">SkipBo</span>
-            <span className="sb-hud__l2">Paradijs</span>
-          </span>
-          <span className="sb-roomchip">
-            <span>Room</span>
-            <b>{code}</b>
-          </span>
-          {rules && rulesBadge(rules) && (
-            <span className="sb-roomchip">
-              <span>Rules</span>
-              <b>{rulesBadge(rules)}</b>
+      <TableHeader
+        brand={
+          <>
+            <h1 className="sb-vh">Skip-Bo</h1>
+            <span className="sb-hud__brand" aria-hidden="true">
+              <span className="sb-hud__clays">Clays</span>
+              <span className="sb-hud__l1">SkipBo</span>
+              <span className="sb-hud__l2">Paradijs</span>
             </span>
-          )}
-        </div>
-        {over ? (
-          <Toast
-            tone="event"
-            title={`${info(view.winner!).name} wins!`}
-            text="The stock pile is empty."
-          />
-        ) : (
-          <TurnIndicator
-            mine={mine}
-            name={info(view.current).name}
-            away={info(view.current).away}
-          />
-        )}
-        <div className="sb-hud__right">
-          {!over && <TurnClock endsAt={turnEndsAt ?? null} mine={mine} />}
-          {bubbles.get(view.you) && (
-            <ReactionBubble reaction={bubbles.get(view.you)!.reaction} />
-          )}
-          {reactions?.show && !over && (
-            <ReactionPicker onSend={reactions.onSend} />
-          )}
-        </div>
-      </header>
-      {/* Spoken for screen readers; the bubbles themselves are visual only. */}
-      <div className="sb-vh" aria-live="polite">
-        {[...bubbles.values()].map((b) => (
-          <span key={b.id}>
-            {b.seat === view.you ? 'You' : info(b.seat).name}:{' '}
-            {REACTIONS[b.reaction].label}
-          </span>
-        ))}
-      </div>
+          </>
+        }
+        code={code}
+        badge={rules && rulesBadge(rules)}
+        turn={{
+          mine,
+          name: info(view.current).name,
+          away: info(view.current).away,
+        }}
+        turnSub="Play cards, then discard one to end your turn"
+        over={
+          over
+            ? {
+                title: `${info(view.winner!).name} wins!`,
+                text: 'The stock pile is empty.',
+              }
+            : undefined
+        }
+        turnEndsAt={turnEndsAt}
+        you={view.you}
+        nameOf={(seat) => info(seat).name}
+        bubbles={bubbles}
+        onReact={reactions?.show ? reactions.onSend : undefined}
+      />
 
       {!over && onResume && info(view.you).away && (
-        <div className="sb-banner" role="alert">
-          <span>
-            You ran out of time twice. The server is playing your turns.
-          </span>
-          <button
-            type="button"
-            className="sb-btn sb-btn--primary"
-            onClick={onResume}
-          >
-            I’m back
-          </button>
-        </div>
+        <AwayBanner onResume={onResume} />
       )}
 
       <div className="sb-opps" style={{ '--n': n - 1 } as CSSProperties}>

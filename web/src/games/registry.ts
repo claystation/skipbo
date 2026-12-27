@@ -1,4 +1,5 @@
 import type { GameView } from '../protocol/types'
+import { rummikub as rummikubModule } from './rummikub'
 import { skipbo as skipboModule } from './skipbo'
 import type { GameModule } from './types'
 
@@ -15,6 +16,7 @@ function shared<V extends GameView>(m: GameModule<V>): GameModule {
 
 /** Skip-Bo as the shared screens take it. */
 export const skipbo = shared(skipboModule)
+export const rummikub = shared(rummikubModule)
 
 /**
  * Every game this build of the page knows. A `Map`, so an id such as
@@ -22,7 +24,7 @@ export const skipbo = shared(skipboModule)
  * Partial on purpose: the server may know a game before this page does.
  */
 const modules = new Map<string, GameModule>(
-  [skipbo].map((m) => [m.id, m] as const),
+  [skipbo, rummikub].map((m) => [m.id, m] as const),
 )
 
 /** The module for a game id, or undefined when this page has none. */

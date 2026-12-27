@@ -16,7 +16,7 @@ All sizes of a tile follow from its width `w`, so one component covers every siz
 | Part        | How                                                                                                                                                    |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Tile        | `w` × 1.32`w`, radius 0.2`w`, cream face, a solid 0.1`w` lower edge. Number in Fredoka 700 at 0.7`w` (two digits 0.64`w`), shape of 0.27`w` below it.  |
-| Shapes      | black ■, blue ●, orange ▲, red ◆, joker ★. The number uses `--tile-<colour>`, the shape the brighter `--tile-<colour>-mark`.                           |
+| Shapes      | black ■, blue ●, orange ▲, red ◆, joker ★. The number uses `--tile-<colour>`, and so does the shape.                           |
 | Joker       | Our own drawing: a carnival mask in pink and teal with two feathers. It has no face.                                                                   |
 | Back        | Pink harlequin diamonds inside a cream border.                                                                                                         |
 | Picked up   | Raised 0.26`w`, tilted 3 degrees, plum outline.                                                                                                        |
@@ -35,8 +35,8 @@ All sizes of a tile follow from its width `w`, so one component covers every siz
 ## Decisions
 
 - **Fonts:** Titan One (display) and Fredoka (text and tile numbers), both SIL OFL 1.1, Latin subsets, 39 KB together. Manrope and Bodoni Moda are not used in this game.
-- **Orange numbers are a deep orange**, because bright orange is not readable on cream. The triangle keeps the bright one.
-- **Red leans to crimson**, which keeps it apart from orange with red-green colour blindness. Colour difference (CIE76) between the two numbers: 45 normal, 32 deuteranopia, 46 protanopia.
+- **Orange is one bright orange**, for the number and the triangle alike. The owner chose it on 2026-12-26 over a deeper one (`#b84e00`, 4.8:1), knowing that it is harder to read on cream (2.7:1). The size of the number and the triangle help. Every shape has its number's colour.
+- **Red leans to crimson**, which keeps it apart from orange with red-green colour blindness. Colour difference (CIE76) between the two numbers: 62 normal, 53 deuteranopia, 66 protanopia.
 - **Pink and teal carry the interface**, so buttons and outlines are not mistaken for a tile colour.
 - **The theme is light only.** Set `color-scheme: light`.
 - Tokens from `tokens.css` that are not listed here keep their value, including all `--motion-duration-*`. The card, Skip-Bo and show-stage tokens are not used.
@@ -87,12 +87,8 @@ New names are only `--tile-*` and `--rack-*`.
 | `--tile-line`              | `#c08d45`                                                      |
 | `--tile-black`             | `#231a26`                                                      |
 | `--tile-blue`              | `#1257c9`                                                      |
-| `--tile-orange`            | `#b84e00`                                                      |
+| `--tile-orange`            | `#f07800`                                                      |
 | `--tile-red`               | `#a80039`                                                      |
-| `--tile-black-mark`        | `#231a26`                                                      |
-| `--tile-blue-mark`         | `#1257c9`                                                      |
-| `--tile-orange-mark`       | `#f07800`                                                      |
-| `--tile-red-mark`          | `#cf0f3c`                                                      |
 | `--tile-joker-1`           | `#c2186a`                                                      |
 | `--tile-joker-2`           | `#0b766d`                                                      |
 | `--tile-back-1`            | `#c2186a`                                                      |
@@ -130,9 +126,9 @@ New names are only `--tile-*` and `--rack-*`.
 | ----------------------- | -------------------- | -------- |
 | `--tile-black`          | `--tile-face`        | 16.1:1   |
 | `--tile-blue`           | `--tile-face`        | 6.2:1    |
-| `--tile-orange`         | `--tile-face`        | 4.8:1    |
+| `--tile-orange`         | `--tile-face`        | 2.7:1    |
 | `--tile-red`            | `--tile-face`        | 7.4:1    |
-| `--tile-orange`         | `--tile-face-lo`     | 4.5:1    |
+| `--tile-orange`         | `--tile-face-lo`     | 2.5:1    |
 | `--color-text`          | `--color-bg-0`       | 9.3:1    |
 | `--color-text`          | `--color-bg-2`       | 13.9:1   |
 | `--color-text-muted`    | `--color-bg-2`       | 8.5:1    |

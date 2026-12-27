@@ -56,6 +56,10 @@ function liveStore(patch: Partial<State>) {
 const room = lobbyFixture.room as Room
 const seat = { code: room.code, token: 'tok', seat: room.you }
 
+// The gallery is a lazy page with thousands of elements: loading and rendering
+// it takes about a second, which is the default limit of findBy.
+const PAGE_LOAD = { timeout: 4000 }
+
 describe('App routes', () => {
   it('renders the home page with a card per listed game', () => {
     renderAt('/')
@@ -156,7 +160,7 @@ describe('App routes', () => {
   it('renders the gallery with every table state', async () => {
     renderAt('/dev/gallery')
     expect(
-      await screen.findByRole('heading', { name: 'Dev gallery' }),
+      await screen.findByRole('heading', { name: 'Dev gallery' }, PAGE_LOAD),
     ).toBeInTheDocument()
     for (const title of [
       'Home: 1 game',
@@ -176,7 +180,7 @@ describe('App routes', () => {
   it('switches theme and viewport', async () => {
     renderAt('/dev/gallery')
     await userEvent.click(
-      await screen.findByRole('button', { name: /Theme: dark/ }),
+      await screen.findByRole('button', { name: /Theme: dark/ }, PAGE_LOAD),
     )
     expect(document.querySelector('.gallery')).toHaveAttribute(
       'data-theme',

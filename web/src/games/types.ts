@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import type { GameEvent } from '../net/store'
 import type {
   Award,
   GameId,
@@ -6,6 +7,7 @@ import type {
   Room,
   RoomSettings,
 } from '../protocol/types'
+import type { SoundCue } from '../sound/sounds'
 
 /** How an award is shown: skill awards are gold, funny ones purple, fallbacks plain. */
 export type AwardTone = 'skill' | 'funny' | 'plain'
@@ -52,11 +54,15 @@ export interface GameModule<V extends GameView = GameView> {
   Hero: ComponentType
   /** The live table. Reads events, reactions and errors from the store itself. */
   Table: ComponentType<{ view: V; room: Room }>
+  /** The one cue for the events of a new snapshot, or null for silence. */
+  soundsFor: (events: GameEvent[], you: number) => SoundCue | null
   /** The host's rule controls in the lobby. */
   LobbyRules: ComponentType<{
     settings: RoomSettings
     onChange: (patch: Partial<RoomSettings>) => void
   }>
+  /** Optional help under the rules, shown to the host and guests alike. */
+  LobbyHelp?: ComponentType
   /** The rules in one line. */
   describeRules: (s: RoomSettings) => string
   /** Short badge for rules that are not the defaults, or null. */

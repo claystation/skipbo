@@ -6,6 +6,7 @@ import { useEventSounds } from '../../../sound/useEventSounds'
 import { useTurnWarning } from '../../../sound/useTurnWarning'
 import { GameTable } from '../components/GameTable'
 import { useTableControls } from '../interaction/useTableControls'
+import { soundsFor } from '../sounds'
 
 /** The table of a running game, fed from the store. */
 export function LiveTable({ view, room }: { view: SkipboView; room: Room }) {
@@ -15,7 +16,7 @@ export function LiveTable({ view, room }: { view: SkipboView; room: Room }) {
   const seq = useGame((s) => s.seq)
   const reactions = useGame((s) => s.reactions)
   const { showReactions } = useSettings()
-  useEventSounds(events, seq, view.you)
+  useEventSounds(events, seq, view.you, soundsFor)
   const turnEndsAt = useGame((s) => s.turnEndsAt)
   useTurnWarning(turnEndsAt, view.current === view.you)
   const controls = useTableControls(view, store.send, error?.id)

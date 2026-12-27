@@ -36,6 +36,14 @@
   --color-border: rgba(226, 190, 106, 0.2);
   --color-border-strong: rgba(226, 190, 106, 0.42);
 
+  /* ---- Colour: shared chrome details a game theme may replace ---- */
+  --btn-primary-hover-hi: #fbe7ae;
+  --input-bg: rgba(3, 14, 10, 0.62);
+  --chip-bg: rgba(3, 14, 10, 0.5);
+  --hover-wash: rgba(255, 255, 255, 0.08);
+  --table-head-bg: rgba(255, 255, 255, 0.03);
+  --turn-mine-sub: rgba(36, 26, 5, 0.82);
+
   /* ---- Colour: text ---- */
   --color-text: #f4eedd;
   --color-text-muted: #b4c4ba;
