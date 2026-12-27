@@ -69,6 +69,9 @@ describe('App routes', () => {
     expect(
       screen.getByRole('link', { name: new RegExp(SKIPBO) }),
     ).toHaveAttribute('href', '/skipbo')
+    expect(
+      screen.getByRole('link', { name: /Clays Cijfer Polonaise/ }),
+    ).toHaveAttribute('href', '/rummikub')
     expect(document.title).toBe(PLANET)
   })
 
