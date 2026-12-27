@@ -3,13 +3,13 @@
 Updated 2026-12-27. Max 40 lines; replace old content, do not append.
 
 ## Done
-- Phases 1 to 4: platform server (#169), platform frontend (#170), Rummikub engine (#171), Rummikub table (#174).
-- Phase 5, launch, in one pull request: whole Rummikub games in the end-to-end tests (#165), docs for two games (#166), Rummikub on the home page (#167).
+- The multi-game plan (#123, closed): platform server (#169), platform frontend (#170), Rummikub engine (#171), Rummikub table (#174), launch (#176).
+- A Skip-Bo fix: moves are accepted again after dismissing a refusal (#175).
+- Version 3.0.0 is released with both games on the home page.
 
-## Next (owner)
-- Play one game of each on a real phone, with at least two people.
-- Merge the launch pull request, then the release pull request (#173, a major version). Running games end when the server restarts.
-- The multi-game plan (#123) is then complete. Nothing else is planned.
+## Next
+- Nothing is planned. Wait for the owner.
+- The owner updates the server to the new image; running games end when it restarts.
 
 ## Key decisions
 - An issue holds the task and its acceptance criteria. How to delegate is in `CLAUDE.md`, which wins over the epic where they differ.
