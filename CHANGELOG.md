@@ -1,5 +1,25 @@
 # Changelog
 
+## [3.0.0](https://github.com/claystation/skipbo/compare/v2.1.1...v3.0.0) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* Clays Spellen Planeet home page with a game picker ([#170](https://github.com/claystation/skipbo/issues/170))
+
+### Features
+
+* Clays Spellen Planeet home page with a game picker ([#170](https://github.com/claystation/skipbo/issues/170)) ([2445fed](https://github.com/claystation/skipbo/commit/2445fed869d3b0dccfc37df69dc2a976bf57f93a))
+* **server:** let rooms run any game ([#169](https://github.com/claystation/skipbo/issues/169)) ([f268e2a](https://github.com/claystation/skipbo/commit/f268e2a7d77895883972327c5b300700d9c3d32a))
+* **server:** Rummikub rules, scoring and awards ([#171](https://github.com/claystation/skipbo/issues/171)) ([7642184](https://github.com/claystation/skipbo/commit/7642184e40e5b2a0b57aa2706f72baabd6d9c578))
+* **web:** launch Clays Cijfer Polonaise ([#176](https://github.com/claystation/skipbo/issues/176)) ([c0ce4f3](https://github.com/claystation/skipbo/commit/c0ce4f3a7d5f846d5a60c68e66ca857c1ed494f8))
+* **web:** play Clays Cijfer Polonaise in the browser ([#174](https://github.com/claystation/skipbo/issues/174)) ([d087b18](https://github.com/claystation/skipbo/commit/d087b18d64b111cde1c6c797f92395f74d704e2d))
+
+
+### Bug Fixes
+
+* **web:** accept Skip-Bo moves after dismissing a refusal ([#175](https://github.com/claystation/skipbo/issues/175)) ([c2685c7](https://github.com/claystation/skipbo/commit/c2685c7132abf4d8f1287295d091aac3118d5f16))
+
 ## [2.1.1](https://github.com/claystation/skipbo/compare/v2.1.0...v2.1.1) (2026-12-01)
 
 
